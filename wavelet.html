@@ -1,0 +1,2750 @@
+<!DOCTYPE html>
+<html lang="ko" data-lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>웨이블릿 — '언제'의 수학</title>
+<meta name="description" content="웨이블릿으로 다시 읽는 음악 이론. 시간과 음높이를 함께 보는 수학을 소리와 그림으로 직접 만져 봅니다. — Music theory reread through wavelets, with live sound.">
+<meta name="theme-color" content="#080d1a">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:title" content="음악은 '언제'의 예술 — 웨이블릿으로 다시 읽는 음악 이론">
+<meta property="og:description" content="푸리에는 어떤 음이 울리는지 알려 줍니다. 음악은 그 음이 언제 울리는가로 이루어집니다. Music Is the Art of When: music theory, reread through wavelets.">
+<script>
+/* language: ?lang=ko|en, else the last choice, else the browser's language */
+(function () {
+  var l = null;
+  try { l = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+  if (l !== 'ko' && l !== 'en') { try { l = localStorage.getItem('wavelet-lang'); } catch (e) {} }
+  if (l !== 'ko' && l !== 'en') l = /^ko/i.test(navigator.language || '') ? 'ko' : 'en';
+  document.documentElement.lang = l;
+  document.documentElement.setAttribute('data-lang', l);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #080d1a;
+  --bg2: #0c1326;
+  --bg3: #111b38;
+  --card: #131f42;
+  --gold: #f0b429;
+  --gold-dim: #c4912080;
+  --sky: #38bdf8;
+  --purple: #a78bfa;
+  --coral: #fb7185;
+  --mint: #34d399;
+  --text: #e0e6f0;
+  --muted: #7b8db5;
+  --line: rgba(255,255,255,0.06);
+  --font-display: 'Fraunces', 'Noto Serif KR', Georgia, serif;
+  --font-body: 'DM Sans', 'Noto Sans KR', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* ─── two languages in one file ─── */
+html[data-lang="ko"] [lang="en"]:not(html) { display: none !important; }
+html[data-lang="en"] [lang="ko"]:not(html) { display: none !important; }
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 300;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+html[data-lang="ko"] body { line-height: 1.85; word-break: keep-all; overflow-wrap: break-word; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 3px; }
+
+/* ─── grain ─── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 9999;
+}
+
+/* ─── layout ─── */
+section { padding: 6.5rem 2rem; position: relative; }
+.section-inner { max-width: 900px; width: 100%; margin: 0 auto; }
+.section-inner.wide { max-width: 1080px; }
+.section-inner.wide > .prose { max-width: 900px; margin-left: auto; margin-right: auto; }
+
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 6.4vw, 5rem);
+  font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; color: #fff;
+}
+h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4vw, 2.9rem);
+  font-weight: 700; line-height: 1.22; letter-spacing: -0.01em; color: #fff;
+  margin-bottom: 1.5rem;
+}
+html[data-lang="ko"] h1 { line-height: 1.25; letter-spacing: -0.03em; }
+html[data-lang="ko"] h2 { line-height: 1.35; letter-spacing: -0.02em; }
+h3 {
+  font-family: var(--font-body);
+  font-size: 0.95rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+html[data-lang="ko"] h3 { letter-spacing: 0.04em; }
+p { margin-bottom: 1rem; }
+strong { font-weight: 500; color: #fff; }
+.accent-gold { color: var(--gold); }
+.accent-sky { color: var(--sky); }
+.accent-purple { color: var(--purple); }
+.accent-coral { color: var(--coral); }
+.accent-mint { color: var(--mint); }
+.section-num {
+  font-family: var(--font-mono);
+  font-size: 0.75rem; color: var(--gold); letter-spacing: 0.3em; text-transform: uppercase;
+  margin-bottom: 0.5rem; opacity: 0.75;
+}
+html[data-lang="ko"] .section-num { letter-spacing: 0.16em; }
+
+.eq {
+  font-family: var(--font-mono);
+  font-size: clamp(0.92rem, 2.3vw, 1.3rem);
+  color: var(--gold);
+  text-align: center;
+  padding: 1.3rem 1rem;
+  background: var(--bg3);
+  border-radius: 12px;
+  border: 1px solid rgba(240,180,41,0.15);
+  margin: 1.5rem 0;
+  line-height: 1.9;
+  overflow-x: auto;
+}
+.eq .q { display: inline-block; white-space: nowrap; margin: 0 0.7em; }
+.eq .dim { color: var(--muted); font-size: 0.8em; }
+.eq i, .m i { font-style: italic; }
+.m { font-family: var(--font-mono); font-size: 0.92em; color: #cfd8ea; white-space: nowrap; }
+.ov { text-decoration: overline; }
+
+/* ─── hero ─── */
+#hero {
+  min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; overflow: hidden; padding: 5rem 1.5rem;
+}
+#hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.6s ease; }
+#hero-canvas.ready { opacity: 1; }
+.hero-veil {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 62% 58% at 50% 46%, rgba(8,13,26,0.86) 0%, rgba(8,13,26,0.62) 45%, rgba(8,13,26,0.2) 100%),
+    linear-gradient(to bottom, rgba(8,13,26,0.75) 0%, transparent 22%, transparent 74%, var(--bg) 100%);
+}
+#hero .content { position: relative; z-index: 2; max-width: 760px; }
+#hero h1 { margin: 0.6rem 0 1rem; }
+#hero .subtitle {
+  font-family: var(--font-display); font-style: italic;
+  font-size: clamp(1.05rem, 2.5vw, 1.45rem); color: var(--gold); margin-bottom: 2rem;
+}
+html[data-lang="ko"] #hero .subtitle { font-style: normal; }
+#hero .tagline { color: #a9b6d3; font-size: 0.98rem; max-width: 560px; margin: 0 auto 2.4rem; }
+.hero-note {
+  position: absolute; left: 0; right: 0; bottom: 1.4rem; z-index: 2;
+  font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.06em; color: var(--muted); opacity: 0.8;
+  padding: 0 1rem;
+}
+.start-btn {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  padding: 0.9rem 2.2rem;
+  background: rgba(8,13,26,0.5);
+  border: 1.5px solid var(--gold); color: var(--gold);
+  font-family: var(--font-body); font-size: 1rem; font-weight: 500; letter-spacing: 0.04em;
+  border-radius: 60px; cursor: pointer; transition: all 0.3s;
+}
+.start-btn:hover { background: var(--gold); color: var(--bg); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(240,180,41,0.25); }
+
+/* ─── fixed chrome: language switch, section dots ─── */
+#lang-switch {
+  position: absolute; top: 1rem; right: 1rem; z-index: 200;
+  display: flex; border: 1px solid rgba(255,255,255,0.14); border-radius: 100px; overflow: hidden;
+  background: rgba(8,13,26,0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.foot-lang { margin-bottom: 0.9rem; }
+.foot-lang button { background: none; border: 0; color: var(--muted); font-family: var(--font-body); font-size: 0.8rem; cursor: pointer; padding: 0.3rem 0.5rem; }
+.foot-lang span { opacity: 0.4; }
+html[data-lang="ko"] .foot-lang [data-set="ko"], html[data-lang="en"] .foot-lang [data-set="en"] { color: var(--gold); }
+#lang-switch button {
+  font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.1em;
+  padding: 0.42rem 0.75rem; border: 0; background: transparent; color: var(--muted); cursor: pointer;
+}
+html[data-lang="ko"] #lang-switch [data-set="ko"], html[data-lang="en"] #lang-switch [data-set="en"] { color: var(--bg); background: var(--gold); }
+#nav-dots {
+  position: fixed; right: 1.4rem; top: 50%; transform: translateY(-50%); z-index: 100;
+  display: flex; flex-direction: column; gap: 11px;
+}
+.nav-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); opacity: 0.3; cursor: pointer; transition: all 0.3s; border: none; padding: 0; }
+.nav-dot.active { opacity: 1; background: var(--gold); transform: scale(1.4); }
+
+/* ─── cards and controls ─── */
+.demo-card {
+  background: var(--card); border-radius: 16px; padding: 1.8rem; margin: 1.6rem 0;
+  position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.04);
+}
+.demo-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--gold), var(--sky), var(--purple)); opacity: 0.6;
+}
+.card-title { font-family: var(--font-body); font-size: 0.82rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.35rem; }
+html[data-lang="ko"] .card-title { letter-spacing: 0.03em; font-size: 0.9rem; }
+.card-desc { font-size: 0.86rem; color: var(--muted); margin-bottom: 0.9rem; }
+.audio-note { display: flex; align-items: center; gap: 0.5rem; font-size: 0.76rem; color: var(--muted); margin: 0 0 0.7rem; }
+.audio-note::before { content: '🔊'; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  padding: 0.55rem 1.15rem; min-height: 40px;
+  border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.04); color: var(--text);
+  font-family: var(--font-body); font-size: 0.85rem; font-weight: 400;
+  border-radius: 8px; cursor: pointer; transition: all 0.25s; -webkit-tap-highlight-color: transparent;
+}
+.btn:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.25); }
+.btn.active { border-color: var(--gold); background: rgba(240,180,41,0.12); color: var(--gold); }
+.btn-gold { border-color: var(--gold); color: var(--gold); }
+.btn-gold:hover { background: var(--gold); color: var(--bg); }
+.btn-sky { border-color: var(--sky); color: var(--sky); }
+.btn-sky:hover { background: var(--sky); color: var(--bg); }
+.btn.playing { background: var(--gold); border-color: var(--gold); color: var(--bg); }
+.btn-sky.playing { background: var(--sky); border-color: var(--sky); }
+.btn .when-playing { display: none; }
+.btn.playing .when-idle { display: none; }
+.btn.playing .when-playing { display: inline; }
+.btn-group { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin: 1rem 0 0; }
+.btn-group .spacer { flex: 1 1 auto; }
+button:focus-visible, input:focus-visible, summary:focus-visible, .key:focus-visible, .step:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.9rem; }
+.chip {
+  padding: 0.42rem 0.9rem; min-height: 36px; border-radius: 20px;
+  background: var(--bg3); border: 1px solid rgba(255,255,255,0.06); color: var(--muted);
+  font-family: var(--font-body); font-size: 0.8rem; cursor: pointer; transition: all 0.25s; -webkit-tap-highlight-color: transparent;
+}
+.chip:hover { border-color: rgba(255,255,255,0.18); color: var(--text); }
+.chip.active { border-color: var(--gold); color: var(--gold); background: rgba(240,180,41,0.08); }
+.chips.sky .chip.active { border-color: var(--sky); color: var(--sky); background: rgba(56,189,248,0.08); }
+.chips-label { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.08em; color: var(--muted); align-self: center; margin-right: 0.3rem; }
+
+.slider-row { display: flex; align-items: center; gap: 0.9rem; margin: 0.55rem 0; }
+.slider-row label { min-width: 5.2rem; font-size: 0.8rem; color: var(--text); }
+.slider-row .val { min-width: 5.4rem; font-family: var(--font-mono); font-size: 0.78rem; color: var(--gold); text-align: right; white-space: nowrap; }
+input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 24px; background: transparent; outline-offset: 4px; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: var(--bg3); border-radius: 2px; }
+input[type="range"]::-moz-range-track { height: 4px; background: var(--bg3); border-radius: 2px; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--gold); border: 0; transition: transform 0.15s; }
+input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--gold); border: 0; }
+input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.2); }
+.info-line { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); line-height: 1.7; margin: 0.2rem 0 0; min-height: 2.4em; }
+.info-line b { color: var(--text); font-weight: 500; }
+
+.canvas-wrap { position: relative; width: 100%; background: rgba(0,0,0,0.25); border-radius: 12px; overflow: hidden; margin: 0.8rem 0; }
+.canvas-wrap canvas { display: block; width: 100%; }
+canvas.drag-x { touch-action: pan-y; cursor: ew-resize; }
+canvas.tap { touch-action: pan-y; cursor: crosshair; }
+.busy { position: absolute; top: 0; left: 0; height: 2px; width: 0; background: var(--gold); opacity: 0; transition: opacity 0.3s; z-index: 2; }
+.busy.on { opacity: 0.9; }
+.hint { font-size: 0.74rem; color: var(--muted); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 0.6rem; margin: 0.9rem 0 0.2rem; }
+.stat { background: var(--bg3); border-radius: 10px; padding: 0.7rem 0.9rem; border: 1px solid rgba(255,255,255,0.03); }
+.stat .k { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 0.15rem; }
+.stat .v { font-family: var(--font-mono); font-size: 1.02rem; font-weight: 500; color: var(--gold); line-height: 1.45; }
+.stat .v small { display: inline-block; white-space: nowrap; font-size: 0.68rem; color: var(--muted); font-weight: 400; }
+.meter { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.07); overflow: hidden; margin-top: 0.55rem; }
+.meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--mint), var(--gold), var(--coral)); background-size: 220px 100%; border-radius: 3px; transition: width 0.12s; }
+
+/* lab: controls beside a tile sketch */
+.lab-row { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 1.2rem; align-items: center; }
+.tile-fig { margin: 0; }
+.tile-fig canvas { display: block; width: 100%; border-radius: 8px; background: rgba(0,0,0,0.25); }
+.tile-fig figcaption { font-family: var(--font-mono); font-size: 0.62rem; color: var(--muted); text-align: center; margin-top: 0.3rem; }
+.two-col { display: grid; grid-template-columns: 0.82fr 1.18fr; gap: 1rem; }
+.two-col .canvas-wrap { margin: 0.4rem 0; }
+.cap { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.04em; color: var(--muted); }
+.keyline { display: flex; flex-wrap: wrap; gap: 0.25rem 1.2rem; font-family: var(--font-mono); font-size: 0.66rem; margin: 0.1rem 0 0.35rem; }
+.sw { display: inline-block; width: 22px; height: 0; border-top: 2px solid currentColor; vertical-align: middle; margin-right: 7px; }
+.sw.dash { border-top-style: dashed; border-top-width: 1.5px; }
+
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.5rem 1.4rem; margin: 1.4rem 0; padding: 0; list-style: none; }
+.legend li { font-size: 0.9rem; color: var(--muted); padding-left: 0.9rem; border-left: 2px solid rgba(240,180,41,0.45); line-height: 1.5; }
+.legend li b { display: block; color: var(--text); font-weight: 500; }
+.legend li:last-child { grid-column: 1 / -1; }
+
+/* ─── wavelet keyboard ─── */
+.keys { position: relative; display: flex; height: 92px; margin: 0.8rem 0 0.2rem; user-select: none; -webkit-user-select: none; touch-action: none; }
+.key { flex: 1 1 0; background: #dfe5f0; border: 1px solid #0c1326; border-radius: 0 0 5px 5px; cursor: pointer; position: relative; }
+.key span { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-family: var(--font-mono); font-size: 0.56rem; color: #5b6889; pointer-events: none; }
+.key.on { background: var(--gold); }
+.key.black { position: absolute; top: 0; height: 58%; background: #0c1326; border: 1px solid #000; border-radius: 0 0 4px 4px; z-index: 2; flex: none; }
+.key.black.on { background: #b98a1e; }
+
+/* ─── 16-step rhythm ─── */
+.steps { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px; margin: 0.8rem 0; }
+.step { height: 46px; min-width: 0; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); background: var(--bg3); cursor: pointer; padding: 0; transition: background 0.15s, transform 0.08s; }
+.step:nth-child(4n+1) { border-color: rgba(255,255,255,0.28); }
+.step.on { background: var(--gold); border-color: var(--gold); }
+.step.now { transform: scale(1.14); box-shadow: 0 0 0 2px rgba(56,189,248,0.8); }
+
+/* ─── deeper notes ─── */
+details.deeper { margin: 1.6rem 0 0; border-left: 2px solid rgba(240,180,41,0.5); background: var(--bg2); border-radius: 0 12px 12px 0; }
+details.deeper summary {
+  cursor: pointer; list-style: none; padding: 0.95rem 1.3rem; font-size: 0.9rem; color: var(--gold);
+  display: flex; align-items: center; gap: 0.7rem;
+}
+details.deeper summary::-webkit-details-marker { display: none; }
+details.deeper summary::before { content: '+'; font-family: var(--font-mono); font-size: 1rem; width: 1rem; text-align: center; transition: transform 0.25s; }
+details.deeper[open] summary::before { transform: rotate(45deg); }
+details.deeper .body { padding: 0 1.3rem 1.2rem 3rem; font-size: 0.9rem; color: #b4c0da; }
+details.deeper .body p { margin-bottom: 0.8rem; }
+details.deeper .eq { font-size: clamp(0.8rem, 2vw, 1rem); padding: 0.9rem 0.8rem; margin: 0.9rem 0; }
+.hyp-fig { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin: 1rem 0 0.4rem; }
+.hyp-fig canvas { display: block; width: 100%; background: rgba(0,0,0,0.25); border-radius: 8px; }
+
+/* ─── lineage ─── */
+.timeline { list-style: none; margin: 2rem 0; padding: 0; position: relative; }
+.timeline::before { content: ''; position: absolute; left: 4.1rem; top: 0.5rem; bottom: 0.5rem; width: 1px; background: linear-gradient(to bottom, transparent, rgba(240,180,41,0.5) 8%, rgba(240,180,41,0.5) 92%, transparent); }
+.timeline li { display: grid; grid-template-columns: 3.4rem 1fr; gap: 1.5rem; padding: 0.55rem 0; align-items: baseline; position: relative; }
+.timeline li::before { content: ''; position: absolute; left: calc(4.1rem - 3px); top: 1.15rem; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+.timeline .yr { font-family: var(--font-mono); font-size: 0.85rem; color: var(--gold); text-align: right; }
+.timeline .ev { font-size: 0.95rem; color: var(--text); }
+.timeline .ev small { display: block; color: var(--muted); font-size: 0.8rem; }
+.refs { margin: 2.5rem 0 0; padding: 0; list-style: none; font-size: 0.8rem; color: var(--muted); line-height: 1.6; }
+.refs li { padding: 0.3rem 0 0.3rem 1rem; text-indent: -1rem; }
+.refs i { color: #a9b6d3; }
+.refs-title { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); opacity: 0.75; margin-top: 3rem; }
+
+#closing { min-height: 90vh; display: flex; align-items: center; text-align: center; }
+.closing-lines { margin: 2rem 0; font-size: 1.08rem; line-height: 2.2; }
+.closing-coda { color: var(--muted); font-family: var(--font-display); font-style: italic; font-size: 1.05rem; max-width: 620px; margin: 2rem auto 0; }
+html[data-lang="ko"] .closing-coda { font-style: normal; }
+
+footer { text-align: center; padding: 3rem 2rem 3.5rem; color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--line); }
+footer a { color: var(--gold); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+/* ─── reveal on scroll (one quiet fade per block) ─── */
+.reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.8s ease, transform 0.8s ease; }
+.reveal.visible { opacity: 1; transform: none; }
+
+/* ─── the sound notice ─── */
+/* The card never grows taller than the screen: its text scrolls, the start button stays in view. */
+#audio-notice {
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 10000;
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+  background: rgba(8,13,26,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  animation: notice-in 0.4s ease;
+}
+@keyframes notice-in { from { opacity: 0; } to { opacity: 1; } }
+.notice-card {
+  display: flex; flex-direction: column; max-width: 440px; width: 100%; max-height: 100%;
+  background: var(--bg3); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; overflow: hidden;
+  text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.notice-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 2rem 1.8rem 0.4rem; }
+.notice-foot { flex: none; position: relative; padding: 0.7rem 1.8rem 1.6rem; }
+.notice-foot::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(rgba(17,27,56,0), var(--bg3)); pointer-events: none; }
+.notice-icon { font-size: 2.6rem; margin-bottom: 0.8rem; display: block; }
+.notice-card h2 { font-size: 1.45rem; margin-bottom: 0.8rem; }
+.notice-card p { font-size: 0.88rem; line-height: 1.7; margin-bottom: 0.6rem; }
+.notice-vol { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin: 0.9rem 0; font-family: var(--font-mono); font-size: 0.78rem; color: var(--gold); }
+.vol-bars { display: flex; gap: 2px; align-items: flex-end; }
+.vol-bar { width: 4px; background: var(--gold); border-radius: 2px; animation: vol-bounce 0.6s ease-in-out infinite alternate; }
+.vol-bar:nth-child(1) { height: 8px; } .vol-bar:nth-child(2) { height: 14px; animation-delay: 0.1s; }
+.vol-bar:nth-child(3) { height: 20px; animation-delay: 0.2s; } .vol-bar:nth-child(4) { height: 14px; animation-delay: 0.3s; }
+.vol-bar:nth-child(5) { height: 8px; animation-delay: 0.4s; }
+@keyframes vol-bounce { from { transform: scaleY(0.5); opacity: 0.5; } to { transform: scaleY(1); opacity: 1; } }
+.notice-ios { display: none; background: rgba(251,113,133,0.1); border: 1.5px solid rgba(251,113,133,0.25); border-radius: 12px; padding: 1.1rem 1.2rem; margin: 1.1rem 0; text-align: left; }
+.notice-ios.show { display: block; }
+.ios-badge { display: inline-block; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.06em; color: var(--coral); background: rgba(251,113,133,0.15); padding: 0.2rem 0.6rem; border-radius: 4px; margin-bottom: 0.6rem; }
+.notice-ios p { font-size: 0.84rem; color: var(--coral); margin-bottom: 0.3rem; line-height: 1.6; }
+.notice-ios .ios-detail { font-size: 0.78rem; color: #c0a0a8; line-height: 1.7; margin-top: 0.5rem; }
+.notice-ios .ios-detail b { color: var(--coral); font-weight: 500; }
+.notice-start {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.85rem 2.4rem;
+  background: var(--gold); color: var(--bg); border: none; border-radius: 60px;
+  font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.3s;
+}
+.notice-start:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(240,180,41,0.3); }
+
+@media (max-width: 720px) {
+  section { padding: 4.2rem 1.15rem; }
+  .demo-card { padding: 1.15rem 1rem; border-radius: 14px; }
+  #nav-dots { display: none; }
+  .lab-row { grid-template-columns: minmax(0, 1fr); }
+  .tile-fig { width: 100%; max-width: 260px; margin: 0 auto; }
+  .two-col { grid-template-columns: minmax(0, 1fr); }
+  .slider-row { gap: 0.6rem; }
+  .slider-row label { min-width: 3.8rem; font-size: 0.76rem; }
+  .slider-row .val { min-width: 4.6rem; font-size: 0.72rem; }
+  .steps { gap: 2px; }
+  .step { border-radius: 4px; height: 36px; }
+  .eq { font-size: 0.8rem; padding: 1rem 0.5rem; }
+  .eq .q { margin: 0 0.35em; }
+  details.deeper .body { padding-left: 1.3rem; }
+  .timeline::before { left: 3.5rem; }
+  .timeline li { grid-template-columns: 2.9rem 1fr; gap: 1.3rem; }
+  .timeline li::before { left: calc(3.5rem - 3px); }
+  .hyp-fig { grid-template-columns: 1fr; }
+  .hero-note { font-size: 0.56rem; }
+  .notice-scroll { padding: 1.5rem 1.2rem 0.4rem; }
+  .notice-foot { padding: 0.7rem 1.2rem 1.3rem; }
+  .notice-ios { padding: 0.9rem 1rem; margin: 0.9rem 0 0.4rem; }
+}
+@media (max-width: 359px) {            /* the narrowest phones */
+  .eq, details.deeper .eq { font-size: 0.68rem; }
+  .m { white-space: normal; }
+  .chip { font-size: 0.76rem; padding: 0.42rem 0.75rem; }
+}
+@media (max-height: 720px) {
+  .notice-icon { display: none; }
+  .notice-card h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+  .notice-vol { margin: 0.5rem 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .vol-bar { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ sound notice ═══════════ -->
+<div id="audio-notice" role="dialog" aria-modal="true" aria-labelledby="notice-title">
+  <div class="notice-card">
+   <div class="notice-scroll">
+    <span class="notice-icon">🎵</span>
+    <h2 id="notice-title"><span lang="ko">이 페이지는 소리가 나옵니다</span><span lang="en">This page is meant to be heard</span></h2>
+    <p><span lang="ko">이 페이지의 모든 소리는 수식에서 실시간으로 합성됩니다.<br><strong>기기의 소리가 켜져 있는지 확인해 주세요.</strong></span><span lang="en">Every sound here is synthesized live from formulas.<br><strong>Make sure your device isn't muted.</strong></span></p>
+    <div class="notice-vol">
+      <div class="vol-bars"><div class="vol-bar"></div><div class="vol-bar"></div><div class="vol-bar"></div><div class="vol-bar"></div><div class="vol-bar"></div></div>
+      <span><span lang="ko">이어폰을 쓰면 저음까지 들립니다</span><span lang="en">Headphones let you hear the bass</span></span>
+    </div>
+    <div class="notice-ios" id="ios-notice">
+      <span class="ios-badge">⚠ iPhone / iPad</span>
+      <p><span lang="ko">소리가 들리지 않으면 <strong>무음 모드를 꺼 주세요.</strong></span><span lang="en">If you hear nothing, <strong>turn Silent Mode off.</strong></span></p>
+      <p class="ios-detail"><span lang="ko"><b>벨소리/무음 스위치가 있는 iPhone</b> — 왼쪽 옆면의 스위치를 화면 쪽으로 밀어 주황색이 보이지 않게 합니다.<br><b>동작 버튼이 있는 iPhone</b> (15 Pro, 16 이후) — 동작 버튼을 길게 누르거나 제어 센터에서 무음 모드를 끕니다.<br><b>iPad</b> — 제어 센터에서 무음 모드를 끕니다.</span><span lang="en"><b>iPhones with a Ring/Silent switch</b> — push the switch on the left side toward the screen, so no orange shows.<br><b>iPhones with an Action button</b> (15 Pro, 16 and later) — hold the Action button, or turn Silent Mode off in Control Center.<br><b>iPad</b> — turn Silent Mode off in Control Center.</span></p>
+    </div>
+   </div>
+   <div class="notice-foot"><button class="notice-start" id="notice-start">🔊 <span lang="ko">소리 켜고 시작하기</span><span lang="en">Turn sound on and begin</span></button></div>
+  </div>
+</div>
+
+<div id="lang-switch" role="group" aria-label="Language">
+  <button data-set="ko">한국어</button><button data-set="en">EN</button>
+</div>
+<nav id="nav-dots" aria-label="Sections"></nav>
+
+<!-- ═══════════ hero ═══════════ -->
+<section id="hero">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-veil"></div>
+  <div class="content">
+    <h3 class="accent-gold">Wavelets &amp; the Theory of Music</h3>
+    <h1><span lang="ko">음악은<br>'언제'의 예술</span><span lang="en">Music Is the<br>Art of When</span></h1>
+    <p class="subtitle"><span lang="ko">웨이블릿으로 다시 읽는 음악 이론</span><span lang="en">Music theory, reread through wavelets</span></p>
+    <p class="tagline"><span lang="ko">푸리에는 어떤 음이 울리는지 알려 줍니다. 그러나 음악은 그 음이 언제 울리는가로 이루어집니다. 시간과 음높이를 함께 보는 수학, 웨이블릿의 눈으로 음표와 음정, 화음과 리듬을 다시 들여다봅니다.</span><span lang="en">Fourier tells you which notes are sounding. But music is made of when they sound. Wavelets are the mathematics that sees time and pitch together — and through them notes, intervals, chords and rhythm look different.</span></p>
+    <button class="start-btn" id="start-btn">▶ <span lang="ko">듣기 시작</span><span lang="en">Start listening</span></button>
+  </div>
+  <p class="hero-note"><span lang="ko">배경 — 바흐 평균율 1권 C장조 전주곡의 스케일로그램. 지금 이 브라우저에서 계산한 그림입니다.</span><span lang="en">Background — the scalogram of Bach's Prelude in C, WTC I, computed in this browser just now.</span></p>
+</section>
+
+<!-- ═══════════ 01 Fourier's blind spot ═══════════ -->
+<section id="sec-fourier">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num"><span lang="ko">01 — 푸리에의 맹점</span><span lang="en">01 — Fourier's blind spot</span></p>
+      <h2><span lang="ko">푸리에는 <span class="accent-sky">순서</span>&#8288;를 모른다</span><span lang="en">Fourier Cannot Tell <span class="accent-sky">Before</span> from <span class="accent-sky">After</span></span></h2>
+      <p><span lang="ko">푸리에 변환은 소리를 사인파의 합으로 풀어내어, 어떤 주파수가 얼마나 들어 있는지 알려 줍니다. 그런데 그 답에는 시간축이 없습니다. 올라가는 음계와 내려가는 음계를 차례로 들어 보세요. 귀에는 전혀 다른 두 선율이지만, 푸리에 스펙트럼의 크기는 완전히 같습니다.</span><span lang="en">The Fourier transform breaks a sound into sine waves and reports how much of each frequency it contains. What the answer lacks is a time axis. Play the rising scale, then the falling one. To the ear they are different melodies; their Fourier magnitude spectra agree exactly.</span></p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="audio-note"><span lang="ko">두 선율을 차례로 들어 보세요</span><span lang="en">Play both melodies</span></div>
+      <div class="canvas-wrap"><canvas id="c-retro"></canvas></div>
+      <div class="stats">
+        <div class="stat"><div class="k"><span lang="ko">두 크기 스펙트럼의 최대 차이</span><span lang="en">Largest gap between the two magnitude spectra</span></div><div class="v" id="retro-diff">—</div></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-gold play" id="play-up"><span class="when-idle">▶ <span lang="ko">올라가는 음계</span><span lang="en">Rising scale</span></span><span class="when-playing">■ <span lang="ko">정지</span><span lang="en">Stop</span></span></button>
+        <button class="btn btn-sky play" id="play-down"><span class="when-idle">▶ <span lang="ko">내려가는 음계 (역행)</span><span lang="en">Falling scale (retrograde)</span></span><span class="when-playing">■ <span lang="ko">정지</span><span lang="en">Stop</span></span></button>
+        <span class="spacer"></span>
+        <button class="btn" id="btn-phase" aria-pressed="false"><span lang="ko">위상 보기</span><span lang="en">Show phases</span></button>
+      </div>
+    </div>
+    <div class="reveal">
+      <p><span lang="ko">정보가 사라진 것은 아닙니다. '언제'는 각 주파수 성분의 <strong>위상</strong> 속에 들어 있습니다. 다만 그 형태로는 사람도 악보도 읽을 수 없습니다. 선율을 거꾸로 연주하는 역행(retrograde)&#8288;은 바흐가 《음악의 헌정》&#8288;의 게 카논에서 쓴 기법인데, 소리를 통째로 뒤집어 놓으면 푸리에의 크기 스펙트럼으로는 원래 선율과 구별되지 않습니다.</span><span lang="en">Nothing has been lost: the “when” sits in the <strong>phase</strong> of each frequency component. But in that form neither a person nor a score can read it. Playing a melody backward is retrograde, the device behind the crab canon in Bach's <i>Musical Offering</i>; reverse the sound exactly, and its Fourier magnitude spectrum does not change at all.</span></p>
+      <details class="deeper">
+        <summary><span lang="ko">더 깊이 — 왜 정확히 같은가</span><span lang="en">Deeper — why exactly equal</span></summary>
+        <div class="body">
+          <p><span lang="ko">실수값 신호 <span class="m"><i>x</i>(<i>t</i>)</span>&#8288;를 구간 <span class="m">0 ≤ <i>t</i> ≤ <i>T</i></span>&#8288;에서 뒤집은 것을 <span class="m"><i>y</i>(<i>t</i>) = <i>x</i>(<i>T</i> − <i>t</i>)</span>&#8288;라 하고, 두 신호의 푸리에 변환을 <span class="m"><i>X</i>, <i>Y</i></span>&#8288;라 하면</span><span lang="en">Let <span class="m"><i>x</i>(<i>t</i>)</span> be real, let <span class="m"><i>y</i>(<i>t</i>) = <i>x</i>(<i>T</i> − <i>t</i>)</span> be its reversal on <span class="m">0 ≤ <i>t</i> ≤ <i>T</i></span>, and write <span class="m"><i>X</i>, <i>Y</i></span> for their Fourier transforms. Then</span></p>
+          <div class="eq"><span class="q">Y(ω) = e<sup>−iωT</sup> · <span class="ov">X(ω)</span></span> <span class="q">⟹&nbsp; |Y(ω)| = |X(ω)|</span></div>
+          <p><span lang="ko">뒤집기는 위상만 바꿉니다. 이 데모의 음들은 포락선이 좌우 대칭이어서, '파형을 뒤집은 것'과 '선율을 거꾸로 연주한 것'이 같은 신호입니다. 위의 숫자가 0이 아닌 것은 부동소수점 반올림 때문입니다.</span><span lang="en">Reversal changes only the phases. The notes of this demo have symmetric envelopes, so “the waveform reversed” and “the melody played backward” are one and the same signal. The number above is not exactly zero only because of floating-point rounding.</span></p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 02 Uncertainty ═══════════ -->
+<section id="sec-uncert">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num"><span lang="ko">02 — 불확정성</span><span lang="en">02 — Uncertainty</span></p>
+      <h2><span lang="ko">짧은 음은 <span class="accent-coral">흐릿한</span> 음</span><span lang="en">A Short Note Is a <span class="accent-coral">Blurred</span> Note</span></h2>
+      <p><span lang="ko">그렇다면 매 순간의 주파수를 재면 되지 않을까요? 여기에 수학이 정한 한계가 있습니다. 주파수를 알려면 진동을 세어야 하고, 진동을 세려면 시간이 필요합니다. 음이 짧아질수록 그 음높이는 넓게 번집니다.</span><span lang="en">Why not simply measure the frequency at each instant? Here mathematics sets a limit. To know a frequency you must count oscillations, and counting takes time. The shorter a note, the wider its pitch smears.</span></p>
+      <div class="eq"><span class="q">σ<sub>t</sub> · σ<sub>f</sub> &nbsp;≥&nbsp; 1 / 4π</span></div>
+      <p><span lang="ko"><span class="m">σ<sub>t</sub></span>&#8288;는 음이 시간에서 차지하는 폭, <span class="m">σ<sub>f</sub></span>&#8288;는 주파수에서 차지하는 폭입니다. 1946년 데니스 가보르는 이 부등식을 소리 이론의 한가운데에 놓았습니다. 양자역학의 불확정성 원리와 같은 수학, 곧 푸리에 변환의 성질에서 나오는 부등식입니다. 아래에서 음의 길이를 줄여 보세요. 얼룩은 가늘어질 뿐, 넓이는 줄지 않습니다.</span><span lang="en">Here <span class="m">σ<sub>t</sub></span> is the spread of the note in time and <span class="m">σ<sub>f</sub></span> its spread in frequency. In 1946 Dennis Gabor put this inequality at the centre of the theory of sound. It is the same mathematics as the uncertainty principle of quantum mechanics — a property of the Fourier transform. Shorten the note below: the blob gets thinner, but its area never shrinks.</span></p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="audio-note"><span lang="ko">길이를 바꾸고 들어 보세요. 아주 짧으면 음이 아니라 '딱' 소리입니다</span><span lang="en">Change the length and listen. Very short, and it is a click, not a note</span></div>
+      <div class="chips" id="unc-reg">
+        <span class="chips-label"><span lang="ko">음역</span><span lang="en">Register</span></span>
+        <button class="chip" data-f="110">A2 · 110 Hz</button>
+        <button class="chip active" data-f="440">A4 · 440 Hz</button>
+        <button class="chip" data-f="1760">A6 · 1760 Hz</button>
+      </div>
+      <div class="canvas-wrap"><canvas id="c-unc"></canvas></div>
+      <div class="slider-row">
+        <label for="unc-len"><span lang="ko">음의 길이</span><span lang="en">Length</span></label>
+        <input type="range" id="unc-len" min="0" max="1000" value="500">
+        <span class="val" id="unc-len-val"></span>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">σ<sub>t</sub></div><div class="v" id="unc-st"></div></div>
+        <div class="stat"><div class="k">σ<sub>f</sub></div><div class="v" id="unc-sf"></div></div>
+        <div class="stat"><div class="k">σ<sub>t</sub> · σ<sub>f</sub></div><div class="v" id="unc-prod"></div></div>
+        <div class="stat"><div class="k"><span lang="ko">음높이의 흐림</span><span lang="en">Pitch blur</span></div><div class="v" id="unc-blur"></div></div>
+        <div class="stat"><div class="k"><span lang="ko">진동 횟수 (±2σ<sub>t</sub>)</span><span lang="en">Oscillations (±2σ<sub>t</sub>)</span></div><div class="v" id="unc-cyc"></div></div>
+      </div>
+      <div class="btn-group"><button class="btn btn-gold play" id="play-atom"><span class="when-idle">▶ <span lang="ko">이 음 듣기</span><span lang="en">Hear this note</span></span><span class="when-playing">■ <span lang="ko">정지</span><span lang="en">Stop</span></span></button></div>
+    </div>
+    <div class="reveal">
+      <p><span lang="ko">음역을 바꿔 보세요. 같은 길이의 음이라도 저음에서는 훨씬 흐립니다. 음높이의 선명함을 정하는 것은 몇 초 동안 울렸는가가 아니라 <strong>몇 번 진동했는가</strong>이기 때문입니다. 110Hz의 음이 스무 번 진동하려면 0.18초가 걸리지만, 1760Hz의 음은 0.011초면 됩니다. 이 관찰이 웨이블릿으로 가는 문입니다.</span><span lang="en">Change the register. At equal length a low note is far blurrier than a high one, because what fixes the sharpness of a pitch is not how many seconds it lasted but <strong>how many times it oscillated</strong>. A 110 Hz note needs 0.18 s for twenty oscillations; a 1760 Hz note needs 0.011 s. That observation is the door to wavelets.</span></p>
+      <details class="deeper">
+        <summary><span lang="ko">더 깊이 — 부등식과 등호</span><span lang="en">Deeper — the inequality and its equality case</span></summary>
+        <div class="body">
+          <p><span lang="ko"><span class="m">‖<i>g</i>‖₂ = 1</span>&#8288;인 <span class="m"><i>g</i></span>&#8288;와 그 푸리에 변환 <span class="m"><i>G</i></span>&#8288;에 대해, 평균을 <span class="m"><i>t</i>₀, <i>f</i>₀</span>&#8288;라 하고</span><span lang="en">For <span class="m"><i>g</i></span> with <span class="m">‖<i>g</i>‖₂ = 1</span> and Fourier transform <span class="m"><i>G</i></span>, with means <span class="m"><i>t</i>₀, <i>f</i>₀</span>, put</span></p>
+          <div class="eq"><span class="q">σ<sub>t</sub>² = ∫ (t − t₀)² |g(t)|² dt</span> <span class="q">σ<sub>f</sub>² = ∫ (f − f₀)² |G(f)|² df</span></div>
+          <p><span lang="ko">로 두면 <span class="m">σ<sub>t</sub>σ<sub>f</sub> ≥ 1/4π</span>&#8288;입니다. 증명은 부분적분과 코시–슈바르츠 부등식입니다. 등호는 <span class="m"><i>g</i></span>&#8288;가 가우스 함수 <span class="m">e<sup>2πi f₀t</sup> e<sup>−c(t−t₀)²</sup></span> (<span class="m"><i>c</i> &gt; 0</span>)&#8288;의 상수배일 때만 성립합니다. 이 데모의 음이 바로 그 함수이고, 그래서 곱이 항상 <span class="m">1/4π ≈ 0.0796</span>&#8288;입니다. 그림의 얼룩은 이 음의 위그너 분포로, 가로와 세로의 주변분포가 각각 <span class="m">|<i>g</i>(<i>t</i>)|²</span>, <span class="m">|<i>G</i>(<i>f</i>)|²</span>&#8288;입니다.</span><span lang="en">then <span class="m">σ<sub>t</sub>σ<sub>f</sub> ≥ 1/4π</span>, by integration by parts and the Cauchy–Schwarz inequality. Equality holds only for constant multiples of the Gaussians <span class="m">e<sup>2πi f₀t</sup> e<sup>−c(t−t₀)²</sup></span> with <span class="m"><i>c</i> &gt; 0</span>. The note in this demo is exactly such a function, which is why the product stays at <span class="m">1/4π ≈ 0.0796</span>. The blob in the picture is its Wigner distribution, whose marginals along the two axes are <span class="m">|<i>g</i>(<i>t</i>)|²</span> and <span class="m">|<i>G</i>(<i>f</i>)|²</span>.</span></p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 03 Gabor's compromise ═══════════ -->
+<section id="sec-gabor">
+  <div class="section-inner wide">
+    <div class="reveal prose">
+      <p class="section-num"><span lang="ko">03 — 가보르의 타협</span><span lang="en">03 — Gabor's compromise</span></p>
+      <h2><span lang="ko">하나의 <span class="accent-sky">창</span>&#8288;으로는 부족하다</span><span lang="en">One <span class="accent-sky">Window</span> Is Not Enough</span></h2>
+      <p><span lang="ko">가보르의 방법은 소리를 짧은 창으로 잘라, 조각마다 푸리에 변환을 하는 것입니다. 이렇게 얻는 그림이 스펙트로그램입니다. 문제는 창의 길이를 하나로 정해야 한다는 데 있습니다.</span><span lang="en">Gabor's method cuts the sound into short windows and takes a Fourier transform of each piece. The picture you get is the spectrogram. The catch is that one window length has to serve for everything.</span></p>
+      <div class="eq"><span class="q">V<sub>g</sub> f(t, ν) =</span> <span class="q">∫ f(s) · g(s − t) · e<sup>−2πiνs</sup> ds</span></div>
+      <p><span lang="ko">아래 소리에는 반음씩 천천히 걷는 저음, 가운데의 분산화음, 1초에 스무 번 오가는 고음 트릴이 함께 들어 있습니다. 창의 길이를 움직여, 저음과 트릴이 모두 또렷해지는 자리를 찾아보세요.</span><span lang="en">The sound below combines a bass that walks slowly by semitones, a broken chord in the middle, and a treble trill that alternates twenty times a second. Move the window length and look for a setting where bass and trill are both sharp.</span></p>
+    </div>
+    <div class="demo-card reveal lab" id="lab-stft">
+      <div class="audio-note"><span lang="ko">이어폰을 권합니다. 작은 스피커로는 저음이 잘 들리지 않습니다</span><span lang="en">Headphones recommended — small speakers barely reproduce the bass</span></div>
+      <div class="canvas-wrap"><div class="busy"></div><canvas class="tf tap"></canvas></div>
+      <div class="lab-row">
+        <div>
+          <div class="slider-row">
+            <label data-role="param-label"></label>
+            <input type="range" data-role="param" min="0" max="1000" value="500" aria-label="window length">
+            <span class="val" data-role="param-val"></span>
+          </div>
+          <p class="info-line" data-role="info"></p>
+        </div>
+        <figure class="tile-fig"><canvas class="tile"></canvas><figcaption><span lang="ko">세 음역에서 본 타일 한 장 — 가로 0.3초, 세로 8반음</span><span lang="en">One tile in three registers — 0.3 s across, 8 semitones tall</span></figcaption></figure>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-gold play" data-role="play"><span class="when-idle">▶ <span lang="ko">재생</span><span lang="en">Play</span></span><span class="when-playing">■ <span lang="ko">정지</span><span lang="en">Stop</span></span></button>
+        <button class="btn" data-role="overlay" aria-pressed="false"><span lang="ko">실제 음표 겹치기</span><span lang="en">Overlay the written notes</span></button>
+        <span class="spacer"></span>
+        <span class="hint"><span lang="ko">그림을 누르면 그 자리부터 재생됩니다</span><span lang="en">Tap the picture to play from that point</span></span>
+      </div>
+    </div>
+    <div class="reveal prose">
+      <p><span lang="ko">그런 자리는 없습니다. 창이 짧으면 트릴의 음 하나하나가 보이지만 저음은 한 옥타브 넘게 번지고, 창이 길면 저음의 반음 걸음이 보이지만 트릴은 두 줄의 지속음으로 뭉개집니다. 고정된 창은 시간–주파수 평면을 모두 같은 모양의 타일로 덮기 때문입니다. 로그 눈금의 건반 위에서 그 타일은 저음에서는 터무니없이 높고 고음에서는 쓸데없이 납작합니다.</span><span lang="en">There is no such setting. A short window shows every note of the trill while the bass smears across more than an octave; a long window shows the bass moving by semitones while the trill melts into two sustained lines. A fixed window covers the time–frequency plane with tiles that all have the same shape — and against the keyboard's logarithmic scale those tiles are absurdly tall in the bass and needlessly flat in the treble.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 04 Wavelets ═══════════ -->
+<section id="sec-wavelet">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num"><span lang="ko">04 — 웨이블릿</span><span lang="en">04 — Wavelets</span></p>
+      <h2><span lang="ko">길이가 아니라 <span class="accent-gold">진동 횟수</span>&#8288;를 고정한다</span><span lang="en">Fix the <span class="accent-gold">Number of Oscillations</span>, Not the Length</span></h2>
+      <p><span lang="ko">1980년 무렵, 프랑스 석유 회사 엘프 아키텐의 지구물리학자 장 모를레는 땅속에서 되돌아온 지진파 신호를 분석하다 같은 벽에 부딪혔습니다. 그의 제안은 단순했습니다. 창의 길이 대신 <strong>창 안의 진동 횟수</strong>를 고정하자. 그러면 높은 주파수는 짧은 창으로, 낮은 주파수는 긴 창으로 보게 됩니다. 마르세유의 물리학자 알렉스 그로스만이 여기에 엄밀한 수학을 입혔고(1984), 이 작은 파동은 웨이블릿(ondelette)&#8288;이라는 이름을 얻었습니다.</span><span lang="en">Around 1980 Jean Morlet, a geophysicist at the French oil company Elf Aquitaine, hit the same wall while analysing seismic echoes. His proposal was simple: fix <strong>the number of oscillations inside the window</strong> instead of its length. High frequencies are then seen through short windows, low frequencies through long ones. The physicist Alex Grossmann in Marseille supplied the rigorous mathematics (1984), and the little wave got its name: <i>ondelette</i>, wavelet.</span></p>
+      <div class="eq"><span class="q">ψ<sub>a,b</sub>(t) = a<sup>−1/2</sup> · ψ( (t − b) / a )</span> <span class="q">Wf(a, b) = ⟨ f, ψ<sub>a,b</sub> ⟩</span></div>
+      <p><span lang="ko">하나의 모양 <span class="m">ψ</span>&#8288;를 <span class="m"><i>a</i></span>&#8288;배로 늘이고 <span class="m"><i>b</i></span>&#8288;만큼 옮긴 것이 웨이블릿 족(族)&#8288;의 전부입니다. 2배로 늘이면 한 옥타브 내려가고 길이는 2배가 됩니다. <span class="m">2<sup>1/12</sup></span>&#8288;배로 늘이면 반음 내려갑니다. 건반을 눌러 보세요. 웨이블릿 하나하나가 음높이와 시작 시각과 길이를 가진 <strong>음표</strong>입니다.</span><span lang="en">One shape <span class="m">ψ</span>, stretched by <span class="m"><i>a</i></span> and shifted by <span class="m"><i>b</i></span>: that is the whole wavelet family. Stretch it by 2 and it drops an octave and lasts twice as long. Stretch it by <span class="m">2<sup>1/12</sup></span> and it drops a semitone. Press the keys: each wavelet is a <strong>note</strong>, with a pitch, an onset and a duration.</span></p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title"><span lang="ko">웨이블릿 건반</span><span lang="en">A keyboard of wavelets</span></div>
+      <div class="card-desc"><span lang="ko">건반마다 같은 모양의 웨이블릿이 스케일만 바뀌어 울립니다. 금색은 실수부, 하늘색은 허수부입니다.</span><span lang="en">Every key sounds the same wavelet at a different scale. Gold is the real part, blue the imaginary part.</span></div>
+      <div class="canvas-wrap"><canvas id="c-wave"></canvas></div>
+      <div class="keys" id="wkeys" role="group" aria-label="keyboard"></div>
+      <div class="slider-row">
+        <label for="wave-cyc"><span lang="ko">진동 횟수</span><span lang="en">Oscillations</span></label>
+        <input type="range" id="wave-cyc" min="0" max="1000" value="620">
+        <span class="val" id="wave-cyc-val"></span>
+      </div>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title"><span lang="ko">신호 위를 미끄러지는 웨이블릿</span><span lang="en">A wavelet sliding along a signal</span></div>
+      <div class="card-desc"><span lang="ko">웨이블릿을 좌우로 끌어 보세요. 아래 곡선은 각 위치에서 신호와 웨이블릿이 얼마나 닮았는지, 곧 계수의 크기 |Wf(a, b)|&#8288;입니다.</span><span lang="en">Drag the wavelet left and right. The curve underneath shows how closely signal and wavelet match at each position — the size of the coefficient |Wf(a, b)|.</span></div>
+      <div class="chips" id="probe-scale">
+        <button class="chip active" data-k="0"><span lang="ko">낮은 음에 맞춘 스케일</span><span lang="en">Scale tuned to the low note</span></button>
+        <button class="chip" data-k="1"><span lang="ko">높은 음에 맞춘 스케일</span><span lang="en">Tuned to the high note</span></button>
+        <button class="chip" data-k="2"><span lang="ko">그 사이</span><span lang="en">In between</span></button>
+      </div>
+      <div class="canvas-wrap"><canvas id="c-probe" class="drag-x"></canvas></div>
+    </div>
+    <div class="reveal">
+      <p><span lang="ko">웨이블릿 계수 하나는 질문 하나의 답입니다. <strong>이 순간, 이 음높이가 있는가.</strong> 스케일을 바꿔 가며 이런 줄을 층층이 쌓으면 다음 절의 그림이 됩니다.</span><span lang="en">A single wavelet coefficient answers a single question: <strong>is this pitch present at this moment?</strong> Stack such rows, one for each scale, and you get the picture in the next section.</span></p>
+      <details class="deeper">
+        <summary><span lang="ko">더 깊이 — 모를레 웨이블릿과 허용 조건</span><span lang="en">Deeper — the Morlet wavelet and admissibility</span></summary>
+        <div class="body">
+          <div class="eq"><span class="q">ψ(t) = π<sup>−1/4</sup> · e<sup>iω₀t</sup> · e<sup>−t²/2</sup></span></div>
+          <p><span lang="ko">스케일 <span class="m"><i>a</i></span>&#8288;에서 중심 주파수는 <span class="m">ω₀/2π<i>a</i></span>&#8288;이고, 시간 폭은 <span class="m"><i>a</i></span>&#8288;에, 주파수 폭은 <span class="m">1/<i>a</i></span>&#8288;에 비례합니다. 그래서 <span class="m">σ<sub>t</sub>σ<sub>f</sub></span>&#8288;는 모든 스케일에서 같고, 중심 주파수와 대역폭의 비 <span class="m"><i>Q</i></span>&#8288;가 일정합니다. 이 페이지의 '진동 횟수'는 포락선의 반치폭 안에 든 진동의 수 <span class="m">≈ 0.375 ω₀</span>&#8288;입니다.</span><span lang="en">At scale <span class="m"><i>a</i></span> the centre frequency is <span class="m">ω₀/2π<i>a</i></span>; the width in time is proportional to <span class="m"><i>a</i></span> and the width in frequency to <span class="m">1/<i>a</i></span>. So <span class="m">σ<sub>t</sub>σ<sub>f</sub></span> is the same at every scale, and the ratio <span class="m"><i>Q</i></span> of centre frequency to bandwidth is constant. “Oscillations” on this page means the number of cycles inside the full width at half maximum of the envelope, <span class="m">≈ 0.375 ω₀</span>.</span></p>
+          <p><span lang="ko">엄밀히는 <span class="m">ψ</span>&#8288;의 푸리에 변환 <span class="m">Ψ</span>&#8288;가 <span class="m">Ψ(0) = π<sup>−1/4</sup>√(2π) · e<sup>−ω₀²/2</sup> ≠ 0</span>&#8288;이어서 허용 조건 <span class="m">∫ |Ψ(ω)|² dω/|ω| &lt; ∞</span>&#8288;를 정확히 만족하지는 않습니다. 그러나 <span class="m">ω₀ = 6</span>&#8288;에서 이 값은 약 <span class="m">3 × 10<sup>−8</sup></span>&#8288;이고, 실용에서는 무시합니다.</span><span lang="en">Strictly, the Fourier transform <span class="m">Ψ</span> of <span class="m">ψ</span> has <span class="m">Ψ(0) = π<sup>−1/4</sup>√(2π) · e<sup>−ω₀²/2</sup> ≠ 0</span>, so the admissibility condition <span class="m">∫ |Ψ(ω)|² dω/|ω| &lt; ∞</span> fails by a hair. At <span class="m">ω₀ = 6</span> that value is about <span class="m">3 × 10<sup>−8</sup></span>, and in practice it is ignored.</span></p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 05 The scalogram ═══════════ -->
+<section id="sec-scalogram">
+  <div class="section-inner wide">
+    <div class="reveal prose">
+      <p class="section-num"><span lang="ko">05 — 스케일로그램</span><span lang="en">05 — The scalogram</span></p>
+      <h2><span lang="ko">수학이 그린 <span class="accent-gold">악보</span></span><span lang="en">A <span class="accent-gold">Score</span> Drawn by Mathematics</span></h2>
+      <p><span lang="ko">모든 시각 <span class="m"><i>b</i></span>&#8288;와 모든 스케일 <span class="m"><i>a</i></span>&#8288;에서 계수의 크기 <span class="m">|Wf(<i>a</i>, <i>b</i>)|</span>&#8288;를 밝기로 칠하면 스케일로그램이 됩니다. 가로는 시간, 세로는 음높이. 음표 하나는 평면 위의 밝은 조각 하나입니다. 낯선 그림이 아닙니다. 악보가 수백 년 동안 써 온 좌표계입니다.</span><span lang="en">Paint the size of the coefficient <span class="m">|Wf(<i>a</i>, <i>b</i>)|</span> as brightness for every time <span class="m"><i>b</i></span> and every scale <span class="m"><i>a</i></span>, and you get the scalogram. Time runs across, pitch runs up, and each note is one bright patch on the plane. The picture is not unfamiliar: it is the coordinate system that scores have used for centuries.</span></p>
+    </div>
+    <div class="demo-card reveal lab" id="lab-main">
+      <div class="chips" data-role="signal">
+        <button class="chip active" data-sig="bach"><span lang="ko">바흐 전주곡</span><span lang="en">Bach prelude</span></button>
+        <button class="chip" data-sig="orn"><span lang="ko">주법과 꾸밈음</span><span lang="en">Articulation &amp; ornaments</span></button>
+        <button class="chip" data-sig="perc"><span lang="ko">타격과 지속</span><span lang="en">Strikes &amp; drones</span></button>
+        <button class="chip" data-sig="duo"><span lang="ko">저음 걸음 + 고음 트릴</span><span lang="en">Walking bass + trill</span></button>
+      </div>
+      <div class="canvas-wrap"><div class="busy"></div><canvas class="tf tap"></canvas></div>
+      <div class="lab-row">
+        <div>
+          <div class="chips sky" data-role="mode">
+            <button class="chip active" data-mode="wavelet"><span lang="ko">웨이블릿</span><span lang="en">Wavelet</span></button>
+            <button class="chip" data-mode="stft"><span lang="ko">고정 창 (스펙트로그램)</span><span lang="en">Fixed window (spectrogram)</span></button>
+          </div>
+          <div class="slider-row">
+            <label data-role="param-label"></label>
+            <input type="range" data-role="param" min="0" max="1000" value="500" aria-label="analysis parameter">
+            <span class="val" data-role="param-val"></span>
+          </div>
+          <p class="info-line" data-role="info"></p>
+        </div>
+        <figure class="tile-fig"><canvas class="tile"></canvas><figcaption><span lang="ko">세 음역에서 본 타일 한 장 — 가로 0.3초, 세로 8반음</span><span lang="en">One tile in three registers — 0.3 s across, 8 semitones tall</span></figcaption></figure>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-gold play" data-role="play"><span class="when-idle">▶ <span lang="ko">재생</span><span lang="en">Play</span></span><span class="when-playing">■ <span lang="ko">정지</span><span lang="en">Stop</span></span></button>
+        <button class="btn" data-role="overlay" aria-pressed="false"><span lang="ko">실제 음표 겹치기</span><span lang="en">Overlay the written notes</span></button>
+        <span class="spacer"></span>
+        <div class="chips" data-role="timbre" style="margin:0">
+          <span class="chips-label"><span lang="ko">음색</span><span lang="en">Timbre</span></span>
+          <button class="chip" data-tim="sine"><span lang="ko">순음</span><span lang="en">Sine</span></button>
+          <button class="chip" data-tim="flute"><span lang="ko">플루트</span><span lang="en">Flute</span></button>
+          <button class="chip active" data-tim="piano"><span lang="ko">피아노</span><span lang="en">Piano</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="reveal prose">
+      <ul class="legend">
+        <li><b><span lang="ko">지속음</span><span lang="en">A sustained tone</span></b><span lang="ko">가로줄</span><span lang="en">is a horizontal line</span></li>
+        <li><b><span lang="ko">타격음</span><span lang="en">A strike</span></b><span lang="ko">위로 갈수록 가늘어지는 기둥</span><span lang="en">is a column, narrowing toward the top</span></li>
+        <li><b><span lang="ko">글리산도</span><span lang="en">A glissando</span></b><span lang="ko">비탈</span><span lang="en">is a slope</span></li>
+        <li><b><span lang="ko">비브라토</span><span lang="en">Vibrato</span></b><span lang="ko">물결</span><span lang="en">is a ripple</span></li>
+        <li><b><span lang="ko">배음</span><span lang="en">Overtones</span></b><span lang="ko">위로 쌓인 평행선 — 음색을 '순음'으로 바꾸면 사라집니다</span><span lang="en">are parallel lines stacked above — switch the timbre to Sine and they vanish</span></li>
+      </ul>
+      <p><span lang="ko">3절의 '저음 걸음 + 고음 트릴'을 다시 골라 보세요. 이번에는 둘 다 또렷합니다. 진동 횟수를 줄이면 시간이 선명해지고 음높이가 번지며, 늘리면 그 반대입니다. 반음을 가려내려면 열다섯 번쯤 필요합니다. 불확정성은 사라지지 않았습니다. 음역마다 공평하게 나뉘었을 뿐입니다.</span><span lang="en">Choose “Walking bass + trill” from §03 again: this time both are sharp. Fewer oscillations sharpen time and blur pitch; more do the opposite. Telling semitones apart takes about fifteen. Uncertainty has not gone away. It has been shared out fairly across the registers.</span></p>
+      <details class="deeper">
+        <summary><span lang="ko">더 깊이 — 이 그림은 어떻게 계산되는가</span><span lang="en">Deeper — how this picture is computed</span></summary>
+        <div class="body">
+          <p><span lang="ko">신호의 FFT를 한 번 구한 뒤, 음높이 <span class="m"><i>f</i></span>&#8288;마다 중심이 <span class="m"><i>f</i></span>&#8288;이고 폭이 <span class="m"><i>f</i>/ω₀</span>&#8288;인 가우스 창을 주파수 영역에서 곱하고 역변환합니다(대역이 넓은 높은 줄은 시간 영역에서 직접 내적합니다). 이것은 모를레 웨이블릿과의 내적과 같습니다. '고정 창'은 그 폭을 <span class="m"><i>f</i></span>&#8288;와 무관하게 고정한 것, 곧 가우스 창 스펙트로그램입니다. 두 변환의 차이는 필터의 폭이 주파수에 비례하는가 일정한가, 그것뿐입니다.</span><span lang="en">After one FFT of the signal, each pitch <span class="m"><i>f</i></span> gets a Gaussian window of centre <span class="m"><i>f</i></span> and width <span class="m"><i>f</i>/ω₀</span>, multiplied in the frequency domain and transformed back (wide-band rows near the top are computed as direct inner products in time). That equals the inner product with a Morlet wavelet. “Fixed window” keeps the width independent of <span class="m"><i>f</i></span> — a Gaussian-window spectrogram. The two transforms differ in one thing only: whether the filter width is proportional to frequency or constant.</span></p>
+          <p><span lang="ko">밝기는 로그(dB) 눈금이며, 순음의 진폭이 음역과 무관하게 그대로 보이도록 <span class="m"><i>a</i><sup>−1/2</sup></span> 대신 <span class="m"><i>a</i><sup>−1</sup></span>&#8288;로 정규화했습니다. 세로로는 한 반음에 세 줄(좁은 화면에서는 두 줄)&#8288;을 계산합니다.</span><span lang="en">Brightness is on a logarithmic (dB) scale, normalised by <span class="m"><i>a</i><sup>−1</sup></span> rather than <span class="m"><i>a</i><sup>−1/2</sup></span> so that a pure tone shows its amplitude regardless of register. Vertically there are three rows to the semitone (two on a narrow screen).</span></p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 06 Intervals & transposition ═══════════ -->
+<section id="sec-interval">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num"><span lang="ko">06 — 음정과 이조</span><span lang="en">06 — Intervals &amp; transposition</span></p>
+      <h2><span lang="ko">음정은 <span class="accent-gold">거리</span>, 이조는 <span class="accent-gold">평행이동</span></span><span lang="en">An Interval Is a <span class="accent-gold">Distance</span>; Transposition Is a <span class="accent-gold">Shift</span></span></h2>
+      <p><span lang="ko">스케일로그램의 세로축은 스케일의 로그입니다. 이 축 위에서는 주파수의 <strong>비</strong>가 <strong>거리</strong>로 바뀝니다. 피타고라스의 2:1, 3:2, 4:3이 여기서는 길이가 정해진 눈금입니다. 음 하나의 배음들 <span class="m"><i>f</i>, 2<i>f</i>, 3<i>f</i>, …</span>&#8288;은 로그 축에서 언제나 같은 간격의 무늬를 이루고, 그 간격이 곧 옥타브, 완전5도, 완전4도, 장3도, 단3도입니다.</span><span lang="en">The vertical axis of a scalogram is the logarithm of scale. On it, <strong>ratios</strong> of frequencies become <strong>distances</strong>. Pythagoras's 2:1, 3:2 and 4:3 turn into rulers of fixed length. The overtones of a single note, <span class="m"><i>f</i>, 2<i>f</i>, 3<i>f</i>, …</span>, always form the same pattern of gaps on a log axis — and those gaps are the octave, the fifth, the fourth, the major third and the minor third.</span></p>
+      <div class="eq"><span class="q"><span lang="ko">음정 (센트)</span><span lang="en">interval (cents)</span> =</span> <span class="q">1200 · log₂( f₂ / f₁ )</span></div>
+    </div>
+    <div class="demo-card reveal">
+      <div class="audio-note"><span lang="ko">음높이와 음정을 움직이며 들어 보세요</span><span lang="en">Move the pitch and the interval, and listen</span></div>
+      <div class="two-col">
+        <div>
+          <div class="cap"><span lang="ko">배음의 무늬 — 왼쪽은 Hz, 오른쪽은 건반</span><span lang="en">The overtone pattern — Hz on the left, keyboard on the right</span></div>
+          <div class="canvas-wrap"><canvas id="c-rulers"></canvas></div>
+        </div>
+        <div>
+          <div class="cap"><span lang="ko">두 무늬가 겹치는 정도</span><span lang="en">How much the two patterns overlap</span></div>
+          <div class="canvas-wrap"><canvas id="c-overlap" class="drag-x"></canvas></div>
+        </div>
+      </div>
+      <div class="slider-row">
+        <label for="iv-pitch"><span lang="ko">아래 음</span><span lang="en">Lower note</span></label>
+        <input type="range" id="iv-pitch" min="36" max="60" step="1" value="48">
+        <span class="val" id="iv-pitch-val"></span>
+      </div>
+      <div class="slider-row">
+        <label for="iv-int"><span lang="ko">음정</span><span lang="en">Interval</span></label>
+        <input type="range" id="iv-int" min="0" max="12" step="0.01" value="7">
+        <span class="val" id="iv-int-val"></span>
+      </div>
+      <div class="chips" id="iv-chips" style="margin-top:0.6rem">
+        <span class="chips-label"><span lang="ko">12평균율</span><span lang="en">12-TET</span></span>
+        <button class="chip" data-st="3"><span lang="ko">단3도</span><span lang="en">m3</span></button>
+        <button class="chip" data-st="4"><span lang="ko">장3도</span><span lang="en">M3</span></button>
+        <button class="chip" data-st="5"><span lang="ko">완전4도</span><span lang="en">P4</span></button>
+        <button class="chip" data-st="6"><span lang="ko">증4도</span><span lang="en">Tritone</span></button>
+        <button class="chip active" data-st="7"><span lang="ko">완전5도</span><span lang="en">P5</span></button>
+        <button class="chip" data-st="9"><span lang="ko">장6도</span><span lang="en">M6</span></button>
+        <button class="chip" data-st="12"><span lang="ko">옥타브</span><span lang="en">Octave</span></button>
+      </div>
+      <p class="info-line" id="iv-read"></p>
+      <div class="btn-group"><button class="btn btn-gold play" id="play-dyad"><span class="when-idle">▶ <span lang="ko">두 음 듣기</span><span lang="en">Hear both notes</span></span><span class="when-playing">■ <span lang="ko">정지</span><span lang="en">Stop</span></span></button></div>
+    </div>
+    <div class="reveal">
+      <p><span lang="ko">아래 음을 움직이면, 선형 눈금에서는 무늬가 늘어나고 줄어들지만 로그 눈금에서는 모양 그대로 미끄러집니다. <strong>이조(移調)&#8288;는 로그 축의 평행이동</strong>입니다. 음정을 움직이면 두 무늬가 겹치는 정도가 오르내립니다. 봉우리는 정수비 2:1, 3:2, 4:3, 5:4…&#8288;에 서 있고, 12평균율의 눈금은 그 봉우리들을 조금씩 비껴 지나갑니다.</span><span lang="en">Move the lower note: on the linear scale the pattern stretches and shrinks, while on the log scale it slides unchanged. <strong>Transposition is a translation of the log axis.</strong> Move the interval, and the overlap of the two patterns rises and falls. The peaks stand at the integer ratios 2:1, 3:2, 4:3, 5:4 …, and the twelve equal steps pass close by them, never quite on top.</span></p>
+      <p><span lang="ko">웨이블릿 변환이 음악에 잘 맞는 까닭이 여기에 있습니다. 녹음을 <span class="m"><i>c</i></span>&#8288;배 빠르게 틀면 모든 음이 같은 음정만큼 오르고 템포도 <span class="m"><i>c</i></span>&#8288;배가 됩니다. 스케일로그램에서는 새로 계산할 것이 없습니다. 원래 그림을 그 음정만큼 위로 옮기고 가로를 <span class="m">1/<i>c</i></span>&#8288;로 줄이면 됩니다. 고정 창 스펙트로그램은 그렇게 되지 않습니다. 같은 그림을 얻으려면 창의 길이도 함께 바꿔야 합니다.</span><span lang="en">This is why the wavelet transform suits music. Play a recording <span class="m"><i>c</i></span> times faster and every note rises by the same interval while the tempo multiplies by <span class="m"><i>c</i></span>. On the scalogram nothing new has to be computed: slide the old picture up by that interval and squeeze it in time by <span class="m">1/<i>c</i></span>. A fixed-window spectrogram cannot do this — to get the same picture back, the window length would have to change as well.</span></p>
+      <div class="eq"><span class="q">f<sub>c</sub>(t) = f(ct) &nbsp;⟹</span> <span class="q">Wf<sub>c</sub>(a, b) = c<sup>−1/2</sup> · Wf(ca, cb)</span></div>
+      <details class="deeper" id="deeper-hyp">
+        <summary><span lang="ko">더 깊이 — 스케일로그램은 쌍곡평면 위에 산다</span><span lang="en">Deeper — the scalogram lives on the hyperbolic plane</span></summary>
+        <div class="body">
+          <p><span lang="ko">웨이블릿 족 <span class="m">ψ<sub>a,b</sub> = U(a, b)ψ</span>&#8288;는 아핀 군 <span class="m"><i>G</i> = { <i>t</i> ↦ <i>at</i> + <i>b</i> : <i>a</i> &gt; 0 }</span>&#8288;의 <span class="m">L²(ℝ)</span> 위 유니터리 표현 <span class="m">U</span>&#8288;의 궤도이고, <span class="m">Wf(a, b) = ⟨f, U(a, b)ψ⟩</span>&#8288;는 그 행렬 계수입니다. 점 <span class="m">(<i>b</i>, <i>a</i>)</span>&#8288;를 상반평면의 <span class="m"><i>b</i> + i<i>a</i></span>&#8288;로 보면 <span class="m"><i>G</i></span>&#8288;는 <span class="m"><i>z</i> ↦ <i>az</i> + <i>b</i></span>&#8288;로 단순 추이적으로 작용하는 쌍곡 등거리 변환의 군입니다. 해석적인 <span class="m">ψ</span>&#8288;와 하디 공간의 <span class="m"><i>f</i></span>&#8288;에 대한 재생 공식</span><span lang="en">The wavelet family <span class="m">ψ<sub>a,b</sub> = U(a, b)ψ</span> is an orbit of the unitary representation <span class="m">U</span> on <span class="m">L²(ℝ)</span> of the affine group <span class="m"><i>G</i> = { <i>t</i> ↦ <i>at</i> + <i>b</i> : <i>a</i> &gt; 0 }</span>, and <span class="m">Wf(a, b) = ⟨f, U(a, b)ψ⟩</span> is a matrix coefficient. Read the point <span class="m">(<i>b</i>, <i>a</i>)</span> as <span class="m"><i>b</i> + i<i>a</i></span> in the upper half-plane: <span class="m"><i>G</i></span> then acts simply transitively by the hyperbolic isometries <span class="m"><i>z</i> ↦ <i>az</i> + <i>b</i></span>. In the reconstruction formula, for analytic <span class="m">ψ</span> and <span class="m"><i>f</i></span> in the Hardy space,</span></p>
+          <div class="eq"><span class="q">f = C<sub>ψ</sub><sup>−1</sup> ∬ Wf(a, b) · ψ<sub>a,b</sub></span> <span class="q">da db / a²</span></div>
+          <p><span lang="ko">에 나오는 측도 <span class="m">d<i>a</i> d<i>b</i> / <i>a</i>²</span>&#8288;는 <span class="m"><i>G</i></span>&#8288;의 왼쪽 하르 측도이자 쌍곡 넓이 요소입니다. 이진 웨이블릿 타일 <span class="m">[<i>k</i>2<sup>j</sup>, (<i>k</i>+1)2<sup>j</sup>] × [2<sup>j</sup>, 2<sup>j+1</sup>]</span>&#8288;은 모두 <span class="m">[0, 1] × [1, 2]</span>&#8288;를 <span class="m"><i>z</i> ↦ 2<sup>j</sup>(<i>z</i> + <i>k</i>)</span>&#8288;로 옮긴 것이므로 쌍곡 기하에서 합동입니다. 세로 변은 측지선, 가로 변은 호로사이클이고, 쌍곡평면의 '이진 타일링'(뵈뢰츠키, 1974)&#8288;과 같은 배치입니다. 수직 방향의 쌍곡 거리 <span class="m">|ln(<i>a</i>₁/<i>a</i>₂)|</span>&#8288;는 음정입니다. 옥타브는 <span class="m">ln 2</span>, 평균율 반음은 <span class="m">(ln 2)/12</span>. 또 <span class="m">W</span>&#8288;는 <span class="m">U</span>&#8288;와 <span class="m"><i>G</i></span>&#8288;의 왼쪽 정칙 표현을 잇습니다. 곧 <span class="m">W(U(<i>g</i>)f)(<i>h</i>) = Wf(<i>g</i>⁻¹<i>h</i>)</span>&#8288;입니다. 신호를 늦게 시작하거나 빠르게 트는 것은 스케일로그램을 쌍곡 등거리 변환으로 옮기는 것이고, 위의 식은 그 가운데 <span class="m"><i>z</i> ↦ <i>z</i>/<i>c</i></span>&#8288;의 경우입니다.</span><span lang="en">the measure <span class="m">d<i>a</i> d<i>b</i> / <i>a</i>²</span> is the left Haar measure of <span class="m"><i>G</i></span> and, at the same time, the hyperbolic area element. The dyadic wavelet tiles <span class="m">[<i>k</i>2<sup>j</sup>, (<i>k</i>+1)2<sup>j</sup>] × [2<sup>j</sup>, 2<sup>j+1</sup>]</span> are the images of <span class="m">[0, 1] × [1, 2]</span> under <span class="m"><i>z</i> ↦ 2<sup>j</sup>(<i>z</i> + <i>k</i>)</span>, so they are congruent in hyperbolic geometry. Their vertical sides are geodesics and their horizontal sides horocycles: this is the binary tiling of the hyperbolic plane (Böröczky, 1974). Hyperbolic distance in the vertical direction, <span class="m">|ln(<i>a</i>₁/<i>a</i>₂)|</span>, is the musical interval: an octave is <span class="m">ln 2</span>, an equal-tempered semitone <span class="m">(ln 2)/12</span>. Moreover <span class="m">W</span> intertwines <span class="m">U</span> with the left regular representation of <span class="m"><i>G</i></span>: <span class="m">W(U(<i>g</i>)f)(<i>h</i>) = Wf(<i>g</i>⁻¹<i>h</i>)</span>. Delaying a signal or playing it faster moves its scalogram by a hyperbolic isometry, and the formula above is the case <span class="m"><i>z</i> ↦ <i>z</i>/<i>c</i></span>.</span></p>
+          <p><span lang="ko">가보르 변환은 하이젠베르크 군(시간 이동, 주파수 이동, 위상)&#8288;의 슈뢰딩거 표현에서 같은 방식으로 나오며, 중심으로 나눈 시간–주파수 평면은 르베그 측도를 가진 유클리드 평면입니다. 고정 창의 타일은 유클리드 합동이고, 웨이블릿의 타일은 쌍곡 합동입니다.</span><span lang="en">The Gabor transform arises in the same way from the Schrödinger representation of the Heisenberg group (shifts in time, shifts in frequency, and a phase). Modulo the centre, its time–frequency plane is Euclidean, with Lebesgue measure. The tiles of a fixed window are Euclidean-congruent; the tiles of a wavelet are hyperbolically congruent.</span></p>
+          <div class="hyp-fig">
+            <div><canvas id="c-hyp-flat"></canvas><div class="cap" style="text-align:center;margin-top:0.3rem"><span lang="ko">가보르 — 유클리드 평면</span><span lang="en">Gabor — the Euclidean plane</span></div></div>
+            <div><canvas id="c-hyp-wave"></canvas><div class="cap" style="text-align:center;margin-top:0.3rem"><span lang="ko">웨이블릿 — 상반평면 (b, a)</span><span lang="en">Wavelets — the half-plane (b, a)</span></div></div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 07 The ear ═══════════ -->
+<section id="sec-ear">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num"><span lang="ko">07 — 귀</span><span lang="en">07 — The ear</span></p>
+      <h2><span lang="ko">귀는 이미 <span class="accent-coral">웨이블릿</span>&#8288;에 가깝다</span><span lang="en">The Ear Was Already Close to a <span class="accent-coral">Wavelet</span></span></h2>
+      <p><span lang="ko">달팽이관의 기저막은 자리마다 다른 주파수에 반응하는 필터의 줄입니다. 각 필터의 폭(ERB, 등가 직사각형 대역폭)&#8288;은 실험으로 측정되어 있습니다.</span><span lang="en">The basilar membrane of the cochlea is a row of filters, each tuned to its own frequency. The width of each filter — its ERB, the equivalent rectangular bandwidth — has been measured.</span></p>
+      <div class="eq"><span class="q">ERB(f) = 24.7 · (4.37 · f / 1000 + 1) Hz</span> <span class="q dim">≈ 24.7 + 0.108 f</span></div>
+      <p><span lang="ko">약 230Hz 아래에서는 상수항이 우세해 폭이 거의 일정하고(푸리에의 고정 창처럼), 그 위에서는 폭이 주파수에 비례해 갑니다(웨이블릿처럼). 음정으로 재면 필터의 폭은 고음역에서 약 2반음이고, 저음역으로 갈수록 5반음, 10반음으로 넓어집니다. 두 음이 한 필터 안에 함께 들어오면 서로 부딪쳐 거칠게 들립니다. 아래 지도에서 점을 끌어 음역을 바꾸며 들어 보세요.</span><span lang="en">Below about 230 Hz the constant term dominates and the width is nearly fixed, like Fourier's fixed window; above it the width grows in proportion to frequency, like a wavelet. Measured as a musical interval the filters are about 2 semitones wide in the treble and widen to 5, then 10 semitones toward the bass. Two tones that fall inside one filter collide and sound rough. Drag the point on the map below to change the register, and listen.</span></p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="audio-note"><span lang="ko">같은 음정을 여러 음역에서 들어 보세요</span><span lang="en">Hear the same interval in different registers</span></div>
+      <div class="chips" id="ear-chips">
+        <span class="chips-label"><span lang="ko">음정</span><span lang="en">Interval</span></span>
+        <button class="chip" data-st="2"><span lang="ko">장2도</span><span lang="en">M2</span></button>
+        <button class="chip" data-st="3"><span lang="ko">단3도</span><span lang="en">m3</span></button>
+        <button class="chip active" data-st="4"><span lang="ko">장3도</span><span lang="en">M3</span></button>
+        <button class="chip" data-st="7"><span lang="ko">완전5도</span><span lang="en">P5</span></button>
+        <button class="chip" data-st="12"><span lang="ko">옥타브</span><span lang="en">Octave</span></button>
+      </div>
+      <div class="canvas-wrap"><canvas id="c-ear" class="drag-x"></canvas></div>
+      <div class="keyline">
+        <span style="color:var(--coral)"><i class="sw"></i><span lang="ko">귀의 필터 폭 (ERB)</span><span lang="en">the ear's filter width (ERB)</span></span>
+        <span style="color:var(--sky)"><i class="sw dash"></i><span lang="ko">폭이 일정하다면 — 푸리에형</span><span lang="en">if the width were constant — Fourier-like</span></span>
+        <span style="color:var(--gold)"><i class="sw dash"></i><span lang="ko">폭 ∝ 주파수라면 — 웨이블릿형</span><span lang="en">if width ∝ frequency — wavelet-like</span></span>
+      </div>
+      <div class="cap"><span lang="ko">가로 — 두 음이 놓인 음역 · 세로 — 두 음 사이의 음정</span><span lang="en">Across — where the two notes lie · up — the interval between them</span></div>
+      <div class="stats">
+        <div class="stat"><div class="k"><span lang="ko">두 음</span><span lang="en">The two notes</span></div><div class="v" id="ear-notes"></div></div>
+        <div class="stat"><div class="k"><span lang="ko">간격 Δf</span><span lang="en">Spacing Δf</span></div><div class="v" id="ear-df"></div></div>
+        <div class="stat"><div class="k"><span lang="ko">그 자리의 ERB</span><span lang="en">ERB at that place</span></div><div class="v" id="ear-erb"></div></div>
+        <div class="stat"><div class="k">Δf / ERB</div><div class="v" id="ear-ratio"></div></div>
+        <div class="stat"><div class="k"><span lang="ko">거칠기 (모형)</span><span lang="en">Roughness (model)</span></div><div class="meter"><i id="ear-rough"></i></div></div>
+      </div>
+      <div class="btn-group"><button class="btn btn-gold play" id="play-ear"><span class="when-idle">▶ <span lang="ko">두 음 듣기</span><span lang="en">Hear both notes</span></span><span class="when-playing">■ <span lang="ko">정지</span><span lang="en">Stop</span></span></button></div>
+    </div>
+    <div class="reveal">
+      <p><span lang="ko">이 지도는 화성의 오랜 관습과 맞닿아 있습니다. 2도는 이 지도의 어느 음역에서나 필터 폭 안에 있어 부딪치고, 3도는 중음역 위에서야 필터 폭을 벗어납니다. 화음을 3도로 쌓는 까닭에 대한 유력한 설명입니다. 같은 3도도 저음역에서는 탁해지므로, 작곡가와 편곡자는 낮은 음을 옥타브와 5도로 넓게 벌리고 높은 음을 촘촘히 놓습니다. 배음렬 자신의 간격과 같은 배치입니다.</span><span lang="en">The map touches old habits of harmony. Seconds fall inside a filter in every register of the map and clash; thirds escape the filter width only from the middle register upward — a leading explanation of why chords are built in thirds. The same third turns muddy in the bass, so composers and arrangers space low notes widely, in octaves and fifths, and pack the high ones closely. It is the spacing of the overtone series itself.</span></p>
+      <details class="deeper">
+        <summary><span lang="ko">더 깊이 — 이 지도의 근거와 한계</span><span lang="en">Deeper — what the map rests on, and its limits</span></summary>
+        <div class="body">
+          <p><span lang="ko">ERB 식은 Glasberg와 Moore (1990)&#8288;의 것입니다. 두 순음의 거칠기는 간격이 임계대역의 약 4분의 1일 때 가장 크고 임계대역을 넘으면 거의 사라집니다(Plomp와 Levelt, 1965). 화면의 거칠기 값은 두 음의 배음 여섯 개씩, 모든 쌍에 대해 Sethares (1993)&#8288;의 매개변수화를 더한 것입니다.</span><span lang="en">The ERB formula is due to Glasberg and Moore (1990). The roughness of two pure tones peaks when they are about a quarter of a critical band apart and all but vanishes beyond one critical band (Plomp and Levelt, 1965). The roughness shown here sums Sethares's (1993) parametrisation over all pairs among six overtones of each note.</span></p>
+          <p><span lang="ko">곡선은 '두 기음의 간격 = ERB 하나'인 경계입니다. 편곡 교과서에 실린 저음 음정 한계는 이보다 조금 낮지만 순서는 같습니다. 넓은 음정일수록 더 낮은 곳까지 쓸 수 있습니다. 달팽이관의 필터는 대칭도, 선형도 아니어서, 귀를 웨이블릿 변환이라고 부르는 것은 근사입니다.</span><span lang="en">The curve marks where the spacing of the two fundamentals equals one ERB. The low interval limits printed in arranging textbooks sit a little lower, but in the same order: the wider the interval, the lower it can be used. Cochlear filters are neither symmetric nor linear, so calling the ear a wavelet transform is an approximation.</span></p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 08 Rhythm & pitch ═══════════ -->
+<section id="sec-rhythm">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num"><span lang="ko">08 — 리듬과 음높이</span><span lang="en">08 — Rhythm &amp; pitch</span></p>
+      <h2><span lang="ko">리듬은 느린 <span class="accent-sky">음높이</span>&#8288;다</span><span lang="en">Rhythm Is Slow <span class="accent-sky">Pitch</span></span></h2>
+      <p><span lang="ko">스케일의 축을 아래로 계속 내려가면 어떻게 될까요? 20Hz 근처에서 음높이는 사라지고, 울림 하나하나가 따로 들리기 시작합니다. 리듬입니다. 1초에 두 번 치면 박(拍)&#8288;이고, 이백 번 치면 음(音)&#8288;입니다. 둘은 같은 축 위의 다른 구간이고, 웨이블릿의 줌은 그 사이를 끊김 없이 오갑니다.</span><span lang="en">Keep going down the axis of scale. Near 20 Hz pitch disappears and you begin to hear separate events: rhythm. Two strokes a second make a beat; two hundred make a note. They are different stretches of one axis, and the wavelet's zoom moves between them without a seam.</span></p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="audio-note"><span lang="ko">느린 데서 시작해 빠르기를 올려 보세요</span><span lang="en">Start slow, then raise the rate</span></div>
+      <div class="chips" id="pulse-pat">
+        <span class="chips-label"><span lang="ko">패턴</span><span lang="en">Pattern</span></span>
+        <button class="chip" data-pat="1"><span lang="ko">한 줄</span><span lang="en">One stream</span></button>
+        <button class="chip active" data-pat="2,3">3 : 2</button>
+        <button class="chip" data-pat="4,5,6">4 : 5 : 6</button>
+      </div>
+      <div class="canvas-wrap"><canvas id="c-pulse"></canvas></div>
+      <div class="slider-row">
+        <label for="pulse-rate"><span lang="ko">빠르기</span><span lang="en">Rate</span></label>
+        <input type="range" id="pulse-rate" min="0" max="1000" value="120">
+        <span class="val" id="pulse-rate-val"></span>
+      </div>
+      <p class="info-line" id="pulse-read"></p>
+      <div class="btn-group">
+        <button class="btn btn-gold play" id="play-pulse"><span class="when-idle">▶ <span lang="ko">재생</span><span lang="en">Play</span></span><span class="when-playing">■ <span lang="ko">정지</span><span lang="en">Stop</span></span></button>
+        <button class="btn btn-sky play" id="play-sweep"><span class="when-idle">▶ <span lang="ko">리듬에서 화음까지 가속</span><span lang="en">Accelerate from rhythm to chord</span></span><span class="when-playing">■ <span lang="ko">정지</span><span lang="en">Stop</span></span></button>
+      </div>
+    </div>
+    <div class="reveal">
+      <p><span lang="ko">3:2 폴리리듬을 빠르게 하면 완전5도가 됩니다. 4:5:6은 장3화음이 되고, 패턴 전체가 한 번 도는 빠르기는 그 화음의 근음보다 두 옥타브 낮은 음입니다. 화성과 리듬은 같은 비율을 서로 다른 스케일에서 듣는 것입니다. 작곡가 슈톡하우젠은 1957년의 글 「…&#8288;시간은 어떻게 흐르는가…」&#8288;에서 이 연속체를 작곡의 원리로 삼았습니다.</span><span lang="en">Speed up a 3:2 polyrhythm and it becomes a perfect fifth. 4:5:6 becomes a major triad, and the rate at which the whole pattern repeats is the note two octaves below the chord's root. Harmony and rhythm are the same ratios heard at different scales. In his 1957 essay “… how time passes …” the composer Karlheinz Stockhausen made this continuum a principle of composition.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 09 Discrete wavelets ═══════════ -->
+<section id="sec-haar">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num"><span lang="ko">09 — 이산 웨이블릿</span><span lang="en">09 — Discrete wavelets</span></p>
+      <h2><span lang="ko">음표의 <span class="accent-mint">사다리</span></span><span lang="en">The <span class="accent-mint">Ladder</span> of Note Values</span></h2>
+      <p><span lang="ko">시간축에서도 기보법은 2의 거듭제곱으로 움직입니다. 온음표, 2분음표, 4분음표, 8분음표, 16분음표. 한 칸 내려갈 때마다 해상도가 2배가 됩니다. 1909년 알프레드 하르가 만든 가장 오래된 웨이블릿, 그리고 1980년대 말 말라와 메예르가 세운 다중해상도 분석이 바로 이 구조입니다. 가장 굵은 층의 평균에서 시작해, 층마다 '앞 절반과 뒤 절반의 차이'를 더해 가면 원래의 리듬이 됩니다.</span><span lang="en">On the time axis, too, notation moves by powers of two: whole, half, quarter, eighth, sixteenth. Each step down doubles the resolution. This is the structure of the oldest wavelet, built by Alfréd Haar in 1909, and of the multiresolution analysis of Mallat and Meyer in the late 1980s. Start from the average at the coarsest level, add at each level the difference between the first half and the second, and you recover the rhythm.</span></p>
+      <div class="eq"><span class="q">V₀ ⊂ V₁ ⊂ V₂ ⊂ ⋯</span> <span class="q">V<sub>j+1</sub> = V<sub>j</sub> ⊕ W<sub>j</sub></span></div>
+    </div>
+    <div class="demo-card reveal">
+      <div class="audio-note"><span lang="ko">칸을 눌러 리듬을 만들고, 해상도를 한 칸씩 올리며 들어 보세요</span><span lang="en">Tap cells to make a rhythm, then raise the resolution one step at a time</span></div>
+      <div class="chips" id="haar-presets">
+        <button class="chip" data-p="0,4,8,12"><span lang="ko">정박</span><span lang="en">Four on the floor</span></button>
+        <button class="chip" data-p="4,12"><span lang="ko">백비트</span><span lang="en">Backbeat</span></button>
+        <button class="chip active" data-p="0,3,6,10,12"><span lang="ko">손 클라베 3–2</span><span lang="en">Son clave 3–2</span></button>
+        <button class="chip" data-p="0,3,6,8,11,14"><span lang="ko">트레시요</span><span lang="en">Tresillo</span></button>
+      </div>
+      <div class="steps" id="steps" role="group" aria-label="sixteen steps"></div>
+      <div class="canvas-wrap"><canvas id="c-haar"></canvas></div>
+      <div class="slider-row">
+        <label for="haar-level"><span lang="ko">해상도</span><span lang="en">Resolution</span></label>
+        <input type="range" id="haar-level" min="0" max="4" step="1" value="4">
+        <span class="val" id="haar-level-val"></span>
+      </div>
+      <div class="btn-group"><button class="btn btn-gold play" id="play-haar"><span class="when-idle">▶ <span lang="ko">재생</span><span lang="en">Play</span></span><span class="when-playing">■ <span lang="ko">정지</span><span lang="en">Stop</span></span></button></div>
+    </div>
+    <div class="reveal">
+      <p><span lang="ko">해상도 0에서는 고른 16분음표의 잔물결만 들립니다. 한 칸씩 올리면 리듬이 초점이 맞듯 떠오릅니다. 손 클라베의 '3 + 2' 비대칭은 가장 굵은 계수 하나에 담겨 있고, 정박에서는 굵은 층의 계수가 모두 0입니다. 흐릿한 그림이 차츰 선명해지는 JPEG 2000 영상도 같은 원리이며, 디지털 영화관은 이 형식으로 영화를 상영합니다.</span><span lang="en">At resolution 0 you hear only an even ripple of sixteenths. Step by step the rhythm comes into focus. The “3 + 2” asymmetry of the son clave sits in a single coefficient at the coarsest level, and for four-on-the-floor every coarse coefficient is zero. A JPEG 2000 image sharpening out of a blur works on the same principle — and that is the format in which digital cinemas project films.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 10 Lineage ═══════════ -->
+<section id="sec-lineage">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num"><span lang="ko">10 — 계보</span><span lang="en">10 — Lineage</span></p>
+      <h2><span lang="ko">이백 년에 걸친 하나의 <span class="accent-purple">질문</span></span><span lang="en">One <span class="accent-purple">Question</span>, Two Centuries</span></h2>
+      <ol class="timeline">
+        <li><span class="yr">1822</span><span class="ev"><span lang="ko">푸리에</span><span lang="en">Fourier</span><small><span lang="ko">모든 파형은 사인파의 합이다</span><span lang="en">Every waveform is a sum of sines</span></small></span></li>
+        <li><span class="yr">1909</span><span class="ev"><span lang="ko">하르</span><span lang="en">Haar</span><small><span lang="ko">계단 모양의 첫 웨이블릿</span><span lang="en">The first wavelet, a step</span></small></span></li>
+        <li><span class="yr">1946</span><span class="ev"><span lang="ko">가보르</span><span lang="en">Gabor</span><small><span lang="ko">시간–주파수 원자와 불확정성</span><span lang="en">Time–frequency atoms and uncertainty</span></small></span></li>
+        <li><span class="yr">1984</span><span class="ev"><span lang="ko">그로스만 · 모를레</span><span lang="en">Grossmann &amp; Morlet</span><small><span lang="ko">모양이 일정한 웨이블릿</span><span lang="en">Wavelets of constant shape</span></small></span></li>
+        <li><span class="yr">1987</span><span class="ev"><span lang="ko">크론란-마르티네 · 모를레 · 그로스만</span><span lang="en">Kronland-Martinet, Morlet &amp; Grossmann</span><small><span lang="ko">웨이블릿으로 소리와 음악을 분석</span><span lang="en">Wavelets applied to sound and music</span></small></span></li>
+        <li><span class="yr">1988</span><span class="ev"><span lang="ko">도브시 · 말라 · 메예르</span><span lang="en">Daubechies, Mallat &amp; Meyer</span><small><span lang="ko">길이가 유한한 직교 웨이블릿, 다중해상도 분석</span><span lang="en">Compactly supported orthonormal wavelets; multiresolution analysis</span></small></span></li>
+        <li><span class="yr">1991</span><span class="ev"><span lang="ko">브라운</span><span lang="en">Brown</span><small><span lang="ko">음계의 눈금에 맞춘 상수-Q 변환</span><span lang="en">The constant-Q transform, tuned to the musical scale</span></small></span></li>
+        <li><span class="yr">2015</span><span class="ev">LIGO<small><span lang="ko">상수-Q 지도 위에 나타난 중력파의 '처프'</span><span lang="en">The gravitational-wave “chirp”, seen on a constant-Q map</span></small></span></li>
+        <li><span class="yr">2017</span><span class="ev"><span lang="ko">메예르</span><span lang="en">Meyer</span><small><span lang="ko">웨이블릿 이론으로 아벨상</span><span lang="en">The Abel Prize, for the theory of wavelets</span></small></span></li>
+      </ol>
+      <p><span lang="ko">음악 정보 검색에서 음높이와 화음을 추적할 때 지금도 널리 쓰는 도구가 상수-Q 변환입니다. 건반의 눈금에 맞춰 놓은 웨이블릿 변환이라고 보면 됩니다. 두 블랙홀이 합쳐지며 낸 약 0.2초의 신호가 35Hz에서 250Hz로 미끄러져 올라가는 그 그림도 같은 종류의 지도 위에 그려졌습니다. 우주가 연주한 글리산도였습니다.</span><span lang="en">In music information retrieval the constant-Q transform is still a standard tool for tracking pitch and chords — in essence a wavelet transform sampled along the keyboard. And the picture of two black holes merging, a signal about 0.2 seconds long gliding from 35 Hz up to 250 Hz, was drawn on the same kind of map. It was a glissando, played by the universe.</span></p>
+      <p class="refs-title"><span lang="ko">더 읽을거리</span><span lang="en">Further reading</span></p>
+      <ul class="refs">
+        <li>D. Gabor, <i>Theory of communication</i>, J. Inst. Electr. Eng. 93 (1946).</li>
+        <li>A. Grossmann, J. Morlet, <i>Decomposition of Hardy functions into square integrable wavelets of constant shape</i>, SIAM J. Math. Anal. 15 (1984).</li>
+        <li>R. Kronland-Martinet, J. Morlet, A. Grossmann, <i>Analysis of sound patterns through wavelet transforms</i>, Int. J. Pattern Recognit. Artif. Intell. 1 (1987).</li>
+        <li>I. Daubechies, <i>Ten Lectures on Wavelets</i>, SIAM (1992).</li>
+        <li>S. Mallat, <i>A Wavelet Tour of Signal Processing</i>, 3rd ed., Academic Press (2009).</li>
+        <li>J. C. Brown, <i>Calculation of a constant Q spectral transform</i>, J. Acoust. Soc. Am. 89 (1991).</li>
+        <li>B. R. Glasberg, B. C. J. Moore, <i>Derivation of auditory filter shapes from notched-noise data</i>, Hearing Research 47 (1990).</li>
+        <li>R. Plomp, W. J. M. Levelt, <i>Tonal consonance and critical bandwidth</i>, J. Acoust. Soc. Am. 38 (1965).</li>
+        <li>W. A. Sethares, <i>Local consonance and the relationship between timbre and scale</i>, J. Acoust. Soc. Am. 94 (1993).</li>
+        <li>K. Stockhausen, <i>… wie die Zeit vergeht …</i>, Die Reihe 3 (1957).</li>
+        <li>B. P. Abbott et al., <i>Observation of gravitational waves from a binary black hole merger</i>, Phys. Rev. Lett. 116 (2016).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ closing ═══════════ -->
+<section id="closing">
+  <div class="section-inner">
+    <div class="reveal">
+      <h2><span lang="ko">다시, <span class="accent-gold">악보</span></span><span lang="en">Back to the <span class="accent-gold">Score</span></span></h2>
+      <div class="closing-lines">
+        <p><span lang="ko"><span class="accent-sky">푸리에</span>&#8288;는 무엇이 울리는지를 말했고</span><span lang="en"><span class="accent-sky">Fourier</span> said what is sounding</span></p>
+        <p><span lang="ko"><span class="accent-coral">가보르</span>&#8288;는 '언제'와 '무엇'을 함께 알 수 있는 한계를 말했고</span><span lang="en"><span class="accent-coral">Gabor</span> said how far “when” and “what” can be known together</span></p>
+        <p><span lang="ko"><span class="accent-gold">웨이블릿</span>&#8288;은 그 한계를 모든 음역에 고르게 나누었고</span><span lang="en"><span class="accent-gold">Wavelets</span> shared that limit evenly across every register</span></p>
+        <p><span lang="ko"><span class="accent-purple">귀</span>&#8288;는 처음부터 그렇게 듣고 있었습니다</span><span lang="en">and the <span class="accent-purple">ear</span> had been listening that way all along</span></p>
+      </div>
+      <p class="closing-coda"><span lang="ko">가로는 시간, 세로는 음높이, 음표 하나는 평면 위의 원자 하나. 음악가들이 수백 년 전부터 써 온 이 좌표계에 수학이 엄밀한 이름을 붙인 것은 1980년대의 일입니다.</span><span lang="en">Time across, pitch up, one note for one atom on the plane. Musicians have written in these coordinates for centuries; mathematics gave them a rigorous name only in the 1980s.</span></p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p class="foot-lang"><button data-set="ko">한국어</button><span>·</span><button data-set="en">English</button></p>
+  <p><span lang="ko">웨이블릿 — '언제'의 수학</span><span lang="en">Wavelets — The Mathematics of When</span> · <a href="https://kimsh.kr">kimsh.kr</a></p>
+  <p style="margin-top:0.3rem;font-size:0.72rem"><span lang="ko">이 페이지의 모든 소리와 그림은 브라우저에서 실시간으로 계산됩니다. 녹음도, 미리 그린 그림도 없습니다.</span><span lang="en">Every sound and picture on this page is computed live in your browser. No recordings, no pre-rendered images.</span></p>
+</footer>
+
+<script>
+(function () {
+'use strict';
+/* ═══════════════════════════════════════════════════════════════
+   CORE — mathematics and signal processing (no DOM in this part)
+   ═══════════════════════════════════════════════════════════════ */
+const FS = 22050;                 // sample rate of every synthesized signal
+const TAU = Math.PI * 2;
+const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function hzMidi(f) { return 69 + 12 * Math.log2(f / 440); }
+function noteName(m) {
+  const r = Math.round(m);
+  return NOTE_NAMES[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1);
+}
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+/* ─── FFT (radix 2, in place). fwd: X[k] = Σ x[n]·e^(−2πi·kn/N); inv is unscaled ─── */
+const _fft = {};
+function getFFT(n) {
+  if (_fft[n]) return _fft[n];
+  const levels = Math.round(Math.log2(n));
+  const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(TAU * i / n); sin[i] = Math.sin(TAU * i / n); }
+  const rev = new Uint32Array(n);
+  for (let i = 0; i < n; i++) {
+    let r = 0, x = i;
+    for (let j = 0; j < levels; j++) { r = (r << 1) | (x & 1); x >>>= 1; }
+    rev[i] = r;
+  }
+  function fwd(re, im) {
+    for (let i = 0; i < n; i++) {
+      const j = rev[i];
+      if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (let size = 2; size <= n; size *= 2) {
+      const half = size >> 1, step = n / size;
+      for (let i = 0; i < n; i += size) {
+        for (let j = i, k = 0; j < i + half; j++, k += step) {
+          const l = j + half;
+          const tre = re[l] * cos[k] + im[l] * sin[k];
+          const tim = im[l] * cos[k] - re[l] * sin[k];
+          re[l] = re[j] - tre; im[l] = im[j] - tim;
+          re[j] += tre; im[j] += tim;
+        }
+      }
+    }
+  }
+  return (_fft[n] = { fwd, inv(re, im) { fwd(im, re); } });
+}
+
+/* ─── A signal prepared for time–frequency analysis: one FFT, reused for every row ─── */
+function analyze(x) {
+  let N = 1024;
+  while (N < x.length + FS) N <<= 1;          // ≥ 1 s of zero padding against wrap-around
+  const re = new Float64Array(N), im = new Float64Array(N);
+  re.set(x);
+  getFFT(N).fwd(re, im);
+  return { x, N, re, im, T: N / FS };
+}
+
+const _scratch = {};
+function scratch(M) {
+  return _scratch[M] || (_scratch[M] = { re: new Float64Array(M), im: new Float64Array(M), mag: new Float32Array(M) });
+}
+
+/* One row of a time–frequency picture: |x ∗ h| where h is a Gaussian-windowed complex
+   exponential at frequency fc whose amplitude envelope has standard deviation s (seconds).
+   Its frequency response is exp(−(f−fc)²/2σ²) with σ = 1/(2πs), normalised so that a
+   sinusoid of amplitude A at fc reads exactly A.
+   · wavelet (Morlet):  s = ω₀/(2π·fc)   → σ = fc/ω₀  (constant Q)
+   · fixed window STFT: s = const         → σ = const
+   Long kernels are evaluated in the frequency domain, short ones by direct inner product. */
+const K_SIG = 3.6;
+function rowBand(an, fc, s, t0, t1, cols, out, off) {
+  const { N, re: Xr, im: Xi, T } = an;
+  const df = FS / N, sigF = 1 / (TAU * s);
+  let k0 = Math.ceil((fc - K_SIG * sigF) / df), k1 = Math.floor((fc + K_SIG * sigF) / df);
+  if (k0 < 1) k0 = 1;
+  if (k1 > N / 2 - 1) k1 = N / 2 - 1;
+  if (k1 < k0) { for (let c = 0; c < cols; c++) out[off + c] = 0; return; }
+  const B = k1 - k0 + 1;
+  let M = 128;
+  while (M < 2 * B) M <<= 1;
+  const sc = scratch(M), re = sc.re, im = sc.im, mag = sc.mag;
+  re.fill(0); im.fill(0);
+  const kc = Math.round(fc / df), i2 = 1 / (2 * sigF * sigF);
+  for (let k = k0; k <= k1; k++) {
+    const d = k * df - fc, g = Math.exp(-d * d * i2);
+    let j = k - kc; if (j < 0) j += M;
+    re[j] = Xr[k] * g; im[j] = Xi[k] * g;
+  }
+  getFFT(M).inv(re, im);
+  const sc2 = 2 / N;
+  for (let m = 0; m < M; m++) mag[m] = sc2 * Math.sqrt(re[m] * re[m] + im[m] * im[m]);
+  // sample the envelope on display columns (same sub-sampling rule as rowDirect, peak-held)
+  const dt = (t1 - t0) / cols, sub = clamp(Math.ceil(dt / (1.5 * s)), 1, 6), q = M / T;
+  for (let c = 0; c < cols; c++) {
+    let best = 0;
+    for (let u = 0; u < sub; u++) {
+      const p = (t0 + (c + (u + 0.5) / sub) * dt) * q, i = Math.floor(p), fr = p - i;
+      const a = mag[((i % M) + M) % M], b = mag[(((i + 1) % M) + M) % M], v = a + (b - a) * fr;
+      if (v > best) best = v;
+    }
+    out[off + c] = best;
+  }
+}
+
+function rowDirect(an, fc, s, t0, t1, cols, out, off) {
+  const x = an.x, n = x.length, ss = s * FS;
+  const half = Math.max(2, Math.ceil(K_SIG * ss)), L = 2 * half + 1;
+  const kr = new Float64Array(L), ki = new Float64Array(L);
+  let sw = 0;
+  for (let i = -half; i <= half; i++) {
+    const w = Math.exp(-0.5 * (i / ss) * (i / ss)), ph = TAU * fc * i / FS;
+    kr[i + half] = w * Math.cos(ph); ki[i + half] = -w * Math.sin(ph); sw += w;
+  }
+  const dt = (t1 - t0) / cols, sub = clamp(Math.ceil(dt / (1.5 * s)), 1, 6), g = 2 / sw;
+  for (let c = 0; c < cols; c++) {
+    let best = 0;
+    for (let u = 0; u < sub; u++) {
+      const nc = Math.round((t0 + (c + (u + 0.5) / sub) * dt) * FS);
+      const a = Math.max(0, nc - half), b = Math.min(n - 1, nc + half);
+      let sr = 0, si = 0;
+      for (let i = a; i <= b; i++) { const j = i - nc + half, v = x[i]; sr += v * kr[j]; si += v * ki[j]; }
+      const v = g * Math.sqrt(sr * sr + si * si);
+      if (v > best) best = v;
+    }
+    out[off + c] = best;
+  }
+}
+
+function tfRow(an, fc, s, t0, t1, cols, out, off) {
+  if (s < 0.0026) rowDirect(an, fc, s, t0, t1, cols, out, off);
+  else rowBand(an, fc, s, t0, t1, cols, out, off);
+}
+
+/* ─── colour map: navy → violet → rose → coral → gold → cream ─── */
+const CMAP = (() => {
+  const stops = [[0, 8, 13, 26], [0.14, 20, 26, 61], [0.34, 59, 42, 120], [0.54, 162, 64, 122],
+                 [0.72, 240, 104, 90], [0.88, 240, 180, 41], [1, 255, 243, 196]];
+  const lut = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const v = i / 255;
+    let k = 0;
+    while (k < stops.length - 2 && v > stops[k + 1][0]) k++;
+    const a = stops[k], b = stops[k + 1], u = clamp((v - a[0]) / (b[0] - a[0]), 0, 1);
+    for (let c = 0; c < 3; c++) lut[i * 3 + c] = a[c + 1] + (b[c + 1] - a[c + 1]) * u;
+  }
+  return lut;
+})();
+
+/* ─── synthesis ─── */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+const TIMBRE = {
+  sine:  { h: [1],                                  att: 0.012, rel: 0.06, dec: 0 },
+  flute: { h: [1, 0.30, 0.10, 0.045],               att: 0.045, rel: 0.08, dec: 0 },
+  piano: { h: [1, 0.36, 0.17, 0.09, 0.045, 0.022], att: 0.006, rel: 0.10, dec: 0.75 },
+};
+
+/* a tone whose pitch may move: mf is a MIDI number or a function tau → MIDI number */
+function addTone(out, t0, d, mf, amp, tim) {
+  const T = TIMBRE[tim] || TIMBRE.sine, a = T.att, r = T.rel, H = T.h.length;
+  const n0 = Math.max(0, Math.floor(t0 * FS)), n1 = Math.min(out.length, Math.ceil((t0 + d + r) * FS));
+  const fixed = typeof mf === 'number';
+  let f = fixed ? midiHz(mf) : 0, ph = 0;
+  let tau0 = T.dec ? T.dec * clamp(Math.pow(261.63 / (fixed ? f : midiHz(mf(0))), 0.35), 0.5, 1.8) : 0;
+  for (let n = n0; n < n1; n++) {
+    const tau = n / FS - t0;
+    if (tau < 0) continue;
+    let env = 1;
+    if (tau < a) env = 0.5 - 0.5 * Math.cos(Math.PI * tau / a);
+    if (tau > d) env *= 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (tau - d) / r));
+    if (!fixed) f = midiHz(mf(tau));
+    ph += TAU * f / FS;
+    let s = 0;
+    for (let h = 0; h < H; h++) {
+      if (f * (h + 1) > 0.45 * FS) break;
+      let ah = T.h[h];
+      if (tau0) ah *= Math.exp(-tau * (1 + 0.45 * h) / tau0);
+      s += ah * Math.sin((h + 1) * ph);
+    }
+    out[n] += amp * env * s;
+  }
+}
+
+/* a note that is even about its centre tc (sample times (n+½)/FS): reversing the waveform
+   then equals playing the notes in reverse order */
+function addSym(out, tc, d, f, amp) {
+  const hs = [1, 0.42, 0.16], ramp = 0.03, half = d / 2;
+  const n0 = Math.max(0, Math.floor((tc - half) * FS) - 1), n1 = Math.min(out.length, Math.ceil((tc + half) * FS) + 1);
+  for (let n = n0; n < n1; n++) {
+    const u = (n + 0.5) / FS - tc, au = Math.abs(u);
+    if (au >= half) continue;
+    const env = au > half - ramp ? 0.5 + 0.5 * Math.cos(Math.PI * (au - (half - ramp)) / ramp) : 1;
+    let s = 0;
+    for (let h = 0; h < hs.length; h++) s += hs[h] * Math.cos(TAU * (h + 1) * f * u);
+    out[n] += amp * env * s;
+  }
+}
+
+function addBurst(out, t0, amp, tau, rng) {              // a strike: decaying noise
+  const n0 = Math.floor(t0 * FS), n1 = Math.min(out.length, n0 + Math.ceil(7 * tau * FS));
+  for (let n = Math.max(0, n0); n < n1; n++) out[n] += amp * (rng() * 2 - 1) * Math.exp(-(n - n0) / (tau * FS));
+}
+function addPing(out, t0, f, amp, tau) {                 // a woodblock: decaying sine
+  const n0 = Math.floor(t0 * FS), n1 = Math.min(out.length, n0 + Math.ceil(8 * tau * FS));
+  for (let n = Math.max(0, n0); n < n1; n++) {
+    const u = (n - n0) / FS;
+    out[n] += amp * Math.sin(TAU * f * u) * Math.exp(-u / tau) * Math.min(1, u / 0.0008);
+  }
+}
+function finish(out, peak) {
+  let pk = 0;
+  for (let i = 0; i < out.length; i++) { const v = Math.abs(out[i]); if (v > pk) pk = v; }
+  const g = (peak || 0.5) / (pk || 1), y = new Float32Array(out.length);
+  for (let i = 0; i < out.length; i++) y[i] = out[i] * g;
+  return y;
+}
+
+/* ─── the demonstration signals. Each returns { x, dur, notes (the written score), lo, hi } ─── */
+const SIGNALS = {
+  /* J. S. Bach, Prelude in C major BWV 846 (Well-Tempered Clavier I, 1722), bars 1–4 */
+  bach(tim) {
+    const u = 0.135, bars = [[60, 64, 67, 72, 76], [60, 62, 69, 74, 77], [59, 62, 67, 74, 77], [60, 64, 67, 72, 76]];
+    const ev = [], notes = [];
+    let t = 0.25;
+    for (const b of bars) for (let rep = 0; rep < 2; rep++) {
+      [b[0], b[1], b[2], b[3], b[4], b[2], b[3], b[4]].forEach((m, i) => {
+        const held = i === 0 ? 8 : i === 1 ? 7 : 1;
+        ev.push({ t: t + i * u, d: (held > 1 ? held - 0.4 : 1.05) * u, m, a: i < 2 ? 0.8 : 1 });
+        notes.push({ t: t + i * u, d: held * u, m });
+      });
+      t += 8 * u;
+    }
+    const dur = t + 0.9, out = new Float64Array(Math.ceil(dur * FS));
+    for (const e of ev) addTone(out, e.t, e.d, e.m, e.a, tim);
+    return { x: finish(out), dur, notes, lo: 48, hi: 96 };
+  },
+
+  /* articulation and ornaments: glissando, vibrato, trill, staccato, a legato run */
+  orn(tim) {
+    const dur = 8.9, out = new Float64Array(Math.ceil(dur * FS)), notes = [];
+    addTone(out, 0.3, 1.55, tau => tau < 1.1 ? 60 + 12 * tau / 1.1 : 72, 1, tim);
+    notes.push({ t: 0.3, d: 1.1, m: 60, m1: 72 }, { t: 1.4, d: 0.45, m: 72 });
+    const vib = tau => 69 + 0.45 * clamp((tau - 0.25) / 0.35, 0, 1) * Math.sin(TAU * 5.5 * tau);
+    addTone(out, 2.2, 1.6, vib, 1, tim);
+    notes.push({ t: 2.2, d: 1.6, m: 69, spread: 0.45 });
+    for (let i = 0; i < 14; i++) {
+      const m = i % 2 ? 78 : 76, t = 4.2 + i / 12;
+      addTone(out, t, 1 / 12 - 0.012, m, 0.9, tim === 'piano' ? 'piano' : 'sine');
+      notes.push({ t, d: 1 / 12, m });
+    }
+    for (let i = 0; i < 6; i++) {
+      addTone(out, 5.8 + i * 0.2, 0.05, 67, 1, tim);
+      notes.push({ t: 5.8 + i * 0.2, d: 0.06, m: 67 });
+    }
+    [67, 69, 71, 72, 74, 76, 78, 79].forEach((m, i) => {
+      const last = i === 7;
+      addTone(out, 7.3 + i * 0.075, last ? 0.6 : 0.08, m, 1, tim);
+      notes.push({ t: 7.3 + i * 0.075, d: last ? 0.6 : 0.075, m });
+    });
+    return { x: finish(out), dur, notes, lo: 55, hi: 96 };
+  },
+
+  /* strikes against drones: what is short in time is tall in frequency */
+  perc(tim) {
+    const dur = 6.2, out = new Float64Array(Math.ceil(dur * FS)), notes = [], rng = mulberry32(7);
+    addTone(out, 0.3, 5.3, 50, 0.55, tim === 'piano' ? 'flute' : tim);
+    addTone(out, 0.3, 5.3, 57, 0.55, tim === 'piano' ? 'flute' : tim);
+    notes.push({ t: 0.3, d: 5.3, m: 50 }, { t: 0.3, d: 5.3, m: 57 });
+    for (const t of [1.0, 2.0, 3.0, 4.0, 4.5]) { addBurst(out, t, 2.2, 0.0022, rng); notes.push({ t, strike: 1 }); }
+    for (const t of [1.5, 2.5, 3.5]) { addPing(out, t, midiHz(86), 0.9, 0.016); notes.push({ t, d: 0.05, m: 86 }); }
+    addPing(out, 5.0, midiHz(74), 0.9, 0.03); notes.push({ t: 5.0, d: 0.08, m: 74 });
+    return { x: finish(out), dur, notes, lo: 43, hi: 108 };
+  },
+
+  /* a bass walking by semitones under a trill of twenty notes a second */
+  duo() {
+    const dur = 6.2, out = new Float64Array(Math.ceil(dur * FS)), notes = [];
+    [[45, 0.2], [46, 1.6], [45, 3.0], [44, 4.4]].forEach(([m, t]) => {
+      addTone(out, t, 1.36, m, 1.0, 'sine'); notes.push({ t, d: 1.4, m });
+    });
+    [64, 67, 72, 67, 64, 60, 64, 67, 72, 67, 64, 60].forEach((m, i) => {
+      const t = 0.2 + i * 0.4667;
+      addTone(out, t, 0.40, m, 0.5, 'sine'); notes.push({ t, d: 0.4667, m });
+    });
+    for (const start of [0.6, 3.4]) for (let i = 0; i < 40; i++) {
+      const m = i % 2 ? 95 : 93, t = start + i * 0.05;
+      addToneFast(out, t, 0.05, m, 0.45); notes.push({ t, d: 0.05, m });
+    }
+    return { x: finish(out), dur, notes, lo: 36, hi: 100 };
+  },
+};
+/* short sine note with 5 ms raised-cosine ramps (for the trill) */
+function addToneFast(out, t0, d, m, amp) {
+  const f = midiHz(m), n0 = Math.floor(t0 * FS), n1 = Math.min(out.length, Math.ceil((t0 + d) * FS)), r = 0.005;
+  for (let n = Math.max(0, n0); n < n1; n++) {
+    const tau = n / FS - t0, e = Math.min(1, tau / r, (d - tau) / r);
+    out[n] += amp * (0.5 - 0.5 * Math.cos(Math.PI * clamp(e, 0, 1))) * Math.sin(TAU * f * tau);
+  }
+}
+
+/* the scale and its retrograde (§01): exactly time-reversed copies of each other */
+function scalePair() {
+  const ms = [60, 62, 64, 65, 67, 69, 71, 72], d = 0.26, n = 50274, T = n / FS, margin = (T - 8 * d) / 2;
+  const make = order => {
+    const out = new Float64Array(n);
+    order.forEach((m, k) => addSym(out, margin + (k + 0.5) * d, d * 0.94, midiHz(m), 1));
+    return out;
+  };
+  const up = make(ms), down = make(ms.slice().reverse());
+  let pk = 0;
+  for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(up[i]));
+  for (let i = 0; i < n; i++) { up[i] *= 0.5 / pk; down[i] *= 0.5 / pk; }
+  return { up, down, ms, d, margin, T };
+}
+
+/* a Gabor atom: |g|² has standard deviation sigT, so sigT·sigF = 1/(4π) exactly */
+function gaborAtom(f0, sigT, reps) {
+  const gap = Math.max(0.42, 9 * sigT), dur = gap * reps + 0.1, out = new Float64Array(Math.ceil(dur * FS));
+  for (let r = 0; r < reps; r++) {
+    const tc = gap * (r + 0.5), n0 = Math.max(0, Math.floor((tc - 6 * sigT) * FS)), n1 = Math.min(out.length, Math.ceil((tc + 6 * sigT) * FS));
+    for (let n = n0; n < n1; n++) {
+      const u = n / FS - tc;
+      out[n] += Math.exp(-u * u / (4 * sigT * sigT)) * Math.cos(TAU * f0 * u);
+    }
+  }
+  return finish(out, 0.55);
+}
+
+/* the real part of a Morlet wavelet at centre frequency f with parameter ω₀, as a sound */
+function morletSound(f, w0) {
+  const s = w0 / (TAU * f), dur = Math.max(0.12, 8.5 * s) + 0.04, out = new Float64Array(Math.ceil(dur * FS)), tc = dur / 2;
+  for (let n = 0; n < out.length; n++) {
+    const u = n / FS - tc;
+    out[n] = Math.exp(-u * u / (2 * s * s)) * Math.cos(TAU * f * u);
+  }
+  return finish(out, 0.5);
+}
+
+/* ─── pulse trains: rhythm and pitch on one axis (§08) ─── */
+const PULSE_FORMANT = [760, 1180, 1750];
+function addPulse(out, pos, formant, amp, wrap) {
+  const L = out.length, n0 = Math.ceil(pos), len = Math.ceil(0.022 * FS);
+  for (let i = 0; i < len; i++) {
+    let n = n0 + i;
+    if (n >= L) { if (!wrap) break; n %= L; }
+    const u = (n0 + i - pos) / FS;
+    out[n] += amp * Math.sin(TAU * formant * u) * Math.exp(-u / 0.0035);
+  }
+}
+/* seamless loop: every stream r·f repeats an integer number of times */
+function pulseLoop(f, ratios) {
+  const cycles = Math.max(1, Math.ceil(0.7 * f)), L = Math.round(cycles * FS / f), out = new Float64Array(L);
+  ratios.forEach((r, q) => {
+    const count = cycles * r;
+    for (let j = 0; j < count; j++) addPulse(out, j * L / count, PULSE_FORMANT[q % 3], 1, true);
+  });
+  return { x: finish(out, 0.5), f: cycles * FS / L };
+}
+/* accelerando: the base rate rises exponentially from f0 to f1 over D seconds, then holds */
+function pulseSweep(ratios, f0, f1, D, hold) {
+  const out = new Float64Array(Math.ceil((D + hold) * FS)), lr = Math.log(f1 / f0), total = f0 * D * (f1 / f0 - 1) / lr;
+  ratios.forEach((r, q) => {
+    const nSweep = Math.floor(total * r);
+    for (let j = 0; j <= nSweep; j++) {
+      const t = D * Math.log(1 + (j / r) * lr / (f0 * D)) / lr;
+      addPulse(out, t * FS, PULSE_FORMANT[q % 3], 1, false);
+    }
+    const tLast = D * Math.log(1 + (nSweep / r) * lr / (f0 * D)) / lr;
+    for (let t = tLast + 1 / (r * f1); t < D + hold - 0.03; t += 1 / (r * f1)) addPulse(out, t * FS, PULSE_FORMANT[q % 3], 1, false);
+  });
+  const fade = Math.floor(0.25 * FS);
+  for (let i = 0; i < fade; i++) out[out.length - 1 - i] *= i / fade;
+  return finish(out, 0.5);
+}
+function sweepRate(t, f0, f1, D) { return t >= D ? f1 : f0 * Math.pow(f1 / f0, t / D); }
+
+/* ─── Haar multiresolution of a 16-step rhythm (§09) ─── */
+function haar16(v) {
+  const A = [null, null, null, null, Float64Array.from(v)], D = [], E = [];
+  for (let j = 3; j >= 0; j--) {
+    const n = 1 << j, a = new Float64Array(n), d = new Float64Array(n);
+    for (let k = 0; k < n; k++) { a[k] = (A[j + 1][2 * k] + A[j + 1][2 * k + 1]) / 2; d[k] = (A[j + 1][2 * k] - A[j + 1][2 * k + 1]) / 2; }
+    A[j] = a; D[j] = d;
+    let e = 0;
+    for (let k = 0; k < n; k++) e += (16 / n) * d[k] * d[k];     // energy of the orthonormal coefficients in W_j
+    E[j] = e;
+  }
+  return { A, D, E, mean: A[0][0] };
+}
+function haarLevel(h, j) {                       // projection onto V_j, expanded to 16 steps
+  const out = new Float64Array(16), n = 1 << j, w = 16 / n;
+  for (let k = 0; k < n; k++) for (let i = 0; i < w; i++) out[k * w + i] = h.A[j][k];
+  return out;
+}
+function rhythmLoop(vel, stepDur) {
+  const stepN = Math.round(stepDur * FS), out = new Float64Array(stepN * 16);
+  for (let i = 0; i < 16; i++) {
+    if (vel[i] < 0.004) continue;
+    const n0 = i * stepN, len = Math.ceil(0.09 * FS);
+    for (let k = 0; k < len; k++) {
+      const u = k / FS, n = (n0 + k) % out.length;
+      out[n] += vel[i] * (Math.sin(TAU * 1320 * u) * Math.exp(-u / 0.012) + 0.5 * Math.sin(TAU * 2640 * u) * Math.exp(-u / 0.006)) * Math.min(1, u / 0.0006);
+    }
+  }
+  const y = new Float32Array(out.length);
+  for (let i = 0; i < out.length; i++) y[i] = out[i] * 0.42;
+  return y;
+}
+
+/* ─── hearing (§07) ─── */
+function erb(f) { return 24.7 * (4.37 * f / 1000 + 1); }                    // Glasberg & Moore 1990
+function erbSemis(f) { const e = erb(f) / 2; return f > e * 1.02 ? 12 * Math.log2((f + e) / (f - e)) : 60; }
+function pairRough(f1, a1, f2, a2) {                                        // Plomp–Levelt curve, Sethares 1993
+  const fmin = Math.min(f1, f2), s = 0.24 / (0.0207 * fmin + 18.96), d = Math.abs(f2 - f1);
+  return Math.min(a1, a2) * 5 * (Math.exp(-3.51 * s * d) - Math.exp(-5.75 * s * d));
+}
+function dyadRough(fa, fb, H) {
+  const P = [];
+  for (let h = 1; h <= H; h++) { P.push([fa * h, 1 / h]); P.push([fb * h, 1 / h]); }
+  let r = 0;
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) r += pairRough(P[i][0], P[i][1], P[j][0], P[j][1]);
+  return r;
+}
+
+/* ─── overlap of a harmonic template with its own translate on the log axis (§06) ─── */
+const TEMPLATE_H = 8;
+function overlap(semis) {
+  let c = 0;
+  const sg = 0.13;
+  for (let i = 1; i <= TEMPLATE_H; i++) for (let j = 1; j <= TEMPLATE_H; j++) {
+    const d = 12 * Math.log2(j / i) - semis;
+    if (d > -1 && d < 1) c += Math.exp(-d * d / (2 * sg * sg)) / (i * j);
+  }
+  return c;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   UI — shared helpers, sound, signal cache
+   ═══════════════════════════════════════════════════════════════ */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const root = document.documentElement;
+let LANG = root.getAttribute('data-lang') === 'en' ? 'en' : 'ko';
+const L = (ko, en) => (LANG === 'ko' ? ko : en);
+const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const COL = { bg: '#080d1a', gold: '#f0b429', sky: '#38bdf8', purple: '#a78bfa', coral: '#fb7185', mint: '#34d399', text: '#e0e6f0', muted: '#7b8db5' };
+const MONO = '"JetBrains Mono", ui-monospace, monospace';
+const SANS = '"DM Sans", "Noto Sans KR", sans-serif';
+
+function rgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function nice(v) { return v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2); }
+function sup(n) { return String(n).replace(/[-0-9]/g, c => ({ '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' })[c]); }
+function isBlack(m) { const k = ((Math.round(m) % 12) + 12) % 12; return k === 1 || k === 3 || k === 6 || k === 8 || k === 10; }
+
+/* size a canvas to its CSS box (height given in CSS px) and return a context in CSS units */
+function fit(cv, hCss) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const h = Math.round(hCss);
+  if (cv.style.height !== h + 'px') cv.style.height = h + 'px';
+  const w = Math.max(40, Math.round(cv.clientWidth));
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h, dpr };
+}
+function txt(ctx, s, x, y, o) {
+  o = o || {};
+  ctx.font = (o.w || 400) + ' ' + (o.s || 10) + 'px ' + (o.f || MONO);
+  ctx.fillStyle = o.c || COL.muted;
+  ctx.textAlign = o.a || 'left';
+  ctx.textBaseline = o.b || 'alphabetic';
+  ctx.fillText(s, x, y);
+}
+function pick(btn) { $$('.chip', btn.parentNode).forEach(b => b.classList.toggle('active', b === btn)); }
+function small() { return window.innerWidth < 620; }
+
+/* widgets register here: draw() repaints, relabel() rewrites text that depends on the language */
+const widgets = [];
+function redrawAll() { for (const w of widgets) { try { if (w.relabel) w.relabel(); w.draw(); } catch (e) { console.error(e); } } }
+
+function whenSeen(el, fn, margin) {
+  if (!('IntersectionObserver' in window)) { fn(); return; }
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fn(); } }, { rootMargin: margin || '300px 0px' });
+  io.observe(el);
+}
+
+/* one animation loop for whatever is currently moving */
+const ticks = new Set();
+let looping = false;
+function frame(t) { ticks.forEach(f => f(t)); if (ticks.size) requestAnimationFrame(frame); else looping = false; }
+function addTick(f) { ticks.add(f); if (!looping) { looping = true; requestAnimationFrame(frame); } }
+function delTick(f) { ticks.delete(f); }
+
+/* ─── sound: one thing plays at a time ─── */
+const Sound = {
+  ctx: null, out: null, cur: null, bufs: new WeakMap(),
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      // Safari 16.4+: a "playback" session is not silenced by the iPhone's ring/silent switch
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      this.ctx = new AC();
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -8; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.12;
+      this.out = this.ctx.createGain(); this.out.gain.value = 0.9;
+      this.out.connect(comp); comp.connect(this.ctx.destination);
+    }
+    if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') {   // 'suspended', or Safari's 'interrupted'
+      try { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    }
+    return this.ctx;
+  },
+  buffer(x) {
+    let b = this.bufs.get(x);
+    if (b) return b;
+    try { b = this.ctx.createBuffer(1, x.length, FS); b.getChannelData(0).set(x); }
+    catch (e) {                                   // a browser that refuses 22.05 kHz buffers: double the rate
+      b = this.ctx.createBuffer(1, x.length * 2, FS * 2);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < x.length; i++) { d[2 * i] = x[i]; d[2 * i + 1] = 0.5 * (x[i] + (i + 1 < x.length ? x[i + 1] : 0)); }
+    }
+    this.bufs.set(x, b);
+    return b;
+  },
+  stop() {
+    const h = this.cur;
+    if (!h) return;
+    this.cur = null; h.dead = true;
+    try { h.kill(); } catch (e) {}
+    if (h.onend) h.onend();
+  },
+  /* play samples (Float32Array at FS). o: { loop, offset, onend, gain } */
+  play(x, o) {
+    o = o || {};
+    this.stop();
+    const ctx = this.init();
+    if (!ctx) return null;
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = this.buffer(x); src.loop = !!o.loop;
+    g.gain.value = o.gain || 1;
+    src.connect(g); g.connect(this.out);
+    const dur = x.length / FS, off = clamp(o.offset || 0, 0, Math.max(0, dur - 0.02)), t0 = ctx.currentTime + 0.05;
+    src.start(t0, off);
+    const h = {
+      dead: false, onend: o.onend, dur, loop: !!o.loop,
+      time() { const t = ctx.currentTime - t0 + off; return h.loop ? ((t % dur) + dur) % dur : Math.max(0, t); },
+      kill() {
+        const t = ctx.currentTime;
+        g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.03);
+        src.stop(t + 0.05);
+      },
+    };
+    src.onended = () => { if (!h.dead) { h.dead = true; if (Sound.cur === h) Sound.cur = null; if (h.onend) h.onend(); } };
+    this.cur = h;
+    return h;
+  },
+  /* two harmonic tones whose frequencies can be moved while they sound */
+  dyad(f1, f2, H, onend) {
+    this.stop();
+    const ctx = this.init();
+    if (!ctx) return null;
+    const re = new Float32Array(H + 1), im = new Float32Array(H + 1);
+    for (let k = 1; k <= H; k++) im[k] = 1 / k;
+    const wave = ctx.createPeriodicWave(re, im), g = ctx.createGain();
+    g.gain.value = 0; g.connect(this.out);
+    const os = [f1, f2].map(f => { const o = ctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.value = f; o.connect(g); o.start(); return o; });
+    g.gain.linearRampToValueAtTime(0.17, ctx.currentTime + 0.07);
+    const h = {
+      dead: false, onend,
+      set(a, b) { const t = ctx.currentTime; os[0].frequency.setTargetAtTime(a, t, 0.02); os[1].frequency.setTargetAtTime(b, t, 0.02); },
+      kill() {
+        const t = ctx.currentTime;
+        g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.06);
+        os.forEach(o => o.stop(t + 0.09));
+      },
+    };
+    this.cur = h;
+    return h;
+  },
+};
+/* a play/stop button. start(done) begins a sound and returns its handle */
+function playBtn(btn, start) {
+  btn.addEventListener('click', () => {
+    if (btn.classList.contains('playing')) { Sound.stop(); return; }
+    const h = start(() => btn.classList.remove('playing'));
+    if (h) btn.classList.add('playing');
+  });
+}
+
+/* ─── signals are synthesized once; their FFTs are kept for the three most recent ─── */
+const Sig = {
+  c: {}, lru: [],
+  get(id, tim) {
+    const k = id === 'duo' ? 'duo' : id + ':' + tim;
+    return this.c[k] || (this.c[k] = SIGNALS[id](tim));
+  },
+  an(s) {
+    if (!s.an) s.an = analyze(s.x);
+    const i = this.lru.indexOf(s);
+    if (i >= 0) this.lru.splice(i, 1);
+    this.lru.push(s);
+    while (this.lru.length > 3) this.lru.shift().an = null;
+    return s.an;
+  },
+};
+
+/* magnitudes → colours (dB scale over a range DR below the loudest point). Row 0 is the bottom */
+function paint(off, raw, rows, cols, DR) {
+  let mx = 1e-9;
+  for (let i = 0; i < raw.length; i++) if (raw[i] > mx) mx = raw[i];
+  const ctx = off.getContext('2d'), img = ctx.createImageData(cols, rows), d = img.data, k = 20 / Math.LN10;
+  for (let r = 0; r < rows; r++) {
+    const y = rows - 1 - r;
+    for (let c = 0; c < cols; c++) {
+      const v = raw[r * cols + c];
+      let q = v > 0 ? (k * Math.log(v / mx) + DR) / DR : 0;
+      q = q < 0 ? 0 : q > 1 ? 1 : q;
+      const i = ((q * 255) | 0) * 3, o = (y * cols + c) * 4;
+      d[o] = CMAP[i]; d[o + 1] = CMAP[i + 1]; d[o + 2] = CMAP[i + 2]; d[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   hero — the scalogram of the Bach prelude, drifting slowly
+   ═══════════════════════════════════════════════════════════════ */
+const Hero = {
+  cv: $('#hero-canvas'), sec: $('#hero'), off: null, on: false, x: 0, last: 0,
+  build() {
+    const sig = Sig.get('bach', 'piano'), an = Sig.an(sig);
+    const lo = 52, hi = 96, rps = 2, rows = (hi - lo) * rps + 1, cols = 1200, raw = new Float32Array(rows * cols);
+    let r = 0;
+    const step = () => {
+      const t = performance.now();
+      while (r < rows && performance.now() - t < 9) {
+        const f = midiHz(lo + r / rps);
+        tfRow(an, f, 34 / (TAU * f), 0.12, sig.dur - 0.55, cols, raw, r * cols);
+        r++;
+      }
+      if (r < rows) { setTimeout(step, 4); return; }
+      const off = document.createElement('canvas');
+      off.width = cols; off.height = rows;
+      paint(off, raw, rows, cols, 36);
+      this.off = off;
+      this.cv.classList.add('ready');
+      this.draw();
+      if (!REDUCED && 'IntersectionObserver' in window) this.watch();
+    };
+    setTimeout(step, 80);
+  },
+  watch() {
+    const tick = t => { const dt = Math.min(0.1, (t - this.last) / 1000 || 0); this.last = t; this.x += dt * 13; this.draw(); };
+    new IntersectionObserver(es => {
+      const v = es[0].isIntersecting;
+      if (v && !this.on) { this.on = true; this.last = performance.now(); addTick(tick); }
+      else if (!v && this.on) { this.on = false; delTick(tick); }
+    }).observe(this.sec);
+  },
+  draw() {
+    if (!this.off) return;
+    const h = this.sec.clientHeight, cv = this.cv, w = Math.max(40, cv.clientWidth);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const iw = Math.max(w * 1.5, h * 2.4), ih = h * 0.9, y = h * 0.05;
+    ctx.globalAlpha = 0.62; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    for (let x = -(this.x % iw); x < w; x += iw) ctx.drawImage(this.off, x, y, iw, ih);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'destination-out';              // fade the upper and lower edges away
+    for (const [a, b] of [[0, 0.2], [1, 0.8]]) {
+      const g = ctx.createLinearGradient(0, a * h, 0, b * h);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.25, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, Math.min(a, b) * h, w, 0.2 * h);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  },
+};
+widgets.push(Hero);
+
+/* ═══════════════════════════════════════════════════════════════
+   the time–frequency laboratory (used in §03 and §05)
+   ═══════════════════════════════════════════════════════════════ */
+const FWHM = 2.3548;                       // full width at half maximum of a Gaussian, in standard deviations
+class TFLab {
+  constructor(sel, o) {
+    this.el = $(sel);
+    this.cv = $('canvas.tf', this.el); this.tile = $('canvas.tile', this.el); this.busy = $('.busy', this.el);
+    this.sigId = o.signal; this.tim = o.timbre || 'piano'; this.mode = o.mode;
+    this.w0 = o.w0 || 40;                  // Morlet parameter ω₀
+    this.win = o.win || 0.0255;            // fixed window: std of the amplitude envelope, seconds
+    this.overlay = false; this.hover = null; this.h = null; this.job = 0; this.started = false; this.raw = null;
+    this.off = document.createElement('canvas');
+    this.H = 300; this.pad = { l: 44, r: 8, t: 10, b: 22 };
+    this.sl = $('[data-role=param]', this.el);
+    this.btn = $('[data-role=play]', this.el);
+    this.tick = () => this.draw();
+
+    $$('[data-role=signal] .chip', this.el).forEach(b => b.addEventListener('click', () => {
+      pick(b); this.sigId = b.dataset.sig; this.quiet(); this.relabel(); this.refresh();
+    }));
+    $$('[data-role=mode] .chip', this.el).forEach(b => b.addEventListener('click', () => {
+      pick(b); this.mode = b.dataset.mode; this.writeSlider(); this.relabel(); this.refresh();
+    }));
+    $$('[data-role=timbre] .chip', this.el).forEach(b => b.addEventListener('click', () => {
+      pick(b); this.tim = b.dataset.tim; this.quiet(); this.refresh();
+    }));
+    this.sl.addEventListener('input', () => { this.readSlider(); this.relabel(); this.refresh(); });
+    const ov = $('[data-role=overlay]', this.el);
+    if (ov) ov.addEventListener('click', () => {
+      this.overlay = !this.overlay; ov.classList.toggle('active', this.overlay); ov.setAttribute('aria-pressed', this.overlay); this.draw();
+    });
+    this.btn.addEventListener('click', () => { if (this.h) Sound.stop(); else this.playFrom(0); });
+
+    const at = e => {
+      if (!this.raw) return null;
+      const r = this.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, p = this.pad;
+      const pw = r.width - p.l - p.r, ph = r.height - p.t - p.b;
+      if (x < p.l || x > p.l + pw || y < p.t || y > p.t + ph) return null;
+      const span = (this.hi - this.lo) + 1 / this.rps;
+      return { t: (x - p.l) / pw * this.dur, m: this.lo - 0.5 / this.rps + (1 - (y - p.t) / ph) * span };
+    };
+    this.cv.addEventListener('pointermove', e => { this.hover = at(e); if (!this.h) this.draw(); });
+    this.cv.addEventListener('pointerleave', () => { this.hover = null; if (!this.h) this.draw(); });
+    this.cv.addEventListener('click', e => { const q = at(e); if (q) this.playFrom(q.t); });
+
+    this.writeSlider();
+    widgets.push(this);
+    whenSeen(this.el, () => { this.started = true; this.relabel(); this.refresh(); });
+  }
+  sig() { return Sig.get(this.sigId, this.tim); }
+  quiet() { if (this.h) Sound.stop(); }
+
+  /* slider ↔ parameter. Fixed window: FWHM of the window, 5…600 ms. Wavelet: ω₀, 6…80. Both logarithmic. */
+  readSlider() {
+    const u = this.sl.value / 1000;
+    if (this.mode === 'stft') this.win = 0.005 * Math.pow(120, u) / FWHM;
+    else this.w0 = 6 * Math.pow(80 / 6, u);
+  }
+  writeSlider() {
+    const u = this.mode === 'stft' ? Math.log(this.win * FWHM / 0.005) / Math.log(120) : Math.log(this.w0 / 6) / Math.log(80 / 6);
+    this.sl.value = Math.round(clamp(u, 0, 1) * 1000);
+  }
+  relabel() {
+    const lab = $('[data-role=param-label]', this.el), val = $('[data-role=param-val]', this.el), info = $('[data-role=info]', this.el);
+    const semis = (f, df) => (df / 2 < f * 0.98 ? 12 * Math.log2((f + df / 2) / (f - df / 2)) : Infinity);
+    const st = v => (v > 24 ? L('두 옥타브 이상', 'over two octaves') : nice(v) + L('반음', ' st'));
+    if (this.mode === 'stft') {
+      const dt = this.win * FWHM * 1000, df = FWHM / (TAU * this.win);
+      lab.textContent = L('창 길이', 'Window');
+      val.textContent = dt.toFixed(dt < 20 ? 1 : 0) + ' ms';
+      info.innerHTML = L(
+        '시간 분해능 <b>' + dt.toFixed(0) + ' ms</b> (어느 음역에서나 같음) · 주파수 분해능 <b>' + nice(df) + ' Hz</b> — A2에서 <b>' + st(semis(110, df)) + '</b>, A6에서 <b>' + st(semis(1760, df)) + '</b>',
+        'Time resolution <b>' + dt.toFixed(0) + ' ms</b> in every register · frequency resolution <b>' + nice(df) + ' Hz</b> — that is <b>' + st(semis(110, df)) + '</b> at A2 and <b>' + st(semis(1760, df)) + '</b> at A6');
+    } else {
+      const cyc = FWHM * this.w0 / TAU, q = FWHM / this.w0, sm = 12 * Math.log2((1 + q / 2) / (1 - q / 2));
+      const ms = f => { const v = FWHM * this.w0 / (TAU * f) * 1000; return v.toFixed(v < 10 ? 1 : 0); };
+      lab.textContent = L('진동 횟수', 'Oscillations');
+      val.textContent = cyc.toFixed(1) + (LANG === 'ko' ? '회' : '');
+      info.innerHTML = L(
+        '음높이 분해능 <b>' + nice(sm) + '반음</b> (어느 음역에서나 같음) · 시간 분해능 — A2에서 <b>' + ms(110) + ' ms</b>, A6에서 <b>' + ms(1760) + ' ms</b>',
+        'Pitch resolution <b>' + nice(sm) + ' semitones</b> in every register · time resolution <b>' + ms(110) + ' ms</b> at A2 and <b>' + ms(1760) + ' ms</b> at A6');
+    }
+    const tb = $('[data-role=timbre]', this.el);
+    if (tb) tb.style.opacity = this.sigId === 'duo' ? 0.35 : 1;
+    this.drawTile();
+  }
+
+  refresh() {
+    if (!this.started) return;
+    const w = this.cv.clientWidth, dpr = Math.min(window.devicePixelRatio || 1, 2), job = ++this.job;
+    this.H = clamp(Math.round(w * 0.44), 272, 400);
+    this.busy.classList.add('on'); this.busy.style.width = '4%';
+    let r = 0, sig = null;
+    const run = () => {
+      if (job !== this.job) return;
+      if (!sig) {
+        sig = this.sig();
+        this.lo = sig.lo; this.hi = sig.hi; this.dur = sig.dur;
+        this.rps = w < 560 ? 2 : 3;
+        this.rows = (this.hi - this.lo) * this.rps + 1;
+        this.cols = Math.min(1000, Math.max(120, Math.round((w - this.pad.l - this.pad.r) * dpr)));
+        if (!this.raw || this.raw.length !== this.rows * this.cols) {
+          this.raw = new Float32Array(this.rows * this.cols);
+          this.off.width = this.cols; this.off.height = this.rows;
+        }
+        this.drawTile();
+      }
+      const an = Sig.an(sig), t = performance.now();
+      while (r < this.rows && performance.now() - t < 11) {
+        const f = midiHz(this.lo + r / this.rps);
+        tfRow(an, f, this.mode === 'wavelet' ? this.w0 / (TAU * f) : this.win, 0, this.dur, this.cols, this.raw, r * this.cols);
+        r++;
+      }
+      paint(this.off, this.raw, this.rows, this.cols, 40);
+      this.busy.style.width = (100 * r / this.rows) + '%';
+      if (!this.h) this.draw();
+      if (r < this.rows) requestAnimationFrame(run);
+      else { this.busy.classList.remove('on'); this.busy.style.width = '0'; }
+    };
+    requestAnimationFrame(run);
+  }
+
+  playFrom(t) {
+    const sig = this.sig();
+    this.h = Sound.play(sig.x, { offset: t, onend: () => { this.h = null; this.btn.classList.remove('playing'); delTick(this.tick); this.draw(); } });
+    if (this.h) { this.btn.classList.add('playing'); addTick(this.tick); }
+  }
+
+  draw() {
+    if (!this.started || !this.raw) return;
+    const { ctx, w, h } = fit(this.cv, this.H), p = this.pad, pw = w - p.l - p.r, ph = h - p.t - p.b;
+    const span = (this.hi - this.lo) + 1 / this.rps, base = this.lo - 0.5 / this.rps;
+    const Y = m => p.t + ph * (1 - (m - base) / span), X = t => p.l + pw * t / this.dur;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(this.off, p.l, p.t, pw, ph);
+
+    // keyboard strip and octave lines
+    const kh = ph / span;
+    for (let m = this.lo; m <= this.hi; m++) {
+      ctx.fillStyle = isBlack(m) ? '#0c1326' : 'rgba(224,230,240,0.82)';
+      const gap = kh >= 4 ? 0.5 : 0;
+      ctx.fillRect(p.l - 12, Y(m + 0.5) + gap, 10, kh - 2 * gap);
+      if (m % 12 === 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.09)';
+        ctx.fillRect(p.l, Math.round(Y(m)), pw, 1);
+        txt(ctx, 'C' + (m / 12 - 1), p.l - 16, Y(m) + 3.5, { a: 'right' });
+      }
+    }
+    // time axis
+    const stepS = this.dur / pw * 60 > 1 ? 2 : 1;
+    for (let s = 0; s <= this.dur; s += stepS) {
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(Math.round(X(s)), p.t + ph, 1, 4);
+      txt(ctx, s + (s === 0 ? ' s' : ''), X(s), h - 6, { a: s === 0 ? 'left' : 'center' });
+    }
+
+    // the written notes
+    if (this.overlay) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(p.l, p.t, pw, ph); ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1;
+      for (const n of this.sig().notes) {
+        if (n.strike) {
+          ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(n.t), p.t); ctx.lineTo(X(n.t), p.t + ph); ctx.stroke(); ctx.setLineDash([]);
+        } else if (n.m1 !== undefined) {
+          ctx.beginPath(); ctx.moveTo(X(n.t), Y(n.m)); ctx.lineTo(X(n.t + n.d), Y(n.m1)); ctx.stroke();
+        } else {
+          const sp = n.spread || 0.5, x0 = X(n.t), x1 = X(n.t + n.d);
+          ctx.strokeRect(Math.round(x0) + 0.5, Math.round(Y(n.m + sp)) + 0.5, Math.max(2, Math.round(x1 - x0) - 1), Math.max(2, Math.round(Y(n.m - sp) - Y(n.m + sp)) - 1));
+        }
+      }
+      ctx.restore();
+    }
+
+    // playhead
+    if (this.h) {
+      const x = X(clamp(this.h.time(), 0, this.dur));
+      ctx.fillStyle = COL.gold; ctx.fillRect(x - 0.75, p.t, 1.5, ph);
+      ctx.beginPath(); ctx.moveTo(x - 5, p.t - 6); ctx.lineTo(x + 5, p.t - 6); ctx.lineTo(x, p.t + 1); ctx.fill();
+    }
+    // readout under the pointer
+    if (this.hover) {
+      const q = this.hover, x = X(q.t), y = Y(q.m), f = midiHz(q.m);
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillRect(p.l, Math.round(y), pw, 1); ctx.fillRect(Math.round(x), p.t, 1, ph);
+      const s = q.t.toFixed(2) + ' s · ' + noteName(q.m) + ' · ' + f.toFixed(0) + ' Hz';
+      ctx.font = '500 11px ' + MONO;
+      const tw = ctx.measureText(s).width + 14, bx = clamp(x + 10, p.l + 2, p.l + pw - tw - 2), by = clamp(y - 26, p.t + 2, p.t + ph - 22);
+      ctx.fillStyle = 'rgba(8,13,26,0.88)'; ctx.fillRect(bx, by, tw, 20);
+      txt(ctx, s, bx + 7, by + 14, { s: 11, w: 500, c: COL.text });
+    }
+  }
+
+  /* one tile (time resolution × frequency resolution) in three registers, all on the same local scale:
+     0.3 s across, 8 semitones up and down */
+  drawTile() {
+    if (!this.tile) return;
+    const { ctx, w, h } = fit(this.tile, 126), wav = this.mode === 'wavelet', col = wav ? COL.gold : COL.sky;
+    const lab = 24, rowH = (h - 4) / 3, T = 0.15, S = 4, pw = w - lab - 4, x0 = lab, cx = x0 + pw / 2;
+    [93, 69, 45].forEach((m, i) => {
+      const y0 = 2 + i * rowH, cy = y0 + rowH / 2, f = midiHz(m), pxS = (rowH - 4) / (2 * S), pxT = pw / (2 * T);
+      ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(x0, y0 + 2, pw, rowH - 4);
+      for (let k = -S + 1; k < S; k++) {
+        ctx.fillStyle = k === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.05)';
+        ctx.fillRect(x0, Math.round(cy - k * pxS), pw, 1);
+      }
+      const dt = wav ? FWHM * this.w0 / (TAU * f) : this.win * FWHM, df = wav ? f * FWHM / this.w0 : FWHM / (TAU * this.win);
+      const up = 12 * Math.log2((f + df / 2) / f), dn = df / 2 < f * 0.999 ? 12 * Math.log2(f / (f - df / 2)) : 99;
+      const rx0 = Math.max(x0, cx - dt / 2 * pxT), rx1 = Math.min(x0 + pw, cx + dt / 2 * pxT);
+      const ry0 = Math.max(y0 + 2, cy - up * pxS), ry1 = Math.min(y0 + rowH - 2, cy + dn * pxS);
+      const rw = Math.max(1.6, rx1 - rx0), rh = Math.max(1.6, ry1 - ry0), bx = (rx0 + rx1) / 2 - rw / 2, by = (ry0 + ry1) / 2 - rh / 2;
+      ctx.fillStyle = rgba(col, 0.35); ctx.strokeStyle = col; ctx.lineWidth = 1.2;
+      ctx.fillRect(bx, by, rw, rh); ctx.strokeRect(bx, by, rw, rh);
+      txt(ctx, noteName(m), 3, cy + 3.5, { s: 9, c: COL.text });
+    });
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   §01 — a scale and its retrograde: equal magnitude spectra
+   ═══════════════════════════════════════════════════════════════ */
+const Retro = {
+  cv: $('#c-retro'), phase: false, h: null, which: -1,
+  init() {
+    const P = this.P = scalePair(), N = 65536;
+    const tf = x => { const re = new Float64Array(N), im = new Float64Array(N); re.set(x); getFFT(N).fwd(re, im); return [re, im]; };
+    const [ur, ui] = tf(P.up), [dr, di] = tf(P.down);
+    this.f0 = 236; this.f1 = 1120; this.N = N;
+    const k0 = this.k0 = Math.floor(this.f0 * N / FS), k1 = Math.ceil(this.f1 * N / FS), n = this.n = k1 - k0 + 1;
+    this.mu = new Float32Array(n); this.md = new Float32Array(n); this.pu = new Float32Array(n); this.pd = new Float32Array(n);
+    let mx = 0, df = 0;
+    for (let k = 1; k < N / 2; k++) {
+      const a = Math.hypot(ur[k], ui[k]), b = Math.hypot(dr[k], di[k]);
+      if (a > mx) mx = a;
+      if (Math.abs(a - b) > df) df = Math.abs(a - b);
+      if (k >= k0 && k <= k1) {
+        this.mu[k - k0] = a; this.md[k - k0] = b;
+        this.pu[k - k0] = Math.atan2(ui[k], ur[k]); this.pd[k - k0] = Math.atan2(di[k], dr[k]);
+      }
+    }
+    this.mx = mx; this.diff = df / mx;
+    this.snd = [Float32Array.from(P.up), Float32Array.from(P.down)];
+    this.tk = () => this.draw();
+    const start = (s, done) => {
+      this.which = s;
+      this.h = Sound.play(this.snd[s], { onend: () => { this.h = null; delTick(this.tk); done(); this.draw(); } });
+      if (this.h) addTick(this.tk);
+      return this.h;
+    };
+    playBtn($('#play-up'), done => start(0, done));
+    playBtn($('#play-down'), done => start(1, done));
+    const pb = $('#btn-phase');
+    pb.addEventListener('click', () => { this.phase = !this.phase; pb.classList.toggle('active', this.phase); pb.setAttribute('aria-pressed', this.phase); this.draw(); });
+    widgets.push(this);
+    this.relabel(); this.draw();
+  },
+  relabel() {
+    const d = this.diff, e = d > 0 ? Math.floor(Math.log10(d)) : 0;
+    $('#retro-diff').innerHTML = (d > 0 ? (d / Math.pow(10, e)).toFixed(1) + ' × 10' + sup(e) : '0') +
+      ' <small>' + L('(가장 큰 봉우리를 1로 볼 때)', '(largest peak = 1)') + '</small>';
+  },
+  draw() {
+    const sm = small(), { ctx, w, h } = fit(this.cv, sm ? 350 : 390), P = this.P, pad = 12, half = w / 2;
+    const rollY = 30, rollH = sm ? 72 : 88, cols = [COL.gold, COL.sky];
+    const titles = [L('올라가는 음계', 'Rising scale'), L('내려가는 음계 — 역행', 'Falling scale — retrograde')];
+    for (let s = 0; s < 2; s++) {
+      const x0 = s ? half + 8 : pad, rw = half - 8 - pad;
+      txt(ctx, titles[s], x0, 19, { f: SANS, s: 12, w: 500, c: cols[s] });
+      ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fillRect(x0, rollY, rw, rollH);
+      (s ? P.ms.slice().reverse() : P.ms).forEach((m, k) => {
+        const a = (P.margin + k * P.d) / P.T, b = (P.margin + (k + 0.94) * P.d) / P.T, y = rollY + rollH - 9 - (m - 60) / 12 * (rollH - 18);
+        ctx.fillStyle = cols[s]; ctx.fillRect(x0 + a * rw, y - 2.5, (b - a) * rw, 5);
+      });
+      if (this.h && this.which === s) {
+        ctx.fillStyle = '#fff'; ctx.fillRect(x0 + clamp(this.h.time() / P.T, 0, 1) * rw - 0.75, rollY, 1.5, rollH);
+      }
+    }
+    txt(ctx, L('시간 →', 'time →'), w - pad, rollY + rollH + 13, { a: 'right', s: 9 });
+
+    const sy0 = rollY + rollH + 32, sy1 = h - 24, mid = (sy0 + sy1) / 2, amp = (sy1 - sy0) / 2 - 3, x0 = pad, pw = w - 2 * pad;
+    const l0 = Math.log(this.f0), l1 = Math.log(this.f1), X = f => x0 + pw * (Math.log(f) - l0) / (l1 - l0);
+    const K = f => clamp(Math.round(f * this.N / FS) - this.k0, 0, this.n - 1);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(x0, Math.round(mid), pw, 1);
+    P.ms.forEach(m => {
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(Math.round(X(midiHz(m))), sy0, 1, sy1 - sy0);
+      txt(ctx, sm ? NOTE_NAMES[m % 12] : noteName(m), X(midiHz(m)), h - 8, { a: 'center', s: 9 });
+    });
+    txt(ctx, L('2배음들', '2nd overtones'), X(midiHz(79)), h - 8, { a: 'center', s: 9, c: 'rgba(123,141,181,0.7)' });
+    if (!this.phase) {
+      for (let s = 0; s < 2; s++) {
+        const mag = s ? this.md : this.mu, sgn = s ? 1 : -1;
+        ctx.beginPath(); ctx.moveTo(x0, mid);
+        for (let px = 0; px <= pw; px++) {
+          const fa = Math.exp(l0 + (l1 - l0) * (px - 0.5) / pw), fb = Math.exp(l0 + (l1 - l0) * (px + 0.5) / pw);
+          let v = 0;
+          for (let k = K(fa); k <= K(fb); k++) if (mag[k] > v) v = mag[k];
+          ctx.lineTo(x0 + px, mid + sgn * amp * v / this.mx);
+        }
+        ctx.lineTo(x0 + pw, mid); ctx.closePath();
+        ctx.fillStyle = rgba(cols[s], 0.8); ctx.fill();
+      }
+      txt(ctx, L('크기 |X(f)| — 위아래가 거울상 = 같은 스펙트럼', 'magnitude |X(f)| — mirror image = equal spectra'), x0, sy0 - 9, { s: 9 });
+    } else {
+      const bandH = (sy1 - sy0) / 2;
+      for (let s = 0; s < 2; s++) {
+        const mag = s ? this.md : this.mu, ph = s ? this.pd : this.pu, cy = sy0 + bandH * (s + 0.5), hh = bandH / 2 - 5;
+        ctx.fillStyle = rgba(cols[s], 0.9);
+        for (let k = 0; k < this.n; k++) {
+          if (mag[k] < 0.06 * this.mx) continue;
+          ctx.fillRect(X((k + this.k0) * FS / this.N) - 0.7, cy - ph[k] / Math.PI * hh - 0.7, 1.4, 1.4);
+        }
+      }
+      txt(ctx, L('위상 arg X(f) — 같은 자리, 전혀 다른 값', 'phase arg X(f) — same places, different values'), x0, sy0 - 9, { s: 9 });
+    }
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   §02 — the uncertainty principle on a single note
+   ═══════════════════════════════════════════════════════════════ */
+const Unc = {
+  cv: $('#c-unc'), f0: 440, sT: 0.0155, bc: document.createElement('canvas'),
+  init() {
+    const sl = $('#unc-len');
+    const read = () => { this.sT = 0.002 * Math.pow(60, sl.value / 1000); };
+    sl.addEventListener('input', () => { read(); this.relabel(); this.draw(); });
+    $$('#unc-reg .chip').forEach(b => b.addEventListener('click', () => { pick(b); this.f0 = +b.dataset.f; this.relabel(); this.draw(); }));
+    playBtn($('#play-atom'), done => Sound.play(gaborAtom(this.f0, this.sT, 3), { onend: done }));
+    read();
+    widgets.push(this);
+    this.relabel(); this.draw();
+  },
+  relabel() {
+    const sT = this.sT, sF = 1 / (4 * Math.PI * sT), cents = 1200 * Math.log2(1 + sF / this.f0);
+    $('#unc-len-val').textContent = (4 * sT * 1000).toFixed(0) + ' ms';
+    $('#unc-st').textContent = (sT * 1000).toFixed(sT < 0.01 ? 1 : 0) + ' ms';
+    $('#unc-sf').textContent = nice(sF) + ' Hz';
+    $('#unc-prod').innerHTML = (sT * sF).toFixed(4) + ' <small>= 1/4π</small>';
+    $('#unc-blur').innerHTML = '±' + cents.toFixed(cents < 10 ? 1 : 0) + ' ' + L('센트', '¢') +
+      (cents >= 50 ? ' <small>' + L('≈ 반음 ' + (cents / 100).toFixed(1) + '개', '≈ ' + (cents / 100).toFixed(1) + ' semitones') + '</small>' : '');
+    $('#unc-cyc').textContent = (4 * sT * this.f0).toFixed(1);
+  },
+  draw() {
+    const sm = small(), { ctx, w, h } = fit(this.cv, sm ? 320 : 370);
+    const ml = sm ? 44 : 60, mr = sm ? 34 : 44, mb = 58, x0 = ml + 6, y0 = 14, pw = w - x0 - mr, ph = h - y0 - mb - 6;
+    const T = 0.25, F = 50, sT = this.sT, sF = 1 / (4 * Math.PI * sT), f0 = this.f0, mc = Math.round(hzMidi(f0));
+    const cx = x0 + pw / 2, cy = y0 + ph / 2, X = t => cx + t / T * pw / 2, Y = df => cy - df / F * ph / 2;
+    ctx.fillStyle = 'rgba(8,13,26,0.55)'; ctx.fillRect(x0, y0, pw, ph);
+    // the neighbouring notes of the keyboard, as lines of constant frequency
+    const mA = Math.ceil(hzMidi(Math.max(20, f0 - F))), mB = Math.floor(hzMidi(f0 + F));
+    for (let m = mA; m <= mB; m++) {
+      const y = Y(midiHz(m) - f0), gap = (midiHz(m + 1) - midiHz(m)) / F * ph / 2;
+      ctx.fillStyle = m === mc ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.08)';
+      ctx.fillRect(x0, Math.round(y), pw, 1);
+      if (gap >= 11 || m === mc) txt(ctx, noteName(m), x0 + pw + 5, y + 3.5, { s: 9, c: m === mc ? COL.text : COL.muted });
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(Math.round(cx), y0, 1, ph);
+    // the note as a blob on the time–frequency plane (its Wigner distribution)
+    const bw = Math.min(Math.round(pw), 340), bh = Math.min(Math.round(ph), 240), bc = this.bc;
+    bc.width = bw; bc.height = bh;
+    const bctx = bc.getContext('2d'), img = bctx.createImageData(bw, bh), d = img.data, gx = new Float32Array(bw);
+    for (let i = 0; i < bw; i++) { const t = (2 * (i + 0.5) / bw - 1) * T; gx[i] = Math.exp(-0.5 * (t / sT) * (t / sT)); }
+    for (let j = 0; j < bh; j++) {
+      const df = (1 - 2 * (j + 0.5) / bh) * F, gy = Math.exp(-0.5 * (df / sF) * (df / sF));
+      for (let i = 0; i < bw; i++) {
+        const v = gy * gx[i], q = ((v * 255) | 0) * 3, o = (j * bw + i) * 4;
+        d[o] = CMAP[q]; d[o + 1] = CMAP[q + 1]; d[o + 2] = CMAP[q + 2]; d[o + 3] = Math.min(255, Math.sqrt(v) * 320);
+      }
+    }
+    bctx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(bc, x0, y0, pw, ph);
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, pw, ph); ctx.clip();
+    // every admissible note keeps the corner (σt, σf) of its box on the hyperbola σt·σf = 1/4π
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1; ctx.setLineDash([2, 4]);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      ctx.beginPath();
+      for (let t = 0.0012, first = true; t <= T * 1.02; t *= 1.06) {
+        const x = X(sx * t), y = Y(sy / (4 * Math.PI * t));
+        first ? ctx.moveTo(x, y) : ctx.lineTo(x, y); first = false;
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const ex = Math.max(1.2, sT / T * pw / 2), ey = Math.max(1.2, sF / F * ph / 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.strokeRect(cx - ex, cy - ey, 2 * ex, 2 * ey);
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.ellipse(cx, cy, ex, ey, 0, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + sx * ex, cy + sy * ey, 2.2, 0, TAU); ctx.fill(); }
+    ctx.restore();
+    txt(ctx, 'σt · σf = 1/4π', x0 + pw - 6, y0 + 13, { s: 9, a: 'right' });
+    txt(ctx, L('↑ 주파수  (±' + F + ' Hz)', '↑ frequency  (±' + F + ' Hz)'), x0 + 6, y0 + 13, { s: 9 });
+
+    // marginal in time: |g(t)|²
+    const yb0 = y0 + ph + 8, yb1 = h - 18, mh = yb1 - yb0;
+    ctx.beginPath(); ctx.moveTo(x0, yb1);
+    for (let px = 0; px <= pw; px++) { const t = (2 * px / pw - 1) * T; ctx.lineTo(x0 + px, yb1 - mh * Math.exp(-0.5 * (t / sT) * (t / sT))); }
+    ctx.lineTo(x0 + pw, yb1); ctx.closePath();
+    ctx.fillStyle = rgba(COL.gold, 0.28); ctx.fill(); ctx.strokeStyle = COL.gold; ctx.lineWidth = 1.2; ctx.stroke();
+    const bx0 = Math.max(x0, X(-sT)), bx1 = Math.min(x0 + pw, X(sT));
+    ctx.fillStyle = COL.gold; ctx.fillRect(bx0, yb1 + 5, Math.max(1.5, bx1 - bx0), 1.5);
+    txt(ctx, '−' + T * 1000 + ' ms', x0, h - 3, { s: 9 });
+    txt(ctx, '±σt', clamp(bx1 + 6, x0 + 52, x0 + pw - 70), h - 3, { s: 9, c: COL.gold });
+    txt(ctx, L('시간 →', 'time →') + '  +' + T * 1000 + ' ms', x0 + pw, h - 3, { s: 9, a: 'right' });
+    // marginal in frequency: |ĝ(f)|²
+    const mw = ml - 8;
+    ctx.beginPath(); ctx.moveTo(ml, y0);
+    for (let py = 0; py <= ph; py++) { const df = (1 - 2 * py / ph) * F; ctx.lineTo(ml - mw * Math.exp(-0.5 * (df / sF) * (df / sF)), y0 + py); }
+    ctx.lineTo(ml, y0 + ph); ctx.closePath();
+    ctx.fillStyle = rgba(COL.sky, 0.28); ctx.fill(); ctx.strokeStyle = COL.sky; ctx.stroke();
+    const by0 = Math.max(y0, Y(sF)), by1 = Math.min(y0 + ph, Y(-sF));
+    ctx.fillStyle = COL.sky; ctx.fillRect(ml + 2, by0, 1.5, Math.max(1.5, by1 - by0));
+    txt(ctx, '±σf', 4, clamp(by0 - 5, y0 + 10, y0 + ph - 4), { s: 9, c: COL.sky });
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   §04 — a keyboard of wavelets, and a wavelet sliding along a signal
+   ═══════════════════════════════════════════════════════════════ */
+const Wave = {
+  cv: $('#c-wave'), kb: $('#wkeys'), m: 60, prev: null, w0: 19.5, hi: 0,
+  init() {
+    const sl = $('#wave-cyc');
+    const read = () => { this.w0 = 6 * Math.pow(40 / 6, sl.value / 1000); };
+    sl.addEventListener('input', () => { read(); this.relabel(); this.draw(); });
+    sl.addEventListener('change', () => this.sound());
+    read();
+    let down = false, last = null;
+    const hit = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.classList && el.classList.contains('key') ? +el.dataset.m : null; };
+    this.kb.addEventListener('pointerdown', e => {
+      down = true;
+      try { this.kb.setPointerCapture(e.pointerId); } catch (err) {}
+      const m = hit(e);
+      if (m !== null) { last = m; this.press(m); }
+      e.preventDefault();
+    });
+    this.kb.addEventListener('pointermove', e => { if (!down) return; const m = hit(e); if (m !== null && m !== last) { last = m; this.press(m); } });
+    ['pointerup', 'pointercancel'].forEach(t => this.kb.addEventListener(t, () => { down = false; last = null; }));
+    this.kb.addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.m) { e.preventDefault(); this.press(+e.target.dataset.m); }
+    });
+    widgets.push(this);
+    this.relabel(); this.draw();
+  },
+  keys() {
+    const hi = small() ? 72 : 84;
+    if (hi === this.hi) return;
+    this.hi = hi;
+    const whites = [];
+    for (let m = 48; m <= hi; m++) if (!isBlack(m)) whites.push(m);
+    const wW = 100 / whites.length;
+    let html = whites.map(m => '<div class="key" tabindex="0" role="button" aria-label="' + noteName(m) + '" data-m="' + m + '">' + (m % 12 === 0 ? '<span>' + noteName(m) + '</span>' : '') + '</div>').join('');
+    for (let m = 48; m <= hi; m++) if (isBlack(m)) {
+      const idx = whites.filter(x => x < m).length;
+      html += '<div class="key black" data-m="' + m + '" style="left:' + (idx * wW - wW * 0.31).toFixed(3) + '%;width:' + (wW * 0.62).toFixed(3) + '%"></div>';
+    }
+    this.kb.innerHTML = html;
+    if (this.m > hi) this.m = 60;
+  },
+  press(m) {
+    if (m !== this.m) this.prev = this.m;
+    this.m = m;
+    const el = $('.key[data-m="' + m + '"]', this.kb);
+    if (el) { el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 260); }
+    this.draw(); this.sound();
+  },
+  sound() { Sound.play(morletSound(midiHz(this.m), this.w0)); },
+  relabel() { $('#wave-cyc-val').textContent = (FWHM * this.w0 / TAU).toFixed(1) + (LANG === 'ko' ? '회' : ''); },
+  draw() {
+    this.keys();
+    const sm = small(), { ctx, w, h } = fit(this.cv, sm ? 196 : 224), T = 0.15, mid = h / 2 + 10, A = h / 2 - 40;
+    const f = midiHz(this.m), s = this.w0 / (TAU * f), X = t => w / 2 + t / T * w / 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(0, Math.round(mid), w, 1);
+    for (let k = -2; k <= 2; k++) {
+      ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(Math.round(X(k * 0.05)), h - 17, 1, 4);
+      txt(ctx, (k * 50) + (k === 0 ? ' ms' : ''), X(k * 0.05), h - 4, { a: 'center', s: 9 });
+    }
+    const envelope = (sd, sgn) => {
+      ctx.beginPath();
+      for (let px = 0; px <= w; px += 1) { const t = (2 * px / w - 1) * T, y = mid - sgn * A * Math.exp(-0.5 * (t / sd) * (t / sd)); px ? ctx.lineTo(px, y) : ctx.moveTo(px, y); }
+      ctx.stroke();
+    };
+    if (this.prev !== null && this.prev !== this.m) {
+      const sp = this.w0 / (TAU * midiHz(this.prev));
+      ctx.strokeStyle = 'rgba(123,141,181,0.55)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      envelope(sp, 1); envelope(sp, -1); ctx.setLineDash([]);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+    envelope(s, 1); envelope(s, -1);
+    const wave = (fn, x0, x1, tOf, yOf) => {
+      ctx.beginPath();
+      for (let px = x0, first = true; px <= x1; px += 0.3) { const t = tOf(px), y = yOf(Math.exp(-0.5 * (t / s) * (t / s)) * fn(TAU * f * t)); first ? ctx.moveTo(px, y) : ctx.lineTo(px, y); first = false; }
+      ctx.stroke();
+    };
+    const xa = Math.max(0, X(-4 * s)), xb = Math.min(w, X(4 * s)), tOf = px => (2 * px / w - 1) * T, yOf = v => mid - A * v;
+    ctx.lineWidth = 1; ctx.strokeStyle = rgba(COL.sky, 0.55); wave(Math.sin, xa, xb, tOf, yOf);
+    ctx.lineWidth = 1.6; ctx.strokeStyle = COL.gold; wave(Math.cos, xa, xb, tOf, yOf);
+
+    // the same wavelet on a time axis stretched to fit: its shape never changes
+    const iw = sm ? 104 : 150, ih = sm ? 54 : 70, ix = w - iw - 10, iy = 10;
+    ctx.fillStyle = 'rgba(8,13,26,0.78)'; ctx.fillRect(ix, iy, iw, ih);
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.strokeRect(ix + 0.5, iy + 0.5, iw - 1, ih - 1);
+    ctx.lineWidth = 1.2; ctx.strokeStyle = COL.gold;
+    wave(Math.cos, ix + 3, ix + iw - 3, px => ((px - ix) / iw * 2 - 1) * 3.6 * s, v => iy + ih / 2 - (ih / 2 - 6) * v);
+    txt(ctx, L('늘여서 보면 언제나 이 모양', 'stretched to fit: always this shape'), ix + iw, iy + ih + 12, { a: 'right', s: 9 });
+
+    const len = FWHM * s * 1000;
+    txt(ctx, noteName(this.m) + ' · ' + f.toFixed(1) + ' Hz', 12, 24, { f: SANS, s: 14, w: 500, c: '#fff' });
+    txt(ctx, L('길이 ' + len.toFixed(len < 10 ? 1 : 0) + ' ms · 진동 ' + (FWHM * this.w0 / TAU).toFixed(1) + '회',
+               len.toFixed(len < 10 ? 1 : 0) + ' ms long · ' + (FWHM * this.w0 / TAU).toFixed(1) + ' oscillations'), 12, 41, { s: 10 });
+  },
+};
+
+const Probe = {
+  cv: $('#c-probe'), k: 0, b: 0.26, fs: [22, 44, 31.1], n: 2400, w0: 9, M: 320, auto: false, drag: false,
+  init() {
+    const n = this.n, x = this.x = new Float32Array(n);
+    const tone = (u, a, b, f) => {
+      if (u < a || u > b) return 0;
+      const e = Math.min(1, (u - a) / 0.035, (b - u) / 0.035);
+      return (0.5 - 0.5 * Math.cos(Math.PI * e)) * Math.sin(TAU * f * (u - a));
+    };
+    for (let i = 0; i < n; i++) { const u = i / (n - 1); x[i] = tone(u, 0.07, 0.45, 22) + tone(u, 0.55, 0.93, 44); }
+    $$('#probe-scale .chip').forEach(b => b.addEventListener('click', () => { pick(b); this.k = +b.dataset.k; this.curve(); this.sweep(); }));
+    const cv = this.cv, move = e => { const r = cv.getBoundingClientRect(); this.b = clamp((e.clientX - r.left - 14) / (r.width - 28), 0, 1); this.auto = false; this.draw(); };
+    cv.addEventListener('pointerdown', e => { this.drag = true; try { cv.setPointerCapture(e.pointerId); } catch (err) {} move(e); });
+    cv.addEventListener('pointermove', e => { if (this.drag) move(e); });
+    ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { this.drag = false; }));
+    this.curve();
+    widgets.push(this);
+    this.draw();
+    whenSeen(cv, () => this.sweep(), '-80px 0px');
+  },
+  /* |Wf(a, b)| for the chosen scale, at M positions b */
+  curve() {
+    const f = this.fs[this.k], s = this.w0 / (TAU * f), n = this.n, M = this.M, out = this.c = new Float32Array(M), half = Math.ceil(3.6 * s * (n - 1));
+    const kr = new Float32Array(2 * half + 1), ki = new Float32Array(2 * half + 1);
+    let sw = 0;
+    for (let i = -half; i <= half; i++) { const u = i / (n - 1), g = Math.exp(-0.5 * (u / s) * (u / s)); kr[i + half] = g * Math.cos(TAU * f * u); ki[i + half] = -g * Math.sin(TAU * f * u); sw += g; }
+    for (let j = 0; j < M; j++) {
+      const nc = Math.round(j / (M - 1) * (n - 1)), a = Math.max(0, nc - half), b = Math.min(n - 1, nc + half);
+      let sr = 0, si = 0;
+      for (let q = a; q <= b; q++) { sr += this.x[q] * kr[q - nc + half]; si += this.x[q] * ki[q - nc + half]; }
+      out[j] = 2 * Math.hypot(sr, si) / sw;
+    }
+  },
+  sweep() {
+    if (REDUCED) { this.b = this.k === 1 ? 0.74 : 0.26; this.draw(); return; }
+    this.auto = true;
+    let t0 = 0;
+    if (this.tk) delTick(this.tk);
+    const tk = this.tk = t => {
+      if (!t0) t0 = t;
+      const u = (t - t0) / 4400, rest = [0.26, 0.74, 0.5][this.k];
+      if (!this.auto) { delTick(tk); return; }
+      if (u <= 1) this.b = 0.03 + 0.94 * u;
+      else { const v = Math.min(1, (u - 1) / 0.22), e = v * v * (3 - 2 * v); this.b = 0.97 + (rest - 0.97) * e; }
+      this.draw();
+      if (u >= 1.22) { this.auto = false; delTick(tk); }
+    };
+    addTick(tk);
+  },
+  draw() {
+    const sm = small(), { ctx, w, h } = fit(this.cv, sm ? 232 : 256), pad = 14, pw = w - 2 * pad, X = u => pad + u * pw;
+    const sy = sm ? 78 : 84, A = sm ? 40 : 46, cy0 = h - 24, cH = sm ? 54 : 62, n = this.n, M = this.M;
+    const f = this.fs[this.k], s = this.w0 / (TAU * f), b = this.b;
+    txt(ctx, L('낮은 음', 'low note'), X(0.26), 18, { a: 'center', f: SANS, s: 11 });
+    txt(ctx, L('높은 음 — 한 옥타브 위', 'high note — an octave up'), X(0.74), 18, { a: 'center', f: SANS, s: 11 });
+    ctx.beginPath();
+    for (let i = 0; i < n; i += 2) { const x = X(i / (n - 1)), y = sy - this.x[i] * A; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = 'rgba(123,141,181,0.8)'; ctx.lineWidth = 1; ctx.stroke();
+    // the wavelet at position b
+    const u0 = Math.max(0, b - 3.6 * s), u1 = Math.min(1, b + 3.6 * s);
+    ctx.beginPath();
+    for (let u = u0; u <= u1; u += 0.002) ctx.lineTo(X(u), sy - A * Math.exp(-0.5 * ((u - b) / s) * ((u - b) / s)));
+    for (let u = u1; u >= u0; u -= 0.002) ctx.lineTo(X(u), sy + A * Math.exp(-0.5 * ((u - b) / s) * ((u - b) / s)));
+    ctx.closePath(); ctx.fillStyle = rgba(COL.gold, 0.11); ctx.fill();
+    ctx.beginPath();
+    for (let u = u0, first = true; u <= u1; u += 0.0006) {
+      const y = sy - A * Math.exp(-0.5 * ((u - b) / s) * ((u - b) / s)) * Math.cos(TAU * f * (u - b));
+      first ? ctx.moveTo(X(u), y) : ctx.lineTo(X(u), y); first = false;
+    }
+    ctx.strokeStyle = COL.gold; ctx.lineWidth = 1.8; ctx.stroke();
+    // the coefficient as a function of b
+    ctx.beginPath(); ctx.moveTo(X(0), cy0);
+    for (let j = 0; j < M; j++) ctx.lineTo(X(j / (M - 1)), cy0 - this.c[j] * cH);
+    ctx.lineTo(X(1), cy0); ctx.closePath();
+    ctx.fillStyle = rgba(COL.gold, 0.16); ctx.fill();
+    ctx.beginPath();
+    for (let j = 0; j < M; j++) { const x = X(j / (M - 1)), y = cy0 - this.c[j] * cH; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = COL.gold; ctx.lineWidth = 1.4; ctx.stroke();
+    const jp = b * (M - 1), j0 = Math.floor(jp), v = this.c[j0] + ((this.c[Math.min(M - 1, j0 + 1)] - this.c[j0]) * (jp - j0));
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(X(b), sy + A + 6); ctx.lineTo(X(b), cy0 - v * cH); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(b), cy0 - v * cH, 4.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.arc(X(b), cy0 - v * cH, 2.8, 0, TAU); ctx.fill();
+    txt(ctx, '|Wf(a, b)|', pad, cy0 - cH - 5, { s: 9 });
+    txt(ctx, 'b →', w - pad, cy0 + 15, { a: 'right', s: 9 });
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   §06 — intervals as distances: the overtone pattern on two rulers,
+         and how much it overlaps a shifted copy of itself
+   ═══════════════════════════════════════════════════════════════ */
+const Intv = {
+  cvR: $('#c-rulers'), cvO: $('#c-overlap'), pm: 48, iv: 7, h: null,
+  PEAKS: [[0, '1:1'], [3.1564, '6:5'], [3.8631, '5:4'], [4.9804, '4:3'], [5.8251, '7:5'], [7.0196, '3:2'], [8.1369, '8:5'], [8.8436, '5:3'], [9.6883, '7:4'], [12, '2:1']],
+  KO: ['완전1도', '단2도', '장2도', '단3도', '장3도', '완전4도', '증4도', '완전5도', '단6도', '장6도', '단7도', '장7도', '옥타브'],
+  EN: ['unison', 'minor 2nd', 'major 2nd', 'minor 3rd', 'major 3rd', 'perfect 4th', 'tritone', 'perfect 5th', 'minor 6th', 'major 6th', 'minor 7th', 'major 7th', 'octave'],
+  AB: ['P1', 'm2', 'M2', 'm3', 'M3', 'P4', 'TT', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8'],
+  init() {
+    this.cur = new Float32Array(626);
+    for (let i = 0; i < 626; i++) this.cur[i] = overlap(i * 0.02);
+    const sp = $('#iv-pitch'), si = this.si = $('#iv-int');
+    sp.addEventListener('input', () => { this.pm = +sp.value; this.changed(); });
+    si.addEventListener('input', () => { this.iv = +si.value; this.changed(); });
+    $$('#iv-chips .chip').forEach(b => b.addEventListener('click', () => { this.iv = +b.dataset.st; si.value = this.iv; this.changed(); }));
+    const cv = this.cvO, move = e => {
+      const r = cv.getBoundingClientRect();
+      this.iv = Math.round(clamp((e.clientX - r.left - 10) / (r.width - 20) * 12.3, 0, 12) * 100) / 100;
+      si.value = this.iv; this.changed();
+    };
+    let drag = false;
+    cv.addEventListener('pointerdown', e => { drag = true; try { cv.setPointerCapture(e.pointerId); } catch (err) {} move(e); });
+    cv.addEventListener('pointermove', e => { if (drag) move(e); });
+    ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { drag = false; }));
+    playBtn($('#play-dyad'), done => (this.h = Sound.dyad(this.f1(), this.f2(), 8, () => { this.h = null; done(); })));
+    widgets.push(this);
+    this.relabel(); this.draw();
+  },
+  f1() { return midiHz(this.pm); },
+  f2() { return midiHz(this.pm + this.iv); },
+  changed() { if (this.h) this.h.set(this.f1(), this.f2()); this.relabel(); this.draw(); },
+  relabel() {
+    const iv = this.iv, k = Math.round(iv), whole = Math.abs(iv - k) < 0.005;
+    $('#iv-pitch-val').textContent = noteName(this.pm) + ' · ' + this.f1().toFixed(1) + ' Hz';
+    $('#iv-int-val').textContent = iv.toFixed(2) + L(' 반음', ' st');
+    $$('#iv-chips .chip').forEach(b => b.classList.toggle('active', Math.abs(+b.dataset.st - iv) < 0.005));
+    let best = this.PEAKS[0];
+    for (const p of this.PEAKS) if (Math.abs(p[0] - iv) < Math.abs(best[0] - iv)) best = p;
+    const d = (iv - best[0]) * 100, off = (d > 0 ? '+' : '−') + Math.abs(d).toFixed(1);
+    $('#iv-read').innerHTML = L(
+      '음정 <b>' + iv.toFixed(2) + '반음</b>' + (whole ? ' (12평균율의 ' + this.KO[k] + ')' : '') + ' · 주파수 비 <b>' + Math.pow(2, iv / 12).toFixed(4) + '</b> · 가장 가까운 정수비 <b>' + best[1] + '</b>' +
+        (Math.abs(d) < 0.5 ? ' 바로 위' : '에서 <b>' + off + '센트</b>'),
+      'Interval <b>' + iv.toFixed(2) + ' semitones</b>' + (whole ? ' (the ' + this.EN[k] + ' of 12-TET)' : '') + ' · frequency ratio <b>' + Math.pow(2, iv / 12).toFixed(4) + '</b> · nearest integer ratio <b>' + best[1] + '</b>' +
+        (Math.abs(d) < 0.5 ? ', right on it' : ', off by <b>' + off + ' cents</b>'));
+  },
+  draw() { this.rulers(); this.landscape(); },
+  rulers() {
+    const sm = small(), { ctx, w, h } = fit(this.cvR, sm ? 330 : 400), top = 28, bot = h - 12, cw = w / 2;
+    const f1 = this.f1(), r = Math.pow(2, this.iv / 12), two = this.iv > 0.005, H = TEMPLATE_H;
+    const FMAX = 2250, MLO = 34.5, MHI = 109.5;
+    const Y = [f => bot - f / FMAX * (bot - top), f => bot - (hzMidi(f) - MLO) / (MHI - MLO) * (bot - top)];
+    const hit = j => { for (let i = 1; i <= H; i++) if (Math.abs(12 * Math.log2(i * r / j)) < 0.25) return true; return false; };
+    for (let c = 0; c < 2; c++) {
+      const x0 = c * cw + 4, ax = x0 + 30, brW = sm ? 36 : c ? 74 : 44, barMax = cw - 44 - brW, y = Y[c];
+      txt(ctx, c ? L('건반 — 로그 눈금', 'keyboard — log scale') : L('Hz — 선형 눈금', 'Hz — linear scale'), x0 + 2, 15, { s: 9.5, c: COL.text });
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(ax, top, 1, bot - top);
+      if (c === 0) {
+        for (let k = 0; k <= 4; k++) { ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(ax - 4, Math.round(y(k * 500)), 4, 1); txt(ctx, k ? (k / 2) + 'k' : '0', ax - 7, y(k * 500) + 3.5, { a: 'right', s: 9 }); }
+      } else {
+        const kh = (bot - top) / (MHI - MLO);
+        for (let m = 35; m <= 109; m++) {
+          ctx.fillStyle = isBlack(m) ? '#0c1326' : 'rgba(224,230,240,0.8)';
+          ctx.fillRect(ax - 7, y(midiHz(m + 0.5)), 6, kh);
+          if (m % 12 === 0) txt(ctx, 'C' + (m / 12 - 1), ax - 10, y(midiHz(m)) + 3.5, { a: 'right', s: 9 });
+        }
+      }
+      // overtones of the upper note (blue) under those of the lower note (gold)
+      if (two) for (let i = 1; i <= H; i++) {
+        const f = f1 * r * i;
+        if (c === 0 && f > FMAX) continue;
+        ctx.fillStyle = rgba(COL.sky, 0.95); ctx.fillRect(ax + 3, y(f) - 1, barMax * 0.8 / Math.sqrt(i), 2);
+      }
+      for (let j = 1; j <= H; j++) {
+        const f = f1 * j, len = barMax / Math.sqrt(j);
+        if (c === 0 && f > FMAX) continue;
+        ctx.fillStyle = COL.gold; ctx.fillRect(ax + 3, y(f) - 1.5, len, 3);
+        if (two && hit(j)) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ax + 3 + len + 5, y(f), 3, 0, TAU); ctx.fill(); }
+      }
+      // the gaps between successive overtones
+      const bx = ax + barMax + 16, names = sm ? ['P8', 'P5', 'P4', 'M3', 'm3'] : LANG === 'ko' ? ['옥타브 2:1', '완전5도 3:2', '완전4도 4:3', '장3도 5:4', '단3도 6:5'] : ['P8 2:1', 'P5 3:2', 'P4 4:3', 'M3 5:4', 'm3 6:5'];
+      for (let j = 1; j < H; j++) {
+        if (c === 0 && f1 * (j + 1) > FMAX) break;
+        const ya = y(f1 * j), yb = y(f1 * (j + 1));
+        ctx.strokeStyle = rgba(COL.gold, 0.55); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(bx - 4, ya - 1); ctx.lineTo(bx, ya - 1); ctx.lineTo(bx, yb + 1); ctx.lineTo(bx - 4, yb + 1); ctx.stroke();
+        if (ya - yb < 11) continue;
+        if (c === 1 && j <= 5) txt(ctx, names[j - 1], bx + 5, (ya + yb) / 2 + 3.5, { s: 9, c: COL.text });
+        if (c === 0 && (j === 1 || !sm)) txt(ctx, j === 1 ? 'f' : 'f', bx + 5, (ya + yb) / 2 + 3.5, { s: 9, c: COL.text });
+      }
+    }
+  },
+  landscape() {
+    const sm = small(), { ctx, w, h } = fit(this.cvO, sm ? 250 : 400), pl = 10, top = 30, bot = h - 30, pw = w - 20;
+    const X = st => pl + st / 12.3 * pw, Yv = v => bot - Math.min(1.08, Math.sqrt(v / 0.78)) * (bot - top);
+    const dense = pw / 12.3 < 24;
+    for (let k = 0; k <= 12; k++) {
+      ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(Math.round(X(k)), top - 8, 1, bot - top + 12);
+      if (!dense || [0, 3, 4, 5, 7, 9, 12].indexOf(k) >= 0) txt(ctx, this.AB[k], X(k), bot + 17, { a: 'center', s: 9 });
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(0, top - 10, w, bot - top + 11); ctx.clip();
+    const g = ctx.createLinearGradient(0, top, 0, bot);
+    g.addColorStop(0, rgba(COL.gold, 0.6)); g.addColorStop(1, rgba(COL.gold, 0.04));
+    ctx.beginPath(); ctx.moveTo(X(0), bot);
+    for (let i = 0; i < 626; i++) ctx.lineTo(X(i * 0.02), Yv(this.cur[i]));
+    ctx.lineTo(X(12.5), bot); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    ctx.beginPath();
+    for (let i = 0; i < 626; i++) { const x = X(i * 0.02), y = Yv(this.cur[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = COL.gold; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+    for (const [st, lab, al, minor] of [[3.1564, '6:5', 'right'], [3.8631, '5:4', 'left'], [4.9804, '4:3', 'center'], [7.0196, '3:2', 'center'], [8.8436, '5:3', 'center'], [12, '2:1', 'center'],
+                                         [5.8251, '7:5', 'center', 1], [8.1369, '8:5', 'right', 1], [9.6883, '7:4', 'center', 1]]) {
+      txt(ctx, lab, X(st) + (al === 'right' ? 4 : al === 'left' ? -4 : 0), Math.max(top - 14, Yv(overlap(st)) - 7), { a: al, s: minor ? 9 : 10.5, w: minor ? 400 : 500, c: minor ? COL.muted : COL.gold });
+    }
+    const x = X(this.iv), y = Yv(overlap(this.iv));
+    ctx.fillStyle = rgba(COL.sky, 0.8); ctx.fillRect(x - 0.75, top - 10, 1.5, bot - top + 10);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, Math.max(top - 6, y), 5, 0, TAU); ctx.fill();
+    ctx.fillStyle = COL.sky; ctx.beginPath(); ctx.arc(x, Math.max(top - 6, y), 3.2, 0, TAU); ctx.fill();
+    txt(ctx, L('음정 (반음) →', 'interval (semitones) →'), w - pl, h - 2, { a: 'right', s: 9 });
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   §07 — the ear's filters: where an interval fits inside one of them
+   ═══════════════════════════════════════════════════════════════ */
+const Ear = {
+  cv: $('#c-ear'), st: 4, m1: 45, h: null, FLO: 40, FHI: 2600, SMAX: 13.5, pad: { l: 34, r: 10, t: 14, b: 26 },
+  init() {
+    $$('#ear-chips .chip').forEach(b => b.addEventListener('click', () => { this.st = +b.dataset.st; this.changed(); }));
+    const cv = this.cv, move = e => {
+      const r = cv.getBoundingClientRect(), p = this.pad, pw = r.width - p.l - p.r, ph = r.height - p.t - p.b;
+      const fc = Math.exp(Math.log(this.FLO) + (Math.log(this.FHI) - Math.log(this.FLO)) * clamp((e.clientX - r.left - p.l) / pw, 0, 1));
+      if (e.pointerType === 'mouse') this.st = clamp(Math.round((1 - (e.clientY - r.top - p.t) / ph) * this.SMAX), 1, 12);
+      this.m1 = clamp(Math.round(hzMidi(fc) - this.st / 2), 24, 96 - this.st);
+      this.changed();
+    };
+    let drag = false;
+    cv.addEventListener('pointerdown', e => { drag = true; try { cv.setPointerCapture(e.pointerId); } catch (err) {} move(e); });
+    cv.addEventListener('pointermove', e => { if (drag) move(e); });
+    ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { drag = false; }));
+    playBtn($('#play-ear'), done => { const [a, b] = this.fs(); return (this.h = Sound.dyad(a, b, 6, () => { this.h = null; done(); })); });
+    widgets.push(this);
+    this.relabel(); this.draw();
+  },
+  fs() { const a = midiHz(this.m1), b = midiHz(this.m1 + this.st); return [a, b, Math.sqrt(a * b)]; },
+  changed() { const [a, b] = this.fs(); if (this.h) this.h.set(a, b); this.relabel(); this.draw(); },
+  relabel() {
+    const [a, b, fc] = this.fs(), e = erb(fc), q = (b - a) / e;
+    $$('#ear-chips .chip').forEach(c => c.classList.toggle('active', +c.dataset.st === this.st));
+    $('#ear-notes').textContent = noteName(this.m1) + ' – ' + noteName(this.m1 + this.st);
+    $('#ear-df').textContent = nice(b - a) + ' Hz';
+    $('#ear-erb').textContent = nice(e) + ' Hz';
+    $('#ear-ratio').innerHTML = q.toFixed(2) + ' <small>' + (q < 1 ? L('한 필터 안', 'inside one filter') : L('필터 밖', 'outside')) + '</small>';
+    $('#ear-rough').style.width = (clamp(dyadRough(a, b, 6) / 4.2, 0.02, 1) * 100).toFixed(1) + '%';
+  },
+  draw() {
+    const sm = small(), { ctx, w, h } = fit(this.cv, sm ? 310 : 360), p = this.pad, pw = w - p.l - p.r, ph = h - p.t - p.b;
+    const l0 = Math.log(this.FLO), l1 = Math.log(this.FHI), X = f => p.l + pw * (Math.log(f) - l0) / (l1 - l0), Y = s => p.t + ph * (1 - s / this.SMAX);
+    const fAt = px => Math.exp(l0 + (l1 - l0) * px / pw);
+    for (const [s, lab] of [[2, 'M2'], [3, 'm3'], [4, 'M3'], [7, 'P5'], [12, 'P8']]) {
+      ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(p.l, Math.round(Y(s)), pw, 1);
+      txt(ctx, lab, p.l - 6, Y(s) + 3.5, { a: 'right', s: 9, c: s === this.st ? COL.gold : COL.muted });
+    }
+    for (let m = 36; m <= 96; m += 12) {
+      const x = X(midiHz(m));
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(Math.round(x), p.t, 1, ph);
+      txt(ctx, 'C' + (m / 12 - 1), x, h - 9, { a: 'center', s: 9 });
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(p.l, p.t, pw, ph); ctx.clip();
+    // below the curve, two tones share one auditory filter
+    ctx.beginPath(); ctx.moveTo(p.l, Y(0));
+    for (let px = 0; px <= pw; px += 2) ctx.lineTo(p.l + px, Y(Math.min(this.SMAX + 1, erbSemis(fAt(px)))));
+    ctx.lineTo(p.l + pw, Y(0)); ctx.closePath();
+    ctx.fillStyle = rgba(COL.coral, 0.13); ctx.fill();
+    // the two limits of the ERB formula: constant width (Fourier-like), proportional width (wavelet-like)
+    ctx.setLineDash([5, 5]); ctx.lineWidth = 1;
+    ctx.strokeStyle = rgba(COL.gold, 0.75); ctx.beginPath(); ctx.moveTo(p.l, Y(1.872)); ctx.lineTo(p.l + pw, Y(1.872)); ctx.stroke();
+    ctx.strokeStyle = rgba(COL.sky, 0.75); ctx.beginPath();
+    for (let px = 0; px <= pw; px += 2) { const f = fAt(px), y = Y(12 * Math.log2((f + 12.35) / (f - 12.35))); px ? ctx.lineTo(p.l + px, y) : ctx.moveTo(p.l + px, y); }
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = COL.coral; ctx.lineWidth = 2; ctx.beginPath();
+    for (let px = 0; px <= pw; px += 2) { const y = Y(Math.min(this.SMAX + 1, erbSemis(fAt(px)))); px ? ctx.lineTo(p.l + px, y) : ctx.moveTo(p.l + px, y); }
+    ctx.stroke();
+    ctx.restore();
+    txt(ctx, L('서로 다른 필터 — 맑다', 'separate filters — clear'), p.l + pw - 8, p.t + 16, { a: 'right', f: SANS, s: 11, c: COL.mint, w: 500 });
+    txt(ctx, L('한 필터 안 — 거칠다', 'inside one filter — rough'), p.l + 10, Y(0.55), { f: SANS, s: 11, c: COL.coral, w: 500 });
+    // the two notes
+    const [a, b, fc] = this.fs(), y = Y(this.st);
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(X(a), y); ctx.lineTo(X(b), y); ctx.stroke();
+    ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.arc(X(a), y, 4, 0, TAU); ctx.fill();
+    ctx.fillStyle = COL.sky; ctx.beginPath(); ctx.arc(X(b), y, 4, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(fc), y, 7.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.arc(X(fc), y, 5, 0, TAU); ctx.fill();
+    txt(ctx, noteName(this.m1) + '–' + noteName(this.m1 + this.st), clamp(X(fc), p.l + 28, p.l + pw - 28), y - 13, { a: 'center', s: 10, w: 500, c: '#fff' });
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   §08 — pulse trains from rhythm to pitch
+   ═══════════════════════════════════════════════════════════════ */
+const Pulse = {
+  cv: $('#c-pulse'), sl: $('#pulse-rate'), f: 1, pat: [2, 3], h: null, mode: null, swap: false,
+  COLS: [COL.sky, COL.gold, COL.coral], SW: { f0: 0.75, f1: 110, D: 16, hold: 2 }, RLO: 0.25, RHI: 4000,
+  init() {
+    const read = () => { this.f = 0.5 * Math.pow(300, this.sl.value / 1000); };
+    this.sl.addEventListener('input', () => {
+      read();
+      if (this.mode === 'sweep') Sound.stop();
+      this.relabel(); this.draw();
+      if (this.mode === 'loop') { clearTimeout(this.rt); this.rt = setTimeout(() => this.reloop(), 90); }
+    });
+    $$('#pulse-pat .chip').forEach(b => b.addEventListener('click', () => {
+      pick(b); this.pat = b.dataset.pat.split(',').map(Number);
+      if (this.mode === 'sweep') Sound.stop(); else if (this.mode === 'loop') this.reloop();
+      this.relabel(); this.draw();
+    }));
+    this.tk = () => {
+      if (this.mode === 'sweep' && this.h) {
+        this.f = sweepRate(this.h.time(), this.SW.f0, this.SW.f1, this.SW.D);
+        this.sl.value = Math.round(1000 * Math.log(this.f / 0.5) / Math.log(300));
+        this.relabel();
+      }
+      this.draw();
+    };
+    playBtn($('#play-pulse'), done => this.loop(done));
+    playBtn($('#play-sweep'), done => this.sweep(done));
+    this.sl.value = 121; this.f = 1;
+    widgets.push(this);
+    this.relabel(); this.draw();
+  },
+  loop(done) {
+    const lp = pulseLoop(this.f, this.pat);
+    this.done = done; this.fLoop = lp.f; this.mode = 'loop';
+    this.h = Sound.play(lp.x, { loop: true, onend: () => { delTick(this.tk); if (this.swap) return; this.h = null; this.mode = null; done(); this.draw(); } });
+    if (this.h) addTick(this.tk); else this.mode = null;
+    return this.h;
+  },
+  reloop() {
+    if (this.mode !== 'loop') return;
+    const done = this.done;
+    this.swap = true; Sound.stop(); this.swap = false;
+    if (this.loop(done)) $('#play-pulse').classList.add('playing');
+  },
+  sweep(done) {
+    const S = this.SW, key = this.pat.join(':');
+    if (this.swKey !== key) { this.swKey = key; this.swBuf = pulseSweep(this.pat, S.f0, S.f1, S.D, S.hold); }
+    this.mode = 'sweep';
+    this.h = Sound.play(this.swBuf, { onend: () => { delTick(this.tk); this.h = null; this.mode = null; done(); this.relabel(); this.draw(); } });
+    if (this.h) addTick(this.tk); else this.mode = null;
+    return this.h;
+  },
+  relabel() {
+    const f = this.f, fast = f * this.pat[0] >= 24;
+    const rate = v => (v < 20 ? nice(v) + ' Hz = ' + (v * 60).toFixed(0) + ' bpm' : nice(v) + ' Hz ≈ ' + noteName(hzMidi(v)));
+    $('#pulse-rate-val').textContent = nice(f) + ' Hz';
+    const what = this.pat.length === 1 ? (fast ? L('하나의 음', 'a single note') : L('박', 'a beat'))
+      : this.pat.length === 2 ? (fast ? L('완전5도 (3:2)', 'a perfect fifth (3:2)') : L('3:2 폴리리듬', 'a 3:2 polyrhythm'))
+      : (fast ? L('장3화음 (4:5:6)', 'a major triad (4:5:6)') : L('4:5:6 폴리리듬', 'a 4:5:6 polyrhythm'));
+    $('#pulse-read').innerHTML = '<b>' + what + '</b> — ' + this.pat.map(r => '×' + r + ' ' + rate(r * f)).join(' · ') +
+      (this.pat.length > 1 ? ' · ' + L('패턴 전체 ', 'whole pattern ') + rate(f) : '');
+  },
+  draw() {
+    const sm = small(), { ctx, w, h } = fit(this.cv, sm ? 262 : 276), pad = 12, f = this.f, n = this.pat.length;
+    const lx0 = 38, lpw = w - lx0 - pad, ly0 = 10, lanesH = sm ? 100 : 116, lh = lanesH / n;
+    for (let q = 0; q < n; q++) {
+      const r = this.pat[q], y = ly0 + q * lh, c = this.COLS[q], yc = y + lh / 2, count = 2 * r, dx = lpw / count, tail = Math.min(dx * 0.8, 30);
+      ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(lx0, y + 3, lpw, lh - 6);
+      txt(ctx, '×' + r, lx0 - 8, yc + 4, { a: 'right', s: 11, c, w: 500 });
+      for (let j = 0; j < count; j++) {
+        const x = lx0 + j * dx, g = ctx.createLinearGradient(x, 0, x + tail, 0);
+        g.addColorStop(0, rgba(c, 0.5)); g.addColorStop(1, rgba(c, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.lineTo(x + tail, yc); ctx.lineTo(x, y + lh - 6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = c; ctx.fillRect(x, y + 5, 2, lh - 10);
+      }
+    }
+    // where we are inside two turns of the pattern (only while it is slow enough to follow)
+    if (this.h && f < 9) {
+      let turns;
+      if (this.mode === 'loop') turns = this.h.time() * this.fLoop;
+      else { const S = this.SW, lr = Math.log(S.f1 / S.f0), t = Math.min(this.h.time(), S.D); turns = S.f0 * S.D / lr * (Math.pow(S.f1 / S.f0, t / S.D) - 1); }
+      ctx.fillStyle = '#fff'; ctx.fillRect(lx0 + lpw * ((turns % 2) / 2) - 0.75, ly0 + 2, 1.5, lanesH - 4);
+    }
+    const ty = ly0 + lanesH + 12, two = 2 / f;
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(lx0 + 0.5, ty - 4); ctx.lineTo(lx0 + 0.5, ty + 4); ctx.moveTo(lx0, ty); ctx.lineTo(lx0 + lpw, ty); ctx.moveTo(lx0 + lpw - 0.5, ty - 4); ctx.lineTo(lx0 + lpw - 0.5, ty + 4); ctx.stroke();
+    const dur = two >= 1 ? two.toFixed(2) + ' s' : (two * 1000).toFixed(two * 1000 < 10 ? 1 : 0) + ' ms';
+    const lab = L('패턴 두 바퀴 = ' + dur, 'two turns of the pattern = ' + dur);
+    ctx.font = '400 10px ' + MONO;
+    const tw = ctx.measureText(lab).width + 14;
+    ctx.fillStyle = '#10193a'; ctx.fillRect(lx0 + lpw / 2 - tw / 2, ty - 7, tw, 14);
+    txt(ctx, lab, lx0 + lpw / 2, ty + 3.5, { a: 'center', s: 10, c: COL.text });
+
+    // one logarithmic axis for beats and for notes
+    const rx0 = pad + 6, rpw = w - 2 * pad - 12, ry = h - 44, bandH = 30;
+    const l0 = Math.log(this.RLO), l1 = Math.log(this.RHI), X = v => rx0 + rpw * (Math.log(v) - l0) / (l1 - l0);
+    const g = ctx.createLinearGradient(rx0, 0, rx0 + rpw, 0), at = v => (Math.log(v) - l0) / (l1 - l0);
+    g.addColorStop(0, rgba(COL.sky, 0.2)); g.addColorStop(at(9), rgba(COL.sky, 0.2)); g.addColorStop(at(18), rgba(COL.sky, 0.03));
+    g.addColorStop(at(26), rgba(COL.gold, 0.03)); g.addColorStop(at(50), rgba(COL.gold, 0.2)); g.addColorStop(1, rgba(COL.gold, 0.2));
+    ctx.fillStyle = g; ctx.fillRect(rx0, ry - bandH, rpw, bandH);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(rx0, ry, rpw, 1);
+    txt(ctx, L('리듬', 'rhythm'), X(1.5), ry - bandH - 6, { a: 'center', f: SANS, s: 11, c: COL.sky, w: 500 });
+    txt(ctx, L('음높이', 'pitch'), X(330), ry - bandH - 6, { a: 'center', f: SANS, s: 11, c: COL.gold, w: 500 });
+    txt(ctx, '≈ 20 Hz', X(21.5), ry - bandH - 6, { a: 'center', s: 9 });
+    const sparse = rpw < 420;
+    for (const v of [0.5, 1, 2, 4, 8]) {
+      ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(Math.round(X(v)), ry, 1, 5);
+      if (!sparse || v === 1 || v === 4) txt(ctx, (v * 60).toFixed(0), X(v), ry + 17, { a: 'center', s: 9 });
+    }
+    txt(ctx, 'bpm', X(8) + (sparse ? 2 : 16), ry + 17, { s: 9 });
+    for (let k = 0; k <= 7; k++) {
+      const v = 27.5 * Math.pow(2, k);
+      ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(Math.round(X(v)), ry, 1, 5);
+      if (!sparse || k % 2 === 1) txt(ctx, 'A' + k, X(v), ry + 17, { a: 'center', s: 9 });
+    }
+    txt(ctx, L('1초에 몇 번 →', 'events per second →'), rx0 + rpw, h - 6, { a: 'right', s: 9 });
+    if (n > 1 && f >= this.RLO) {
+      ctx.strokeStyle = COL.muted; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(f), ry - bandH / 2, 4, 0, TAU); ctx.stroke();
+    }
+    for (let q = 0; q < n; q++) {
+      const x = X(clamp(this.pat[q] * f, this.RLO, this.RHI));
+      ctx.fillStyle = this.COLS[q]; ctx.fillRect(x - 1, ry - bandH, 2, bandH);
+      ctx.beginPath(); ctx.arc(x, ry - bandH, 4, 0, TAU); ctx.fill();
+    }
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   §09 — Haar multiresolution of a sixteen-step rhythm
+   ═══════════════════════════════════════════════════════════════ */
+const Haar = {
+  cv: $('#c-haar'), box: $('#steps'), v: new Array(16).fill(0), lvl: 4, h: null, now: -1, STEP: 0.125, swap: false,
+  NAMES: [['온음표', 'whole note'], ['2분음표', 'half notes'], ['4분음표', 'quarter notes'], ['8분음표', 'eighth notes'], ['16분음표', 'sixteenths']],
+  init() {
+    let html = '';
+    for (let i = 0; i < 16; i++) html += '<button class="step" data-i="' + i + '" aria-label="step ' + (i + 1) + '" aria-pressed="false"></button>';
+    this.box.innerHTML = html;
+    this.cells = $$('.step', this.box);
+    this.cells.forEach(c => c.addEventListener('click', () => {
+      const i = +c.dataset.i; this.v[i] = this.v[i] ? 0 : 1;
+      $$('#haar-presets .chip').forEach(b => b.classList.remove('active'));
+      this.changed();
+    }));
+    $$('#haar-presets .chip').forEach(b => b.addEventListener('click', () => { pick(b); this.preset(b.dataset.p); }));
+    const sl = $('#haar-level');
+    sl.addEventListener('input', () => { this.lvl = +sl.value; this.changed(); });
+    this.tk = () => { if (!this.h) return; const s = Math.floor(this.h.time() / this.STEP) % 16; if (s !== this.now) { this.mark(s); this.draw(); } };
+    playBtn($('#play-haar'), done => this.start(done, 0));
+    widgets.push(this);
+    this.preset('0,3,6,10,12');
+  },
+  preset(p) { this.v.fill(0); p.split(',').forEach(i => { this.v[+i] = 1; }); this.changed(); },
+  changed() {
+    this.hh = haar16(this.v);
+    this.cells.forEach((c, i) => { c.classList.toggle('on', !!this.v[i]); c.setAttribute('aria-pressed', !!this.v[i]); });
+    this.relabel(); this.draw();
+    if (this.h) {                                   // keep playing, from the same place in the bar
+      const off = this.h.time(), done = this.done;
+      this.swap = true; Sound.stop(); this.swap = false;
+      if (this.start(done, off)) $('#play-haar').classList.add('playing');
+    }
+  },
+  start(done, off) {
+    this.done = done;
+    this.h = Sound.play(rhythmLoop(haarLevel(this.hh, this.lvl), this.STEP), {
+      loop: true, offset: off, onend: () => { delTick(this.tk); if (this.swap) return; this.h = null; this.mark(-1); done(); this.draw(); },
+    });
+    if (this.h) addTick(this.tk);
+    return this.h;
+  },
+  mark(s) { this.now = s; this.cells.forEach((c, i) => c.classList.toggle('now', i === s)); },
+  relabel() { $('#haar-level-val').textContent = 'V' + '₀₁₂₃₄'[this.lvl] + ' · ' + L(this.NAMES[this.lvl][0], this.NAMES[this.lvl][1]); },
+  draw() {
+    const sm = small(), { ctx, w, h } = fit(this.cv, sm ? 236 : 250), labW = sm ? 60 : 96, barW = sm ? 62 : 118, x0 = labW, pw = w - labW - barW - 6;
+    const top = 24, rh = sm ? 27 : 30, gap = (h - top - 10 - 5 * rh) / 4, H = this.hh, tot = this.v.reduce((a, b) => a + b * b, 0) || 1;
+    const bx = x0 + pw + 12, bl = barW - 36, sub = '₀₁₂₃₄';
+    txt(ctx, L('에너지의 몫', 'share of energy'), w - 4, 14, { a: 'right', s: 9 });
+    const bar = (label, e, y, lit) => {
+      txt(ctx, label, bx, y + 3.5, { s: 9, c: lit ? COL.text : COL.muted });
+      ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(bx + 22, y - 3, bl, 6);
+      ctx.fillStyle = lit ? COL.mint : rgba(COL.mint, 0.3); ctx.fillRect(bx + 22, y - 3, bl * clamp(e, 0, 1), 6);
+    };
+    for (let j = 0; j <= 4; j++) {
+      const y = top + j * (rh + gap), n = 1 << j, bw = pw / n, dim = j > this.lvl;
+      ctx.globalAlpha = dim ? 0.3 : 1;
+      for (let k = 0; k < n; k++) {
+        const v = H.A[j][k];
+        ctx.fillStyle = rgba(COL.gold, 0.07 + 0.93 * v); ctx.fillRect(x0 + k * bw + 1, y, bw - 2, rh);
+        if (bw > 40) txt(ctx, v ? v.toFixed(2).replace(/^0\./, '.').replace(/^1\.00$/, '1') : '0', x0 + (k + 0.5) * bw, y + rh / 2 + 3.5, { a: 'center', s: 9, c: v > 0.5 ? COL.bg : COL.text });
+      }
+      ctx.globalAlpha = 1;
+      if (j === this.lvl) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(x0 - 2.5, y - 3.5, pw + 5, rh + 7); }
+      txt(ctx, L(this.NAMES[j][0], this.NAMES[j][1]), x0 - 9, y + rh / 2 - 1, { a: 'right', f: SANS, s: sm ? 10 : 11, c: dim ? COL.muted : COL.text });
+      txt(ctx, 'V' + sub[j], x0 - 9, y + rh / 2 + 11, { a: 'right', s: 9 });
+      if (j === 0) bar('V' + sub[0], 16 * H.mean * H.mean / tot, y + rh / 2, true);
+      if (j < 4) bar('W' + sub[j], H.E[j] / tot, y + rh + gap / 2, j < this.lvl);
+    }
+    if (this.now >= 0) { ctx.fillStyle = rgba(COL.sky, 0.9); ctx.fillRect(x0 + (this.now + 0.5) * pw / 16 - 1, top - 5, 2, h - top - 3); }
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   the two tilings in the note on hyperbolic geometry (§06)
+   ═══════════════════════════════════════════════════════════════ */
+const Hyp = {
+  a: $('#c-hyp-flat'), b: $('#c-hyp-wave'), det: $('#deeper-hyp'),
+  init() { this.det.addEventListener('toggle', () => this.draw()); widgets.push(this); },
+  draw() {
+    if (!this.det.open) return;
+    for (let c = 0; c < 2; c++) {
+      const { ctx, w, h } = fit(c ? this.b : this.a, 184), pl = 26, pr = c ? 34 : 12, pt = 14, pb = 22, pw = w - pl - pr, ph = h - pt - pb, col = c ? COL.gold : COL.sky;
+      ctx.strokeStyle = rgba(col, 0.55); ctx.lineWidth = 1;
+      // edges are rounded one by one, so that neighbouring tiles share them exactly
+      const tile = (xa, ya, xb, yb, lit) => {
+        const x = Math.round(xa), y = Math.round(ya), tw = Math.round(xb) - x, th = Math.round(yb) - y;
+        if (lit) { ctx.fillStyle = rgba(col, 0.32); ctx.fillRect(x, y, tw, th); }
+        ctx.strokeRect(x + 0.5, y + 0.5, tw, th);
+      };
+      if (!c) {
+        // one rectangle, translated: every tile congruent in the Euclidean sense
+        const ny = 4, nx = Math.max(3, Math.round(pw / (1.7 * ph / ny)));
+        const lit = [[Math.floor(nx * 0.25), 1], [Math.floor(nx * 0.62), 3], [nx - 2, 0]];
+        for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++)
+          tile(pl + i * pw / nx, pt + j * ph / ny, pl + (i + 1) * pw / nx, pt + (j + 1) * ph / ny, lit.some(q => q[0] === i && q[1] === j));
+        txt(ctx, 't →', pl + pw, h - 6, { a: 'right', s: 9 }); txt(ctx, 'ν ↑', 4, pt + 9, { s: 9 });
+      } else {
+        // squares [k·2^j, (k+1)·2^j] × [2^j, 2^(j+1)] in the half-plane: each row is half as tall, with tiles half as wide
+        const n0 = Math.max(2, Math.round(2 * pw / ph)), fr = [0.2, 0.58, 0.36, 0.74, 0.5];
+        let y = pt;
+        for (let j = 0; j < 5; j++) {
+          const th = ph / Math.pow(2, j + 1), n = n0 << j;
+          for (let k = 0; k < n; k++) tile(pl + k * pw / n, y, pl + (k + 1) * pw / n, y + th, k === Math.floor(n * fr[j]));
+          y += th;
+        }
+        ctx.fillStyle = rgba(col, 0.32); ctx.fillRect(Math.round(pl), Math.round(y), Math.round(pw), Math.round(pt + ph) - Math.round(y));
+        txt(ctx, 'b →', pl + pw, h - 6, { a: 'right', s: 9 }); txt(ctx, 'a ↑', 4, pt + 9, { s: 9 });
+        txt(ctx, L('저음', 'low'), w - 4, pt + 9, { a: 'right', s: 9, c: COL.text }); txt(ctx, L('고음', 'high'), w - 4, pt + ph, { a: 'right', s: 9, c: COL.text });
+        txt(ctx, 'a = 0', pl, h - 6, { s: 9 });
+      }
+    }
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   start-up: language, sound notice, navigation, widgets
+   ═══════════════════════════════════════════════════════════════ */
+const pageTitle = () => L("웨이블릿 — '언제'의 수학", 'Wavelets — The Mathematics of When');
+function setLang(l) {
+  if (l === LANG) return;
+  LANG = l; root.lang = l; root.setAttribute('data-lang', l);
+  try { localStorage.setItem('wavelet-lang', l); } catch (e) {}
+  document.title = pageTitle();
+  redrawAll();
+}
+$$('[data-set]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.set)));
+document.title = pageTitle();
+
+(function () {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) $('#ios-notice').classList.add('show');
+  const n = $('#audio-notice');
+  $('#notice-start').addEventListener('click', () => {
+    Sound.init();
+    n.style.transition = 'opacity 0.3s ease'; n.style.opacity = '0';
+    setTimeout(() => n.remove(), 300);
+  });
+})();
+$('#start-btn').addEventListener('click', () => {
+  Sound.init();
+  $('#sec-fourier').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' });
+});
+
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } }), { threshold: 0.06 });
+  $$('.reveal').forEach(el => io.observe(el));
+  const ids = ['hero', 'sec-fourier', 'sec-uncert', 'sec-gabor', 'sec-wavelet', 'sec-scalogram', 'sec-interval', 'sec-ear', 'sec-rhythm', 'sec-haar', 'sec-lineage', 'closing'];
+  const nav = $('#nav-dots');
+  ids.forEach(id => {
+    const d = document.createElement('button');
+    d.className = 'nav-dot'; d.setAttribute('aria-label', id);
+    d.addEventListener('click', () => $('#' + id).scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }));
+    nav.appendChild(d);
+  });
+  const dots = $$('.nav-dot', nav);
+  const so = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { const i = ids.indexOf(e.target.id); dots.forEach((d, k) => d.classList.toggle('active', k === i)); }
+  }), { rootMargin: '-45% 0px -45% 0px' });
+  ids.forEach(id => so.observe($('#' + id)));
+} else {
+  $$('.reveal').forEach(el => el.classList.add('visible'));
+}
+
+Retro.init();
+Unc.init();
+Wave.init();
+Probe.init();
+Intv.init();
+Ear.init();
+Pulse.init();
+Haar.init();
+Hyp.init();
+new TFLab('#lab-stft', { signal: 'duo', mode: 'stft', win: 0.0255 });
+new TFLab('#lab-main', { signal: 'bach', mode: 'wavelet', w0: 40, timbre: 'piano' });
+Hero.build();
+
+let lastW = window.innerWidth, rz = 0;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === lastW) { Hero.draw(); return; }        // mobile address bar: height only
+  lastW = window.innerWidth;
+  clearTimeout(rz);
+  rz = setTimeout(() => widgets.forEach(w => { try { if (w.refresh) w.refresh(); else w.draw(); } catch (e) { console.error(e); } }), 160);
+});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawAll);
+document.addEventListener('visibilitychange', () => { if (document.hidden) Sound.stop(); });
+})();
+</script>
+</body>
+</html>
