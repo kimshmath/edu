@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-RQVK6SF2E6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-RQVK6SF2E6');
+  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Honest Weatherman — the pay table that makes every lie a loss</title>
+<meta name="description" content="A 70% chance of rain. How could anyone tell whether that number is honest? Under a pay table written in logarithms, honesty becomes a theorem. A hands-on tour of proper scoring rules, surprise and entropy.">
+<meta name="theme-color" content="#04050c">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The Honest Weatherman">
+<meta property="og:description" content="The mathematics of a pay table that makes every lie a loss: logarithms, surprise, and the moment honesty becomes a theorem.">
+<link rel="alternate" hreflang="ko" href="https://edu.kimsh.kr/weatherman-ko.html">
+<link rel="alternate" hreflang="en" href="https://edu.kimsh.kr/weatherman.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,600&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+/* ===== RESET & VARIABLES ===== */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#04050c; --bg2:#090b18; --bg3:#0e1128; --surface:#060814;
+  --text:#b8b4ac; --cream:#ece8e0; --muted:#7b8096; --faint:#4a4e63;
+  --gold:#c9a84c; --gold2:#e2bd6a; --gold-dim:rgba(201,168,76,.08);
+  --rain:#6cb4ff; --border:rgba(255,255,255,.06);
+  /* chart roles (validated for colour-blind separation on the dark surface) */
+  --c-gold:#bf943d; --c-blue:#58a0e9; --c-rose:#e76f8a; --c-green:#2c8857; --c-violet:#a086f2; --c-neutral:#8a8fa6;
+  --font-display:'Fraunces','Noto Serif KR',Georgia,serif;
+  --font-body:'DM Sans','Noto Sans KR',-apple-system,'Apple SD Gothic Neo',sans-serif;
+  --font-mono:'JetBrains Mono','Noto Sans KR',ui-monospace,monospace;
+}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-body);font-weight:300;font-size:16px;line-height:1.75;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+html[lang=ko] body{line-height:1.86;word-break:keep-all;overflow-wrap:break-word}
+/* Film grain */
+body::after{
+  content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='1'/%3E%3C/svg%3E");
+  background-size:200px;
+}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--faint);border-radius:3px}
+a{color:var(--gold);text-decoration:none}
+a:hover{color:var(--gold2)}
+::selection{background:rgba(201,168,76,.28);color:var(--cream)}
+
+/* ===== HERO ===== */
+.hero{position:relative;width:100%;height:100vh;min-height:600px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg)}
+.hero-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,transparent 74%,var(--bg) 100%)}
+.hero-content{position:relative;z-index:2;text-align:center;padding:0 1.5rem;max-width:42rem;margin-top:11vh}
+.hero-chapter{font-family:var(--font-body);font-size:1.02rem;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:.9rem}
+.hero-title{font-family:var(--font-display);font-weight:700;font-size:clamp(2.7rem,6vw,5rem);color:var(--cream);line-height:1.12;letter-spacing:-.02em;margin-bottom:1rem;text-shadow:0 2px 30px rgba(4,5,12,.9)}
+.hero-title em{font-style:italic;font-weight:600;color:var(--gold2)}
+.hero-subtitle{font-family:var(--font-display);font-style:italic;font-weight:400;font-size:clamp(1.05rem,2.2vw,1.4rem);color:var(--gold);margin-bottom:1.3rem}
+.hero-tagline{font-size:.95rem;color:var(--text);margin-bottom:2.6rem}
+.hero-scroll{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);cursor:pointer;animation:breathe 3s ease-in-out infinite;background:none;border:0;display:inline-block;padding:.4rem .8rem}
+.hero-scroll span{display:block;margin-top:.5rem;font-size:.9rem}
+@keyframes breathe{0%,100%{opacity:.45;transform:translateY(0)}50%{opacity:1;transform:translateY(4px)}}
+.lang-toggle{position:absolute;top:1.3rem;right:1.4rem;z-index:5;font-family:var(--font-mono);font-size:.66rem;letter-spacing:.12em;color:var(--muted);padding:.45rem .8rem;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:rgba(4,5,12,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:all .25s}
+.lang-toggle:hover{color:var(--gold2);border-color:rgba(226,189,106,.5)}
+
+/* ===== SECTIONS ===== */
+.chapter-body{max-width:860px;margin:0 auto;padding:0 2rem 4rem;position:relative;z-index:1}
+.chapter-section{padding:5rem 0 2.6rem;position:relative}
+.section-number{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.16em;color:var(--gold);margin-bottom:.7rem}
+.section-title{font-family:var(--font-display);font-weight:700;font-size:clamp(1.8rem,4vw,2.9rem);color:var(--cream);line-height:1.2;letter-spacing:-.015em;margin-bottom:.5rem}
+.section-subtitle{font-family:var(--font-display);font-style:italic;font-weight:400;font-size:.92rem;color:var(--muted);margin-bottom:2rem}
+.section-sep{width:60px;height:1px;margin:1.4rem 0 2.2rem;background:linear-gradient(90deg,var(--gold),transparent)}
+.prose{max-width:680px;margin:0 auto 1.3rem;font-size:1rem;color:var(--text)}
+.prose strong,.hi{color:var(--cream);font-weight:500}
+.ac{color:var(--gold2)}
+.prose-drop::first-letter{font-family:var(--font-display);font-weight:600;font-size:3.3em;float:left;line-height:.86;margin:.07em .12em 0 0;color:var(--cream)}
+html[lang=ko] .prose-drop::first-letter{font-size:2.9em;line-height:.95;margin-top:.1em}
+.prose .m, .m{font-family:var(--font-mono);font-size:.92em;color:#d6d9e6;white-space:nowrap}
+.prose-list{max-width:680px;margin:0 auto 1.3rem;padding:0;list-style:none}
+.prose-list li{position:relative;padding-left:1.25rem;margin-bottom:.85rem}
+.prose-list li::before{content:'';position:absolute;left:0;top:.78em;width:7px;height:1px;background:var(--gold)}
+.small-note{max-width:680px;margin:0 auto 1.3rem;font-size:.84rem;color:var(--muted);line-height:1.7}
+
+.pull-quote{max-width:620px;margin:3rem auto;text-align:center;font-family:var(--font-display);font-size:1.22rem;font-weight:400;color:var(--cream);line-height:1.6;padding-bottom:1.8rem;position:relative}
+html[lang=ko] .pull-quote{font-weight:500;font-size:1.14rem;line-height:1.75}
+.pull-quote::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:120px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+
+/* virtues */
+.virtues{max-width:680px;margin:2rem auto;display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.virtue{background:var(--gold-dim);border:1px solid rgba(201,168,76,.14);border-radius:12px;padding:1.1rem 1.2rem}
+.virtue-tag{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.14em;color:var(--gold)}
+.virtue-name{font-family:var(--font-display);font-weight:700;font-size:1.3rem;color:var(--cream);margin:.15rem 0 .35rem}
+.virtue-desc{font-size:.9rem;line-height:1.65}
+
+/* theorem */
+.thm{max-width:680px;margin:2.2rem auto;padding:1.4rem 1.6rem;border-radius:12px;background:linear-gradient(135deg,rgba(201,168,76,.09),rgba(201,168,76,.03));border-left:2px solid var(--gold);color:var(--cream);font-size:1rem;line-height:1.75}
+.thm-label{display:block;font-family:var(--font-mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.45rem}
+.thm-attr{display:block;margin-top:.6rem;font-family:var(--font-mono);font-size:.68rem;color:var(--muted);letter-spacing:.05em}
+.principle{max-width:640px;margin:2.4rem auto;padding:1.5rem 1.6rem;text-align:center;border-radius:14px;border:1px solid rgba(201,168,76,.22);background:radial-gradient(ellipse at 50% 0%,rgba(201,168,76,.12),rgba(201,168,76,.02) 70%);font-family:var(--font-display);font-size:1.18rem;color:var(--cream);line-height:1.6}
+html[lang=ko] .principle{font-weight:500;font-size:1.1rem;line-height:1.75}
+.principle b{color:var(--gold2);font-weight:inherit}
+
+/* equations */
+.eq{max-width:680px;margin:1.5rem auto;overflow-x:auto;overflow-y:hidden;padding:.35rem 0;text-align:center;color:var(--cream);-webkit-overflow-scrolling:touch}
+.eq .katex-display{margin:0}
+.katex{font-size:1.06em}
+.eq .katex{font-size:1.1em}
+.katex .hangul_fallback,.katex .cjk_fallback{font-family:var(--font-body)}
+.identity{max-width:680px;margin:2rem auto;padding:1.3rem 1rem;text-align:center;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--border);font-family:var(--font-display);font-size:1.16rem;color:var(--cream);line-height:2.1}
+html[lang=ko] .identity{font-weight:500;font-size:1.08rem}
+.identity .tok{display:inline-block;padding:.05rem .55rem;border-radius:7px;margin:0 .1rem;white-space:nowrap;line-height:1.7}
+.tok-pay{box-shadow:inset 0 -2px 0 var(--c-gold);background:rgba(191,148,61,.12)}
+.tok-unc{box-shadow:inset 0 -2px 0 var(--c-neutral);background:rgba(138,143,166,.12)}
+.tok-lie{box-shadow:inset 0 -2px 0 var(--c-rose);background:rgba(231,111,138,.12)}
+.tok-info{box-shadow:inset 0 -2px 0 var(--c-green);background:rgba(44,136,87,.2)}
+.paytable{max-width:420px;margin:1.6rem auto;border-collapse:collapse;width:100%;font-size:.95rem}
+.paytable th,.paytable td{padding:.6rem .9rem;border-bottom:1px solid var(--border);text-align:center}
+.paytable th{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:400}
+.paytable td{color:var(--cream)}
+details.proof{max-width:680px;margin:1.4rem auto 2rem;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.015)}
+details.proof summary{cursor:pointer;list-style:none;padding:.85rem 1.2rem;font-family:var(--font-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:.6rem}
+details.proof summary::-webkit-details-marker{display:none}
+details.proof summary::before{content:'+';font-size:1rem;line-height:1;width:1rem;text-align:center;color:var(--gold2)}
+details.proof[open] summary::before{content:'−'}
+details.proof .proof-body{padding:.2rem 1.2rem 1.2rem;font-size:.96rem}
+details.proof .proof-body p{margin-bottom:.9rem}
+
+/* ===== INTERACTIVE BOX ===== */
+.ibox{background:linear-gradient(180deg,#10142e 0%,#0c0f26 100%);border:1px solid rgba(255,255,255,.05);border-radius:18px;padding:2.2rem;margin:3rem 0;position:relative;overflow:hidden}
+.ibox::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--c-blue),var(--gold),transparent)}
+.ibox-label{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.ibox-label .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse-dot 2s ease-in-out infinite}
+@keyframes pulse-dot{0%,100%{opacity:.4}50%{opacity:1}}
+.ibox-title{font-family:var(--font-display);font-weight:700;font-size:1.4rem;color:var(--cream);margin-bottom:.5rem;line-height:1.3}
+.ibox-desc{font-size:.9rem;color:var(--text);line-height:1.7;margin-bottom:1.5rem;max-width:640px}
+.plot-wrap{position:relative;margin-bottom:1.1rem}
+canvas.plot{width:100%;display:block;border-radius:12px;background:var(--surface);touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.tip{position:absolute;z-index:6;pointer-events:none;min-width:120px;max-width:240px;background:rgba(9,11,24,.96);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:.5rem .65rem;font-size:.74rem;line-height:1.55;color:var(--cream);box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.tip .tip-h{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.06em;color:var(--muted);margin-bottom:.2rem}
+.tip .row{display:flex;justify-content:space-between;gap:.9rem;white-space:nowrap}
+.tip .row span:last-child{font-family:var(--font-mono)}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:.4rem;vertical-align:baseline}
+.sw-line{height:2px;width:13px;border-radius:1px;vertical-align:middle}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:1rem 1.4rem;align-items:flex-end;margin-bottom:1.2rem}
+.ctl{display:flex;flex-direction:column;gap:.5rem;flex:1 1 210px;min-width:0}
+.ctl-label{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.06em;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
+.ctl-label b{font-weight:500;font-size:.86rem;color:var(--cream);letter-spacing:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;outline:none;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.1)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.1)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;border:none;background:radial-gradient(circle at 40% 35%,var(--gold2),var(--gold));box-shadow:0 0 10px rgba(201,168,76,.45)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;border:none;background:radial-gradient(circle at 40% 35%,var(--gold2),var(--gold));box-shadow:0 0 10px rgba(201,168,76,.45)}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(226,189,106,.35)}
+input[type=range].blue::-webkit-slider-thumb{background:radial-gradient(circle at 40% 35%,#8fc2ff,var(--c-blue));box-shadow:0 0 10px rgba(88,160,233,.45)}
+input[type=range].blue::-moz-range-thumb{background:radial-gradient(circle at 40% 35%,#8fc2ff,var(--c-blue));box-shadow:0 0 10px rgba(88,160,233,.45)}
+.btn{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.08em;padding:.55rem 1rem;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--text);cursor:pointer;transition:all .22s ease;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.btn:hover{border-color:var(--gold);color:var(--gold2)}
+.btn.on{border-color:var(--gold);color:var(--gold2);background:var(--gold-dim)}
+.btn.primary{border-color:rgba(201,168,76,.6);color:var(--gold2);background:var(--gold-dim)}
+.btn-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.btn-row .row-label{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.06em;color:var(--muted);margin-right:.2rem}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid rgba(255,255,255,.12);border-radius:10px;overflow:hidden;background:rgba(255,255,255,.02)}
+.seg button{font-family:var(--font-body);font-size:.84rem;font-weight:400;padding:.55rem 1rem;border:0;background:transparent;color:var(--text);cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent;border-right:1px solid rgba(255,255,255,.08)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:rgba(201,168,76,.14);color:var(--gold2)}
+.seg button:hover{color:var(--cream)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.7rem;margin-top:.4rem}
+.stat{background:rgba(255,255,255,.028);border-radius:11px;padding:.75rem .9rem;min-width:0}
+.stat-label{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.05em;color:var(--muted);margin-bottom:.25rem;display:flex;align-items:center;gap:.4rem;line-height:1.4}
+.stat-label .sw{margin:0;flex:none}
+.stat-value{font-family:var(--font-mono);font-size:1.12rem;color:var(--cream);line-height:1.35}
+.stat-value.txt{font-family:var(--font-body);font-size:.92rem;font-weight:400}
+.stat-sub{font-size:.72rem;color:var(--muted);line-height:1.4;margin-top:.1rem}
+.verdict{margin-top:1rem;padding:.8rem 1rem;border-radius:10px;background:rgba(255,255,255,.028);font-size:.9rem;color:var(--cream);line-height:1.65}
+.verdict .v-tag{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:.15rem}
+
+/* surprise meter */
+.meter-sentence{font-size:.98rem;color:var(--cream);margin-bottom:1.6rem;line-height:1.7}
+.meter-sentence b{font-weight:500;color:var(--gold2)}
+.ruler{position:relative;height:104px;margin:0 .4rem 1.2rem}
+.ruler-track{position:absolute;left:0;right:0;top:46px;height:10px;border-radius:5px;background:rgba(255,255,255,.07)}
+.ruler-fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,rgba(231,111,138,.55),var(--c-rose));width:0;transition:width .35s cubic-bezier(.22,1,.36,1)}
+.ruler-knob{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 3px var(--surface),0 0 16px rgba(236,232,224,.55);left:0;transition:left .35s cubic-bezier(.22,1,.36,1)}
+.ruler-gap{position:absolute;top:44px;width:14px;height:14px;background:repeating-linear-gradient(115deg,transparent 0 3px,#0e1128 3px 6px)}
+.ruler-tick{position:absolute;top:38px;width:1px;height:26px;background:rgba(255,255,255,.16)}
+.ruler-top,.ruler-bot{position:absolute;transform:translateX(-50%);font-family:var(--font-mono);font-size:.68rem;white-space:nowrap}
+.ruler-top{top:6px;color:var(--text)}
+.ruler-bot{top:72px;color:var(--cream)}
+.ruler-cap{position:absolute;left:0;font-family:var(--font-mono);font-size:.58rem;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.outcomes{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:.7rem}
+.outcome{border-radius:11px;padding:.75rem .9rem;background:rgba(255,255,255,.028);border:1px solid transparent;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:all .2s;-webkit-tap-highlight-color:transparent}
+.outcome.on{border-color:rgba(201,168,76,.55);background:var(--gold-dim)}
+.outcome .o-name{font-size:.86rem;color:var(--cream);font-weight:400;display:flex;align-items:center;gap:.45rem}
+.outcome .o-pay{font-family:var(--font-mono);font-size:1.05rem;color:var(--cream);margin-top:.15rem}
+.outcome .o-sub{font-size:.72rem;color:var(--muted)}
+
+/* stacked identity bar */
+.idbar{position:relative;display:flex;gap:2px;height:46px;border-radius:9px;overflow:hidden;margin:.4rem 0 .5rem;background:var(--surface)}
+.idbar>div{flex:1 1 0%;height:100%;transition:flex-grow .4s cubic-bezier(.22,1,.36,1);min-width:0;position:relative;overflow:hidden;white-space:nowrap;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:.72rem;color:#fff}
+.idbar .seg-pay{background:var(--c-gold);border-radius:4px}
+.idbar .seg-lie{background:var(--c-rose);border-radius:4px}
+.idbar .seg-unc{background:rgba(138,143,166,.46);border-radius:4px}
+.idaxis{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.62rem;color:var(--muted);margin-bottom:1rem}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;font-size:.78rem;color:var(--text);margin-bottom:.9rem}
+.legend .lg{display:inline-flex;align-items:center;white-space:nowrap}
+.formula-live{font-family:var(--font-mono);font-size:.82rem;color:var(--cream);background:rgba(255,255,255,.028);border-radius:10px;padding:.75rem .9rem;margin-bottom:.8rem;line-height:1.8;overflow-x:auto;white-space:nowrap}
+.formula-live .u{border-bottom:2px solid;padding-bottom:1px}
+
+/* radar plot */
+.svgplot{width:100%;display:block;border-radius:12px;background:var(--surface);margin-bottom:1.1rem}
+.svgplot text{font-family:'DM Sans','Noto Sans KR',sans-serif;fill:#b8b4ac}
+.svgplot .num{font-family:'JetBrains Mono','Noto Sans KR',monospace}
+
+/* season */
+.season-grid{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:1.2rem;align-items:start;margin-top:1.2rem}
+.season-sub{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.06em;color:var(--muted);margin-bottom:.5rem;line-height:1.5}
+.ledger{width:100%;border-collapse:collapse;font-size:.8rem}
+.ledger th{font-family:var(--font-mono);font-size:.58rem;letter-spacing:.04em;color:var(--muted);font-weight:400;text-align:right;padding:.35rem .4rem;border-bottom:1px solid rgba(255,255,255,.1);line-height:1.35;vertical-align:bottom}
+.ledger th:first-child,.ledger td:first-child{text-align:left}
+.ledger td{padding:.5rem .4rem;border-bottom:1px solid var(--border);text-align:right;font-family:var(--font-mono);color:var(--cream);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ledger td:first-child{font-family:var(--font-body);font-weight:400;color:var(--cream)}
+.ledger tr{cursor:pointer;transition:background .15s}
+.ledger tbody tr:hover{background:rgba(255,255,255,.03)}
+.ledger tbody tr.sel{background:rgba(201,168,76,.07)}
+.ledger .bar{display:inline-block;height:6px;border-radius:2px;vertical-align:middle;margin-left:.35rem}
+.ledger-note{font-size:.76rem;color:var(--muted);margin-top:.6rem;line-height:1.6}
+.evidence{margin-top:1rem;padding:.85rem 1rem;border-radius:10px;background:rgba(255,255,255,.028);font-size:.9rem;color:var(--cream);line-height:1.7}
+.evidence b{font-weight:500;color:var(--gold2)}
+
+/* three outcomes */
+.tri-row{display:grid;grid-template-columns:2.2rem 1fr;gap:.7rem;align-items:center;margin-bottom:.6rem}
+.tri-name{font-family:var(--font-display);font-weight:700;font-size:1.2rem;color:var(--cream);text-align:center}
+.tri-bar{display:flex;gap:2px;height:40px;border-radius:8px;overflow:hidden}
+.tri-bar>div{display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:.7rem;color:#fff;flex:1 1 0%;transition:flex-grow .3s cubic-bezier(.22,1,.36,1);min-width:0;overflow:hidden;white-space:nowrap;border-radius:4px;position:relative}
+.tri-bar .t-rain{background:var(--c-blue)} .tri-bar .t-clear{background:var(--c-gold)} .tri-bar .t-snow{background:var(--c-violet)}
+.tri-bar>div.hit::after{content:'';position:absolute;inset:0;border:2px solid var(--cream);border-radius:4px}
+.tri-table{width:100%;border-collapse:collapse;margin-top:1rem;font-size:.86rem}
+.tri-table th{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.05em;color:var(--muted);font-weight:400;text-align:right;padding:.4rem .5rem;border-bottom:1px solid rgba(255,255,255,.1)}
+.tri-table th:first-child,.tri-table td:first-child{text-align:left}
+.tri-table td{padding:.55rem .5rem;border-bottom:1px solid var(--border);text-align:right;font-family:var(--font-mono);color:var(--cream);font-variant-numeric:tabular-nums}
+.tri-table td:first-child{font-family:var(--font-body)}
+.tri-table .same{color:var(--gold2)}
+
+/* language model */
+.lm-sentence{font-family:var(--font-display);font-size:1.25rem;color:var(--cream);line-height:1.6;margin-bottom:1.3rem}
+html[lang=ko] .lm-sentence{font-weight:500;font-size:1.15rem}
+.lm-blank{display:inline-block;min-width:4.2em;text-align:center;border-bottom:2px solid var(--gold);color:var(--gold2);padding:0 .3em;transition:all .2s}
+.lm-list{display:grid;gap:.4rem;margin-bottom:1rem}
+.lm-item{display:grid;grid-template-columns:7.2rem 1fr 3.2rem;gap:.7rem;align-items:center;background:transparent;border:1px solid transparent;border-radius:9px;padding:.4rem .6rem;cursor:pointer;font:inherit;color:var(--text);text-align:left;transition:all .18s;-webkit-tap-highlight-color:transparent}
+.lm-item:hover{background:rgba(255,255,255,.03)}
+.lm-item.on{border-color:rgba(201,168,76,.55);background:var(--gold-dim);color:var(--cream)}
+.lm-word{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-track{height:10px;border-radius:4px;background:rgba(255,255,255,.05);overflow:hidden}
+.lm-fill{height:100%;border-radius:4px;background:var(--c-blue)}
+.lm-pct{font-family:var(--font-mono);font-size:.78rem;text-align:right;color:var(--cream)}
+
+/* Korean: labels read better in the text face than in the monospace fallback */
+html[lang=ko] .stat-label,html[lang=ko] .ctl-label,html[lang=ko] .ibox-label,html[lang=ko] .v-tag,html[lang=ko] .thm-label,html[lang=ko] .btn,html[lang=ko] .season-sub,html[lang=ko] .ledger th,html[lang=ko] .tri-table th,html[lang=ko] .ruler-cap,html[lang=ko] .btn-row .row-label,html[lang=ko] details.proof summary,html[lang=ko] .hero-scroll,html[lang=ko] .tip .tip-h{font-family:var(--font-body);letter-spacing:.02em;font-weight:400}
+html[lang=ko] .stat-label{font-size:.72rem}
+html[lang=ko] .ctl-label{font-size:.78rem}
+html[lang=ko] .ibox-label{font-size:.72rem;letter-spacing:.12em}
+html[lang=ko] .v-tag{font-size:.72rem}
+html[lang=ko] .thm-label{font-size:.78rem;letter-spacing:.06em}
+html[lang=ko] .btn{font-size:.78rem}
+html[lang=ko] .season-sub{font-size:.76rem}
+html[lang=ko] .ledger th,html[lang=ko] .tri-table th{font-size:.68rem}
+html[lang=ko] .ruler-cap{font-size:.66rem}
+html[lang=ko] .btn-row .row-label{font-size:.74rem}
+html[lang=ko] details.proof summary{font-size:.82rem}
+html[lang=ko] .hero-scroll{font-size:.74rem;letter-spacing:.3em}
+html[lang=ko] .section-number{letter-spacing:.16em}
+.pull-quote,.principle,.hero-title,.section-title,.ibox-title{text-wrap:balance}
+.prose,.ibox-desc,.thm{text-wrap:pretty}
+
+/* ===== SCROLL REVEAL ===== */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.23,1,.32,1),transform .8s cubic-bezier(.23,1,.32,1)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+@media (prefers-reduced-motion: reduce){.reveal{opacity:1;transform:none;transition:none}.hero-scroll,.ibox-label .dot{animation:none}html{scroll-behavior:auto}}
+
+/* ===== REFERENCES ===== */
+.ref-section{max-width:680px;margin:5rem auto 2rem;padding-top:3rem;border-top:1px solid var(--border)}
+.ref-heading{font-family:var(--font-display);font-weight:700;font-size:1.25rem;color:var(--cream);margin-bottom:1.4rem}
+.ref-list{list-style:none;padding:0}
+.ref-list li{font-size:.82rem;color:var(--muted);line-height:1.7;margin-bottom:.6rem;padding-left:1.2rem;position:relative;word-break:normal}
+.ref-list li::before{content:'—';position:absolute;left:0;color:var(--gold)}
+.ref-author{color:var(--text)}
+.ref-title{font-style:italic;color:var(--cream)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:768px){
+  .chapter-body{padding:0 1.2rem 3rem}
+  .chapter-section{padding:4rem 0 2rem}
+  .ibox{padding:1.4rem 1.1rem;margin:2.4rem -.35rem;border-radius:16px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .season-grid{grid-template-columns:1fr}
+  .hero-content{margin-top:7vh}
+  .lm-item{grid-template-columns:5.6rem 1fr 3rem;gap:.5rem}
+}
+@media(max-width:480px){
+  .eq .katex{font-size:.88em}
+  .identity{font-size:.95rem;padding:1rem .4rem;line-height:2.2}
+  html[lang=ko] .identity{font-size:.94rem}
+  .identity .tok{padding:.05rem .4rem;margin:0}
+  .formula-live{white-space:normal;font-size:.76rem;line-height:2}
+  .pull-quote{font-size:1.1rem}
+  .virtues{grid-template-columns:1fr}
+  .stat{padding:.65rem .75rem}
+  .stat-value{font-size:1.02rem}
+  .seg button{padding:.5rem .7rem;font-size:.8rem}
+  .ibox-title{font-size:1.24rem}
+  .ledger{font-size:.74rem}
+  .ledger td,.ledger th{padding-left:.25rem;padding-right:.25rem}
+  .lang-toggle{top:1rem;right:1rem}
+}
+</style>
+<link rel="stylesheet" href="brand.css">
+</head>
+<body>
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="hero">
+  <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="hero-vignette"></div>
+  <a class="lang-toggle" href="weatherman-ko.html" hreflang="ko">한국어</a>
+  <div class="hero-content">
+    <div class="hero-chapter">Flow</div>
+    <h1 class="hero-title">The Honest<br><em>Weatherman</em></h1>
+    <div class="hero-subtitle">The pay table that makes every lie a loss</div>
+    <div class="hero-tagline">Logarithms, surprise, and the moment honesty becomes a theorem</div>
+    <button class="hero-scroll" type="button" onclick="document.getElementById('s1').scrollIntoView({behavior:'smooth'})">Begin<span>↓</span></button>
+  </div>
+</section>
+
+<!-- ===== CHAPTER BODY ===== -->
+<div class="chapter-body">
+
+<!-- ===== 01 ===== -->
+<section class="chapter-section" id="s1">
+  <div class="section-number reveal">01</div>
+  <h2 class="section-title reveal">A Forecast That Cannot Be Wrong</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose prose-drop reveal">Tomorrow, says the forecast, there is a 70% chance of rain. The next day the sky is clear. Was the forecast wrong?</p>
+  <p class="prose reveal">It is hard to say so. The number 70% already contains the remark that three times out of ten it will stay dry. Unless it is 0% or 100%, <span class="hi">a probability forecast cannot be refuted by one day's weather.</span> That makes for an awkward problem. If a forecaster privately believes 90% and announces 70%, we will not catch it in a few days. Tomorrow's rain has not happened yet, so there is no answer key to check the announced number against.</p>
+  <p class="prose reveal">At that moment only one thing certainly exists: the belief in the forecaster's head. So what we can ask of a forecaster comes down to two virtues.</p>
+
+  <div class="virtues reveal">
+    <div class="virtue"><div class="virtue-tag">(A)</div><div class="virtue-name">Diligence</div><div class="virtue-desc">Gather and analyse the best information you can.</div></div>
+    <div class="virtue"><div class="virtue-tag">(B)</div><div class="virtue-name">Honesty</div><div class="virtue-desc">Announce the probability you arrived at, exactly as it is.</div></div>
+  </div>
+
+  <p class="prose reveal">Can we pay forecasters so that keeping both virtues is always the most profitable thing to do? <span class="ac">We can, and the pay table is written in logarithms.</span> The physicist Edwin Jaynes presented the idea under the name “the honest weatherman” in his book <em>Probability Theory: The Logic of Science</em>. In this chapter you can put that pay table through its paces: why honesty is optimal, exactly how much diligence is rewarded, and why it has to be a logarithm.</p>
+  <p class="prose reveal">Carry one more question with you. What was the arch at the top of this page, shrugging off gold and rain alike? The answer is waiting in Section 8.</p>
+  <p class="small-note reveal">This chapter is a more careful retelling of a section of the author's Korean book 『수학은 상상』.</p>
+</section>
+
+<!-- ===== 02 ===== -->
+<section class="chapter-section" id="s2">
+  <div class="section-number reveal">02</div>
+  <h2 class="section-title reveal">Will Any Pay Table Do?</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">Let \(p\) be the probability of rain the forecaster privately believes after studying the data, and \(q\) the probability actually announced (both in percent). What we want is simple: whatever \(p\) is, <span class="hi">announcing \(q = p\) should be the way to earn the most on average.</span> That turns out to be a demanding condition. Let us test two plausible pay tables first.</p>
+  <ul class="prose-list reveal">
+    <li><strong>The hit rule.</strong> “$100 if the side you called more likely than not actually happens.”</li>
+    <li><strong>The linear rule.</strong> “You are paid, in dollars, the percentage you gave to what actually happened.” If it rains you get \(q\) dollars; if it stays dry, \(100-q\).</li>
+    <li><strong>The log rule.</strong> The hero of this chapter: \(100\log q\) dollars if it rains and \(100\log(100-q)\) if it does not, with logarithms to base 10. Its meaning comes in the next section. First, an experiment.</li>
+  </ul>
+
+  <div class="ibox reveal" id="ibox-rules">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">The pay-table lab</div>
+    <div class="ibox-desc">Set the forecaster's belief p, then try the three pay tables in turn. The curve shows the average pay for each announcement q. Touch the chart to read off any announcement.</div>
+    <div class="controls">
+      <div class="seg" id="r1-rule">
+        <button type="button" data-rule="hit">Hit</button><button type="button" data-rule="lin" class="on">Linear</button><button type="button" data-rule="log">Log</button>
+      </div>
+    </div>
+    <div class="plot-wrap"><canvas class="plot" id="r1-plot" role="img" aria-label="Chart of average pay against the announced probability"></canvas><div class="tip" id="r1-tip"></div></div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>Privately believed, p</span> <b id="r1-pv">70%</b></span><input type="range" id="r1-p" min="1" max="99" value="70" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>Announced, q</span> <b id="r1-qv">70%</b></span><input type="range" id="r1-q" class="blue" min="0" max="100" value="70" step="1"></label>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>If honest</div><div class="stat-value" id="r1-s1"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--cream)"></span>As announced</div><div class="stat-value" id="r1-s2"></div></div>
+      <div class="stat"><div class="stat-label">Gain from the lie</div><div class="stat-value" id="r1-s3"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>Best announcement</div><div class="stat-value txt" id="r1-s4"></div></div>
+    </div>
+    <div class="verdict"><span class="v-tag">What this table teaches</span><span id="r1-verdict"></span></div>
+  </div>
+
+  <p class="prose reveal">A forecaster who believes 70% earns the same $70 on average under the hit rule whether the announcement is 51% or 99%. The rule does not care how large the probability is, so the probability vanishes from the forecast and one word is left: rain, or shine. Under the linear rule the average is \(30+0.4\,q\), a straight line in \(q\): an honest 70% earns $58, an inflated 100% earns $70. This rule <span class="hi">teaches exaggeration.</span> Only under the log rule does the summit sit exactly on top of the belief.</p>
+  <p class="prose reveal">In real life the pay table is the audience's reaction. According to Nate Silver's <em>The Signal and the Noise</em>, when the Weather Channel in the United States said “20% chance of rain,” it actually rained on only about 5% of those days, and this went on for years. Viewers soaked by rain nobody forecast complain far louder than viewers who carried an umbrella for nothing, so the numbers were nudged toward rain on purpose. The trade calls it <em>wet bias</em>. The probabilities of the U.S. National Weather Service, by contrast, are well calibrated: on days it said 20%, it rained about 20% of the time.</p>
+
+  <div class="pull-quote reveal">What a forecaster says depends on the pay table as much as on what the forecaster believes.</div>
+
+  <p class="prose reveal">A pay table designed so that honesty is the best strategy is called a <em>proper scoring rule</em> in statistics. The idea goes back to the meteorologist Glenn Brier (1950) and the statistician I. J. Good (1952).</p>
+</section>
+
+<!-- ===== 03 ===== -->
+<section class="chapter-section" id="s3">
+  <div class="section-number reveal">03</div>
+  <h2 class="section-title reveal">Measuring Surprise</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">Here is the log rule again, with \(\log\) the base-10 logarithm and \(q\) in percent.</p>
+  <table class="paytable reveal">
+    <tr><th>Weather</th><th>Rain</th><th>No rain</th></tr>
+    <tr><td>Pay ($)</td><td>\(100\log q\)</td><td>\(100\log(100-q)\)</td></tr>
+  </table>
+  <p class="prose reveal">Since \(\log 100 = 2\), the pay on a rainy day can be rewritten like this (and likewise on a dry day).</p>
+  <div class="eq reveal">$$100\log q \;=\; 200 \;-\; 100\log\frac{100}{q}$$</div>
+  <p class="prose reveal">The quantity \(\log(100/q)\) on the right has a meaning. If the forecaster gave what actually happened a probability of one in ten, it equals 1; one in a hundred, 2; one in a thousand, 3. It counts how many powers of ten small that probability was. Call it the <strong>size of the surprise</strong>, and call its unit a <em>digit</em>.</p>
+
+  <div class="principle reveal">Start from a <b>base pay of $200</b>, and deduct <b>$100 for every digit of surprise</b> at what actually happened.</div>
+
+  <div class="ibox reveal" id="ibox-meter">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">The surprise meter</div>
+    <div class="ibox-desc">Choose the announced probability, then pick the weather. Above the ruler: the probability given to what actually happened. Below it: that day's pay.</div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>Announced chance of rain, q</span> <b id="sm-qv">90%</b></span><input type="range" id="sm-q" min="0" max="104" value="92" step="1"></label>
+    </div>
+    <div class="meter-sentence" id="sm-sentence"></div>
+    <div class="ruler" id="sm-ruler">
+      <div class="ruler-cap" style="top:-12px">probability given to what happened</div>
+      <div class="ruler-track"><div class="ruler-fill" id="sm-fill"></div><div class="ruler-knob" id="sm-knob"></div></div>
+      <div class="ruler-cap" style="top:94px">pay for the day</div>
+    </div>
+    <div class="outcomes">
+      <button type="button" class="outcome on" id="sm-rain"><div class="o-name"><span class="sw" style="background:var(--c-blue)"></span>It rained</div><div class="o-pay" id="sm-rain-pay"></div><div class="o-sub" id="sm-rain-sub"></div></button>
+      <button type="button" class="outcome" id="sm-clear"><div class="o-name"><span class="sw" style="background:var(--c-gold)"></span>It stayed dry</div><div class="o-pay" id="sm-clear-pay"></div><div class="o-sub" id="sm-clear-sub"></div></button>
+    </div>
+    <div class="stats" style="margin-top:.8rem">
+      <div class="stat"><div class="stat-label">Given to what happened</div><div class="stat-value" id="sm-s1"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>Surprise</div><div class="stat-value" id="sm-s2"></div><div class="stat-sub" id="sm-s2b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>Pay for the day</div><div class="stat-value" id="sm-s3"></div><div class="stat-sub" id="sm-s3b"></div></div>
+    </div>
+  </div>
+
+  <p class="prose reveal">The far right end of the ruler matters most. Declare 100% or 0% and be wrong, and the fine has no bottom. Under this pay table the word “never” is not to be used lightly. The statistician Dennis Lindley called the principle of not assigning probability 0 or 1 to anything short of logical certainty <strong>Cromwell's rule</strong>, after a line in the letter Oliver Cromwell sent to the General Assembly of the Church of Scotland in 1650: “think it possible you may be mistaken.”</p>
+  <p class="prose reveal">The unit has a history too. At Bletchley Park during the Second World War, Alan Turing weighed evidence in base-10 logarithms. A tenfold weight of evidence was one <em>ban</em>, and a tenth of that a <em>deciban</em>; the name came from Banbury, the town where the sheets used in the codebreaking were printed. I. J. Good, who worked beside him, proposed exactly this logarithmic pay in a 1952 paper. Shannon's information (1948) is the same quantity measured in base 2: one digit, or one ban, is about 3.32 bits.</p>
+  <p class="small-note reveal">Jaynes's own table is shifted so that a forecast of fifty-fifty pays zero. Written in the same units, it differs from the one here by the same $169.90 on every single day, and adding a constant to every outcome changes nothing about which number it pays to announce.</p>
+</section>
+
+<!-- ===== 04 ===== -->
+<section class="chapter-section" id="s4">
+  <div class="section-number reveal">04</div>
+  <h2 class="section-title reveal">Why Honesty Wins</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">From here on the calculations use fractions between 0 and 1 instead of percentages: belief \(P = p/100\), announcement \(Q = q/100\). By the forecaster's own belief, it rains with probability \(P\) and pays \(200+100\log Q\); it stays dry with probability \(1-P\) and pays \(200+100\log(1-Q)\). So the average pay the forecaster expects is</p>
+  <div class="eq reveal">$$f(P,Q) \;=\; 200 + 100\big[\,P\log Q + (1-P)\log(1-Q)\,\big]$$</div>
+  <p class="prose reveal">For example, believing 70% and announcing 60% is worth $172.53, while an honest 70% is worth $173.47. A difference of 94 cents a day, and not by accident.</p>
+
+  <div class="thm reveal"><span class="thm-label">Theorem 1 · Honesty is optimal</span>For every belief \(P\) with \(0&lt;P&lt;1\), the average pay \(f(P,Q)\) is largest when \(Q=P\), and only then.</div>
+
+  <details class="proof reveal">
+    <summary>Proof — one inequality is enough</summary>
+    <div class="proof-body">
+      <p>No calculus is needed. The gap between honesty and anything else works out to</p>
+      <div class="eq">$$f(P,P) - f(P,Q) \;=\; 100\Big[\,P\log\frac{P}{Q} + (1-P)\log\frac{1-P}{1-Q}\,\Big] \;=:\; 100\,D(P\,\|\,Q).$$</div>
+      <p>Now use the fact that the logarithm curve lies below its tangent line at \(x=1\), that is, \(\ln x \le x-1\) with equality only at \(x=1\). Since \(\log x = \ln x/\ln 10\),</p>
+      <div class="eq">$$\begin{aligned} -D(P\,\|\,Q) &= P\log\frac{Q}{P} + (1-P)\log\frac{1-Q}{1-P} \\[4pt] &\le \frac{1}{\ln 10}\Big[P\Big(\frac{Q}{P}-1\Big) + (1-P)\Big(\frac{1-Q}{1-P}-1\Big)\Big] \\[4pt] &= \frac{(Q-P)+(P-Q)}{\ln 10} \;=\; 0. \end{aligned}$$</div>
+      <p>Equality holds only when \(Q/P=1\). Hence \(D(P\|Q)\ge 0\), and it is zero only when \(Q=P\). ∎</p>
+    </div>
+  </details>
+
+  <p class="prose reveal">\(D(P\|Q)\) is what information theory calls the <strong>Kullback–Leibler divergence</strong>, or relative entropy. So we can say: <span class="hi">the average cost of a lie is \(100\times D(\text{belief}\,\|\,\text{announcement})\) dollars.</span> The whole calculation fits on one line.</p>
+
+  <div class="identity reveal">
+    <span class="tok tok-pay">average pay</span> = 200 − 100 × (
+    <span class="tok tok-unc">\(H(P)\) · uncertainty</span> +
+    <span class="tok tok-lie">\(D(P\|Q)\) · the lie</span> )
+  </div>
+  <p class="small-note reveal" style="text-align:center">Here \(H(P) = -P\log P-(1-P)\log(1-P)\).</p>
+
+  <div class="ibox reveal" id="ibox-lie">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">The price of a lie</div>
+    <div class="ibox-desc">The whole bar is the base pay of $200. Move the belief and the announcement, and watch how much uncertainty and the lie each take away.</div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>Belief P</span> <b id="lie-pv">90%</b></span><input type="range" id="lie-p" min="1" max="99" value="90" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>Announcement Q</span> <b id="lie-qv">51%</b></span><input type="range" id="lie-q" class="blue" min="0" max="100" value="51" step="1"></label>
+    </div>
+    <div class="btn-row" style="margin-bottom:1.2rem" id="lie-presets">
+      <span class="row-label">Try</span>
+      <button type="button" class="btn" data-p="70" data-q="65">70 → 65</button>
+      <button type="button" class="btn" data-p="70" data-q="60">70 → 60</button>
+      <button type="button" class="btn" data-p="90" data-q="51">90 → 51 timid</button>
+      <button type="button" class="btn" data-p="90" data-q="99">90 → 99 bragging</button>
+      <button type="button" class="btn" data-p="90" data-q="100">90 → 100 certain</button>
+    </div>
+    <div class="legend">
+      <span class="lg"><span class="sw" style="background:var(--c-gold)"></span>Average pay</span>
+      <span class="lg"><span class="sw" style="background:var(--c-rose)"></span>Price of the lie, 100·D</span>
+      <span class="lg"><span class="sw" style="background:rgba(138,143,166,.6)"></span>Share of uncertainty, 100·H</span>
+    </div>
+    <div class="idbar" id="lie-bar"><div class="seg-pay" id="lie-b1"></div><div class="seg-lie" id="lie-b2"></div><div class="seg-unc" id="lie-b3"></div></div>
+    <div class="idaxis"><span>$0</span><span>$50</span><span>$100</span><span>$150</span><span>$200</span></div>
+    <div class="formula-live" id="lie-formula"></div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>Average pay</div><div class="stat-value" id="lie-s1"></div></div>
+      <div class="stat"><div class="stat-label">If honest</div><div class="stat-value" id="lie-s2"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>Price of the lie</div><div class="stat-value" id="lie-s3"></div><div class="stat-sub" id="lie-s3b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-neutral)"></span>Share of uncertainty</div><div class="stat-value" id="lie-s4"></div><div class="stat-sub" id="lie-s4b"></div></div>
+    </div>
+  </div>
+
+  <ul class="prose-list reveal">
+    <li><strong>Small lies are cheap, big lies are expensive.</strong> Believe 70% and say 65%, and you lose 24 cents a day on average; say 60% and you lose 94. Double the distortion and the cost roughly quadruples, because for \(Q\) near \(P\) the divergence \(D(P\|Q)\) is roughly proportional to \((P-Q)^2\). A forecaster who believes 90% but says 51% to stay out of trouble gives up $15.30 a day; one who brags 99% gives up $6.27. Say 100% and you accept a 10% chance of a bottomless fine, so the average is \(-\infty\).</li>
+    <li><strong>No “true probability” was needed.</strong> Nowhere in the proof does any probability appear other than the forecaster's own belief \(P\). That settles the worry we began with, that an event which has not happened yet has no truth to be checked against. What this pay table demands is not truth but <span class="hi">honesty about one's own belief.</span></li>
+    <li><strong>The fine print: “on average.”</strong> Theorem 1 assumes the forecaster wants the largest average pay. Jaynes made the same point: the argument works when a day's pay is small change, so that only the average matters. A forecaster whose livelihood hangs on each day's pay will shade toward 50% to avoid risk, and in a contest where only first place wins big, extreme probabilities can become the better bet.</li>
+  </ul>
+  <p class="prose reveal">The two terms in the bracket match the two virtues we began with. \(D(P\|Q)\) is the mismatch between belief and announcement; keep virtue (B), <strong>honesty</strong>, and it vanishes. Then what is \(H(P)\)?</p>
+</section>
+
+<!-- ===== 05 ===== -->
+<section class="chapter-section" id="s5">
+  <div class="section-number reveal">05</div>
+  <h2 class="section-title reveal">What Diligence Is Worth</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">An honest forecaster expects \(f(P,P) = 200-100\,H(P)\). \(H(P)\) is Claude Shannon's <strong>information entropy</strong>, measured in base 10, that is, in digits. It is 0 when the forecaster is certain (\(P=0\) or \(1\)) and largest at fifty-fifty, where it equals \(\log 2\approx 0.301\) digits, exactly one bit. So an honest forecaster's average pay lies between $200 at certainty and $169.90 at a coin flip.</p>
+  <p class="prose reveal">Does one then earn more by always sounding sure? No. Unfounded confidence goes straight into the fine of Theorem 1. There is only one legitimate way to lower the entropy: <span class="hi">find out more.</span> But there is a catch. “More data means less uncertainty” is simply not true day by day.</p>
+  <p class="prose reveal">Around this time of year, decades of records say it rains here 20% of the time. Forecaster <strong>Al</strong> looks at nothing and honestly says “20%” every day. Forecaster <strong>Bea</strong> reads the radar, which shows two kinds of day: three days in four the chance of rain drops to 10%, and one day in four it rises to 50%. (The average is 20% again, and that is no coincidence: average the probabilities after seeing the data, weighted by how often each case occurs, and you always recover the probability before.) Suppose the radar's numbers are right.</p>
+
+  <div class="ibox reveal" id="ibox-radar">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">What is the radar worth?</div>
+    <div class="ibox-desc">Al always announces the long-run rate; Bea reads the radar and announces a different number on different days. Both are honest. Change how sharp the radar is.</div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>Long-run rate</span> <b id="rd-bv">20%</b></span><input type="range" id="rd-b" min="5" max="95" value="20" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>Quiet days</span> <b id="rd-lov">10%</b></span><input type="range" id="rd-lo" class="blue" min="1" max="99" value="10" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>Alert days</span> <b id="rd-hiv">50%</b></span><input type="range" id="rd-hi" class="blue" min="1" max="99" value="50" step="1"></label>
+    </div>
+    <svg class="svgplot" id="rd-svg" role="img" aria-label="Expected pay of Al and Bea"></svg>
+    <div class="stats">
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-neutral)"></span>Al (no radar)</div><div class="stat-value" id="rd-s1"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>Bea, on average</div><div class="stat-value" id="rd-s2"></div><div class="stat-sub" id="rd-s2b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-green)"></span>Value of the information</div><div class="stat-value" id="rd-s3"></div><div class="stat-sub" id="rd-s3b"></div></div>
+      <div class="stat"><div class="stat-label">Share of alert days</div><div class="stat-value" id="rd-s4"></div></div>
+    </div>
+    <div class="verdict" id="rd-verdict"></div>
+  </div>
+
+  <p class="prose reveal">On a “50%” day Bea knows <strong>less</strong> than Al does: her entropy is 0.301 against his 0.217, and her expected pay that day, $169.90, is lower than his $178.27. Diligence does not hand out confidence every day; some days it makes you step back and honestly say it could go either way. Yet on average she earns $181.89, which is <strong>$3.62</strong> a day more than Al.</p>
+
+  <div class="thm reveal"><span class="thm-label">Theorem 2 · The value of information</span>If an honest forecaster looks at data \(Y\) before forecasting, the average pay rises by exactly \(100\times I(\text{weather};Y)\) dollars. Here \(I\) is the <strong>mutual information</strong> between the weather and \(Y\): the entropy before seeing the data minus the average entropy after. It is never negative, and it is zero only when the data have nothing to do with the weather.</div>
+
+  <p class="prose reveal">In the example \(I = 0.217 - (\tfrac34\times 0.141 + \tfrac14\times 0.301) \approx 0.036\) digits, about 0.12 bits; multiply by 100 and you get $3.62. This is a special case of a more general theorem Good proved in 1967: free information never lowers expected utility. So here is the precise sense in which virtue (A), <strong>diligence</strong>, is rewarded: <span class="hi">not every day but on average, and by exactly the mutual information.</span></p>
+  <p class="prose reveal">One more thing. What if Bea reads the radar and then, out of laziness, just says “20%” every day? That forecast is still calibrated: on the days she says 20%, it does rain 20% of the time. But her average pay falls back to Al's $178.27. Hiding what you know is also a lie in the sense of Theorem 1, and its cost, $3.62 a day, is exactly the amount of information hidden.</p>
+</section>
+
+<!-- ===== 06 ===== -->
+<section class="chapter-section" id="s6">
+  <div class="section-number reveal">06</div>
+  <h2 class="section-title reveal">A Year on the Ledger</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">All the averages so far were computed from the forecaster's beliefs. Can the same story be told from an actual record? Let five forecasters call the same weather. Every day has a true chance of rain, one of seven values from 5% to 90%, and all five know it. They differ only in what they say.</p>
+  <ul class="prose-list reveal">
+    <li><strong>Honest</strong> says what she knows.</li>
+    <li><strong>Hedger</strong>, afraid of blame, retreats toward 50% (shrinking the distance from 50% to four tenths).</li>
+    <li><strong>Braggart</strong> inflates his confidence (doubling the log-odds, so 90% becomes 98.8%).</li>
+    <li><strong>Wet-bias</strong> moves 15% of the chance of a dry day over to rain.</li>
+    <li><strong>Lazy</strong> looks at nothing and says “30%” every day, the long-run rate of this climate.</li>
+  </ul>
+
+  <div class="ibox reveal" id="ibox-season">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">A season at the races</div>
+    <div class="ibox-desc">The vertical axis is the <span class="hi">running difference in pay from Honest</span>. Above zero means ahead of Honest so far. Run the season again and again; in a short season, luck sometimes wins.</div>
+    <div class="controls" style="align-items:center">
+      <div class="seg" id="ss-n">
+        <button type="button" data-n="30">30 days</button><button type="button" data-n="100">100</button><button type="button" data-n="365" class="on">365</button><button type="button" data-n="1000">1000</button>
+      </div>
+      <button type="button" class="btn primary" id="ss-run">New season ↻</button>
+    </div>
+    <div class="legend" id="ss-legend"></div>
+    <div class="plot-wrap"><canvas class="plot" id="ss-plot" role="img" aria-label="Running difference in pay from the honest forecaster"></canvas><div class="tip" id="ss-tip"></div></div>
+    <div class="evidence" id="ss-wins"></div>
+    <div class="season-grid">
+      <div>
+        <div class="season-sub" id="ss-rel-title"></div>
+        <div class="plot-wrap" style="margin-bottom:0"><canvas class="plot" id="ss-rel" role="img" aria-label="Reliability diagram: announced probability against observed frequency"></canvas><div class="tip" id="ss-rel-tip"></div></div>
+      </div>
+      <div>
+        <div class="season-sub" id="ss-ledger-title"></div>
+        <table class="ledger" id="ss-ledger"></table>
+        <div class="ledger-note" id="ss-ledger-note"></div>
+      </div>
+    </div>
+    <div class="evidence" id="ss-evidence"></div>
+  </div>
+
+  <p class="prose reveal">Run it a few times and something shows. In a 30-day season, Honest finishes first only about six times in ten. Over 100 days it is nine times in ten, and over 365 days nearly always. The “on average” of Theorem 1 turns into “almost surely” as the days pile up. Watch, too, how Braggart can pull ahead early and then collapse on a single confident miss.</p>
+  <p class="prose reveal">Here is how to read the table. Group a year of forecasts by the announced value. Let \(w_k\) be the share of days on which the announcement was \(q_k\), \(\bar o_k\) the fraction of those days on which it actually rained, and \(\bar o\) the fraction of rainy days in the whole year. Then for any record whatsoever,</p>
+  <div class="identity reveal">
+    <span class="tok tok-pay">average daily pay</span> = 200 −
+    <span class="tok tok-unc">100·UNC</span> +
+    <span class="tok tok-info">100·RES</span> −
+    <span class="tok tok-lie">100·REL</span>
+  </div>
+  <ul class="prose-list reveal">
+    <li>\(\mathrm{UNC} = H(\bar o)\): <strong>the uncertainty of the climate.</strong> It is set by how fickle the year's weather was, and it is not the forecaster's doing.</li>
+    <li>\(\mathrm{RES} = H(\bar o) - \sum_k w_k H(\bar o_k)\): <strong>the information in the forecasts</strong> (meteorologists say <em>resolution</em>). It measures how well “the days I said \(q_k\)” sort the actual weather. Diligence (A) is entered here.</li>
+    <li>\(\mathrm{REL} = \sum_k w_k\, D(\bar o_k \,\|\, q_k)\): <strong>the calibration error</strong> (<em>reliability</em>). It measures how far the observed frequency on “\(q_k\) days” strayed from \(q_k\). Inflating and hedging are entered here. This is the column of honesty (B).</li>
+  </ul>
+  <p class="prose reveal">Now look at the table again. Hedger, Braggart and Wet-bias have <span class="hi">exactly the same</span> entry as Honest in the information column, because they all know the same thing. Every dollar they lose is entered under calibration error. Lazy is the opposite: his calibration error is nearly zero (on the days he says 30%, it rains about 30% of the time), but his information column is empty. The two virtues are entered in two different columns of the ledger. This is the logarithmic version of the uncertainty − resolution + reliability decomposition meteorologists have long used for the Brier score, worked out by Weijs and co-authors in 2010.</p>
+</section>
+
+<!-- ===== 07 ===== -->
+<section class="chapter-section" id="s7">
+  <div class="section-number reveal">07</div>
+  <h2 class="section-title reveal">Evidence Multiplies, Pay Adds</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">Why a logarithm, of all things? The first answer: the logarithm turns products into sums, \(\log(ab) = \log a+\log b\). Add up a year of pay. If \(Q_i\) is the probability the forecaster gave to what actually happened on day \(i\), then</p>
+  <div class="eq reveal">$$\begin{aligned}\text{a year's pay} \;&=\; 200N - 100\sum_{i=1}^{N}\log\frac{1}{Q_i} \\[2pt] &=\; 200N - 100\log\frac{1}{Q_1Q_2\cdots Q_N}.\end{aligned}$$</div>
+  <p class="prose reveal">If each day's forecast took into account everything that had happened up to then, the product \(Q_1Q_2\cdots Q_N\) is, by the multiplication rule for probabilities, <span class="hi">the probability the forecaster gave to the entire year of weather that actually occurred.</span> A year's pay comes down to that single number. Compare two forecasters A and B, and the base pay cancels:</p>
+  <div class="eq reveal">$$\text{A's pay} - \text{B's pay} \;=\; 100\log\frac{\text{chance A gave the actual weather}}{\text{chance B gave the actual weather}}.$$</div>
+  <p class="prose reveal">If A earned $300 more over the year, the weather that actually happened was \(10^3 = 1000\) times more probable under A's forecasts than under B's. Statisticians call this ratio the <strong>Bayes factor</strong>; in Turing's units it is 3 bans, or 30 decibans, of evidence. The difference in log pay <span class="hi">is the weight of evidence</span> for the hypothesis that A understands the weather better than B. Under the race above, the same sentence is written out for the season you just ran.</p>
+  <p class="prose reveal">Shannon would say the same thing in other words. \(\sum_i \log_2(1/Q_i)\) is very nearly the number of bits needed to record the year's weather in zeros and ones when it is compressed using the forecaster's probabilities. <span class="ac">A good forecaster is a good compressor.</span> This is the view from which the meteorologists Roulston and Smith (2002) proposed calling the log score <em>ignorance</em>.</p>
+</section>
+
+<!-- ===== 08 ===== -->
+<section class="chapter-section" id="s8">
+  <div class="section-number reveal">08</div>
+  <h2 class="section-title reveal">The Bowl and the Umbrella</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">Is the log rule the only honest pay table? No. With only two outcomes, rain or no rain, infinitely many pay tables make honesty optimal. Brier's quadratic score, which docks pay in proportion to \((o-Q)^2\) where \(o=1\) for rain and \(0\) otherwise, is one of them, and in the verification of weather forecasts it is actually the more widely used.</p>
+  <p class="prose reveal">All of these tables fit in one picture. Put the belief \(P\) on the horizontal axis and the honest forecaster's average pay \(G(P)\) on the vertical axis, and you get a <strong>bowl</strong>, a curve that bulges downward. The log rule's bowl is \(G(P) = 200-100H(P)\); Brier's is a parabola.</p>
+
+  <div class="ibox reveal" id="ibox-bowl">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">Bowl, tangent, chord</div>
+    <div class="ibox-desc" id="bw-desc"></div>
+    <div class="controls">
+      <div class="seg" id="bw-mode">
+        <button type="button" data-mode="tan" class="on">Tangent · honesty</button><button type="button" data-mode="chord">Chord · diligence</button><button type="button" data-mode="all">Every tangent</button>
+      </div>
+      <button type="button" class="btn primary" id="bw-flip" style="display:none">Flip it ⇅</button>
+    </div>
+    <div class="plot-wrap"><canvas class="plot" id="bw-plot" role="img" aria-label="The honest forecaster's average-pay curve with a tangent and a chord"></canvas></div>
+    <div class="controls" id="bw-ctl-tan">
+      <label class="ctl"><span class="ctl-label"><span>Belief P</span> <b id="bw-pv">90%</b></span><input type="range" id="bw-p" min="1" max="99" value="90" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>Announcement Q (point of tangency)</span> <b id="bw-qv">51%</b></span><input type="range" id="bw-q" class="blue" min="1" max="99" value="51" step="1"></label>
+    </div>
+    <div class="controls" id="bw-ctl-chord" style="display:none">
+      <label class="ctl"><span class="ctl-label"><span>Quiet days</span> <b id="bw-lov">10%</b></span><input type="range" id="bw-lo" class="blue" min="1" max="99" value="10" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>Long-run rate</span> <b id="bw-bv">20%</b></span><input type="range" id="bw-b" min="2" max="98" value="20" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>Alert days</span> <b id="bw-hiv">50%</b></span><input type="range" id="bw-hi" class="blue" min="1" max="99" value="50" step="1"></label>
+    </div>
+    <div class="stats" id="bw-stats"></div>
+  </div>
+
+  <ul class="prose-list reveal">
+    <li><strong>Making a pay table.</strong> Draw the tangent line to the bowl at the announced value \(Q\). Pay the height of its right end (\(P=1\)) if it rains, and the height of its left end (\(P=0\)) if it does not. Do this to the log bowl and you get exactly the table of Section 3.</li>
+    <li><strong>Honesty (Theorem 1).</strong> A forecaster who believes \(P\) expects the right-end height times \(P\) plus the left-end height times \(1-P\), which is simply the height of that same tangent line at \(P\). A convex bowl lies above every one of its tangent lines, so this can never exceed \(G(P)\), and equals it only when the point of tangency is \(P\) itself. <span class="hi">The gap between the tangent and the bowl is the price of the lie.</span> For the log bowl it is exactly \(100\times D(P\|Q)\).</li>
+    <li><strong>Diligence (Theorem 2).</strong> Beliefs after seeing data average out to the belief before. A chord joining two points of a convex bowl lies above the bowl (Jensen's inequality), so the average pay after looking can never be less than before. <span class="hi">The gap between the chord and the bowl is the value of the information.</span></li>
+  </ul>
+  <p class="prose reveal">Conversely, every honest pay table arises from some convex bowl in just this way (McCarthy 1956, Savage 1971). The two virtues, honesty and diligence, are two faces of a single fact: <span class="ac">the bowl is convex.</span></p>
+  <p class="prose reveal">Now open the third tab, draw every tangent at once, and flip the picture. The bowl becomes an <strong>umbrella</strong>. It is the same diagram with surprise on the vertical axis instead of pay, and the curve of the umbrella is the entropy \(H(P)\). It is also the picture at the top of this page. The left foot of the arch is a 0% chance of rain and the right foot is 100%; among everything that falls, the share of blue is the probability at that spot. Whatever lands on the umbrella is thrown off along a tangent line, and no tangent line ever gets inside. No announcement can push the average surprise below the entropy. It is Theorem 1, painted as weather.</p>
+
+  <p class="prose reveal">So what is special about the logarithm? Its pay depends <span class="hi">only on the probability given to what actually happened.</span> It never asks how the rest of the probability was shared out among things that did not happen. With two outcomes this is no restriction at all, since the probability given to rain fixes the probability given to no rain. With three or more, it is a real demand.</p>
+
+  <div class="ibox reveal" id="ibox-tri">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">On things that did not happen</div>
+    <div class="ibox-desc">Two people forecast rain, sun or snow. A says (50%, 25%, 25%). B also gives rain 50% but splits the rest differently. Change B's split, and choose what actually happens.</div>
+    <div class="tri-row"><div class="tri-name">A</div><div class="tri-bar" id="tri-a"></div></div>
+    <div class="tri-row"><div class="tri-name">B</div><div class="tri-bar" id="tri-b"></div></div>
+    <div class="legend" style="margin-top:.7rem">
+      <span class="lg"><span class="sw" style="background:var(--c-blue)"></span>Rain</span>
+      <span class="lg"><span class="sw" style="background:var(--c-gold)"></span>Sun</span>
+      <span class="lg"><span class="sw" style="background:var(--c-violet)"></span>Snow</span>
+    </div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>B's probability of sun</span> <b id="tri-xv">10%</b></span><input type="range" id="tri-x" min="0" max="50" value="10" step="1"></label>
+      <div class="btn-row" id="tri-out"><span class="row-label">What happened</span>
+        <button type="button" class="btn on" data-o="0">Rain</button><button type="button" class="btn" data-o="1">Sun</button><button type="button" class="btn" data-o="2">Snow</button>
+      </div>
+    </div>
+    <table class="tri-table" id="tri-table"></table>
+    <div class="verdict" id="tri-verdict"></div>
+  </div>
+
+  <div class="thm reveal"><span class="thm-label">Theorem 3 · The logarithm is the only one</span>With three or more outcomes, a pay table that depends only on which outcome occurred and on the probability given to it, and under which honesty is optimal, must (given mild smoothness) have the form \(a\log(\text{probability})+b\), where \(a&gt;0\) and \(b\) may depend on the outcome.<span class="thm-attr">— Bernardo (1979)</span></div>
+
+  <p class="prose reveal">Accept the principle “judge only by what happened,” and the logarithm is no longer a choice but a conclusion. And the logarithm reached this way is the very one Shannon used to measure information and Turing used to weigh evidence.</p>
+</section>
+
+<!-- ===== 09 ===== -->
+<section class="chapter-section" id="s9">
+  <div class="section-number reveal">09</div>
+  <h2 class="section-title reveal">Today's Forecasters</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">The hardest-working forecasters today are probably large language models. Such a model forecasts the probability of the next word (strictly, the next <em>token</em>, a piece of a word), and pre-training pushes up, on average, the logarithm of the probability it gave to the word that actually came. This training objective, usually called cross-entropy loss, is <span class="hi">the log pay table</span> written out over tens of thousands of possible outcomes. That is more than three, so it is precisely the setting of Theorem 3.</p>
+
+  <div class="ibox reveal" id="ibox-lm">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">Forecasting the next word</div>
+    <div class="ibox-desc">Suppose the model's forecast is as below (the probabilities are made up for illustration). Pick the word that actually came next. The loss the model pays on that word is its surprise.</div>
+    <div class="lm-sentence" id="lm-sentence"></div>
+    <div class="lm-list" id="lm-list"></div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Given to the actual word</div><div class="stat-value" id="lm-s1"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>Surprise = loss</div><div class="stat-value" id="lm-s2"></div><div class="stat-sub" id="lm-s2b"></div></div>
+      <div class="stat"><div class="stat-label">On the pay table</div><div class="stat-value" id="lm-s3"></div><div class="stat-sub" id="lm-s3b"></div></div>
+    </div>
+  </div>
+
+  <p class="prose reveal">There is a telling record. According to the GPT-4 Technical Report (2023), the model fresh from pre-training was well calibrated on multiple-choice questions: the confidence it placed in its answers matched how often they were right. After further training to match human preferences (RLHF), that calibration became markedly worse. Much as television forecasts, paid in audience reactions, drifted away from calibration.</p>
+  <p class="prose reveal">How do we find an honest forecaster? We do not have to. We can make one. Hand out a pay table that docks pay for every digit of surprise, and saying exactly what you believe becomes the best strategy, while finding out more pays, on average, exactly the amount of information gained.</p>
+
+  <div class="pull-quote reveal">Under a well-designed pay table, honesty is a theorem before it is a virtue.</div>
+</section>
+
+<!-- ===== REFERENCES ===== -->
+<div class="ref-section reveal">
+  <div class="ref-heading">Further reading</div>
+  <ul class="ref-list">
+    <li><span class="ref-author">E. T. Jaynes</span>, <span class="ref-title">Probability Theory: The Logic of Science</span>, Cambridge University Press (2003), §13.5 “The honest weatherman”.</li>
+    <li><span class="ref-author">G. W. Brier</span>, “Verification of forecasts expressed in terms of probability”, <span class="ref-title">Monthly Weather Review</span> 78 (1950), 1–3.</li>
+    <li><span class="ref-author">I. J. Good</span>, “Rational decisions”, <span class="ref-title">Journal of the Royal Statistical Society B</span> 14 (1952), 107–114.</li>
+    <li><span class="ref-author">J. McCarthy</span>, “Measures of the value of information”, <span class="ref-title">PNAS</span> 42 (1956).</li>
+    <li><span class="ref-author">L. J. Savage</span>, “Elicitation of personal probabilities and expectations”, <span class="ref-title">JASA</span> 66 (1971).</li>
+    <li><span class="ref-author">I. J. Good</span>, “On the principle of total evidence”, <span class="ref-title">British Journal for the Philosophy of Science</span> 17 (1967), 319–321.</li>
+    <li><span class="ref-author">J. M. Bernardo</span>, “Expected information as expected utility”, <span class="ref-title">Annals of Statistics</span> 7 (1979), 686–690.</li>
+    <li><span class="ref-author">I. J. Good</span>, “A. M. Turing's statistical work in World War II”, <span class="ref-title">Biometrika</span> 66 (1979), 393–396.</li>
+    <li><span class="ref-author">A. H. Murphy, R. L. Winkler</span>, “Reliability of subjective probability forecasts of precipitation and temperature”, <span class="ref-title">Applied Statistics</span> 26 (1977), 41–47.</li>
+    <li><span class="ref-author">M. S. Roulston, L. A. Smith</span>, “Evaluating probabilistic forecasts using information theory”, <span class="ref-title">Monthly Weather Review</span> 130 (2002), 1653–1660.</li>
+    <li><span class="ref-author">T. Gneiting, A. E. Raftery</span>, “Strictly proper scoring rules, prediction, and estimation”, <span class="ref-title">JASA</span> 102 (2007), 359–378.</li>
+    <li><span class="ref-author">S. V. Weijs, R. van Nooijen, N. van de Giesen</span>, “Kullback–Leibler divergence as a forecast skill score with classic reliability–resolution–uncertainty decomposition”, <span class="ref-title">Monthly Weather Review</span> 138 (2010), 3387–3399.</li>
+    <li><span class="ref-author">N. Silver</span>, <span class="ref-title">The Signal and the Noise</span> (2012), ch. 4.</li>
+    <li><span class="ref-author">OpenAI</span>, <span class="ref-title">GPT-4 Technical Report</span> (2023), Fig. 8.</li>
+    <li><span class="ref-author">Sang-hyun Kim</span>, <span class="ref-title" style="font-style:normal">수학은 상상</span>, ch. 7 (in Korean).</li>
+  </ul>
+</div>
+
+</div><!-- /chapter-body -->
+
+<script>
+/* ============================================================
+   HERO — the umbrella of uncertainty
+   The arch is the entropy curve H(P). P runs from 0% (left: clear
+   skies, gold) to 100% (right: rain, blue); at each P, a fraction P
+   of what falls is rain. Whatever lands on the arch leaves along a
+   tangent line, and the tangents of a concave curve never enter it.
+   That is Theorem 1, drawn upside down.
+   ============================================================ */
+(function () {
+  'use strict';
+  var cv = document.getElementById('heroCanvas');
+  var hero = document.getElementById('hero');
+  if (!cv || !hero || !cv.getContext) return;
+  var ctx = cv.getContext('2d');
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var bot = !!navigator.webdriver;
+
+  var LN2 = Math.LN2;
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+  function hN(P) { return (P <= 0 || P >= 1) ? 0 : -(P * Math.log(P) + (1 - P) * Math.log(1 - P)) / LN2; }
+  function dhN(P) { return Math.log((1 - P) / P) / LN2; }
+
+  var GOLD = [246, 200, 108], CREAM = [238, 233, 222], BLUE = [108, 180, 255];
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function colP(P) {
+    if (P < 0.5) { var t = P / 0.5; return mix(GOLD, CREAM, t * t * t); }
+    var u = (1 - P) / 0.5; return mix(BLUE, CREAM, u * u * u);
+  }
+  function rgba(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a.toFixed(4) + ')'; }
+  function mk(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+
+  var W = 0, H = 0, DPR = 1, G = {}, quality = 2;
+  var bg = null, sky = null, skyX = null, room = null, netCv = null;
+  var cloudA = null, cloudB = null, glowW = null, glowG = null, glowB = null, strkG = null, strkB = null;
+
+  /* ---------- sprites ---------- */
+  function makeGlow(c) {
+    var s = mk(64, 64), g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, rgba(c, 1)); gr.addColorStop(0.18, rgba(c, 0.55)); gr.addColorStop(0.5, rgba(c, 0.12)); gr.addColorStop(1, rgba(c, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return s;
+  }
+  function makeStreak(c) {
+    var s = mk(8, 96), g = s.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 96);
+    gr.addColorStop(0, rgba(c, 0)); gr.addColorStop(0.55, rgba(c, 0.28)); gr.addColorStop(0.93, rgba(c, 1)); gr.addColorStop(1, rgba(mix(c, [255, 255, 255], 0.6), 1));
+    g.fillStyle = gr; g.fillRect(3, 0, 2, 96);
+    g.globalAlpha = 0.35; g.fillRect(2, 0, 4, 96);
+    return s;
+  }
+  function makeCloud(seed, tw, th, base) {
+    // horizontally tileable fractal value noise; alpha fades towards the bottom
+    var s = mk(tw, th), g = s.getContext('2d'), img = g.createImageData(tw, th), d = img.data;
+    var a0 = seed;
+    function rnd() { a0 |= 0; a0 = a0 + 0x6D2B79F5 | 0; var t = Math.imul(a0 ^ a0 >>> 15, 1 | a0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+    var oct = [], o, px = 4, py = 3, i;
+    for (o = 0; o < 5; o++) { var arr = new Float32Array(px * (py + 1)); for (i = 0; i < arr.length; i++) arr[i] = rnd(); oct.push({ px: px, py: py, a: arr }); px *= 2; py *= 2; }
+    for (var y = 0; y < th; y++) {
+      var fy = y / th, fade = Math.pow(1 - fy, 1.6) * smooth(0, 0.08, fy + 0.08);
+      for (var x = 0; x < tw; x++) {
+        var n = 0, amp = 0.5, tot = 0;
+        for (o = 0; o < 5; o++) {
+          var oc = oct[o], gx = x / tw * oc.px, gy = fy * oc.py, x0 = Math.floor(gx), y0 = Math.floor(gy), tx = gx - x0, ty = gy - y0;
+          tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+          var x1 = (x0 + 1) % oc.px, a = oc.a;
+          var v = lerp(lerp(a[y0 * oc.px + x0], a[y0 * oc.px + x1], tx), lerp(a[(y0 + 1) * oc.px + x0], a[(y0 + 1) * oc.px + x1], tx), ty);
+          n += v * amp; tot += amp; amp *= 0.5;
+        }
+        n /= tot;
+        var k = (y * tw + x) * 4;
+        d[k] = base[0]; d[k + 1] = base[1]; d[k + 2] = base[2]; d[k + 3] = smooth(0.46, 0.74, n) * fade * 255;
+      }
+    }
+    g.putImageData(img, 0, 0); return s;
+  }
+
+  /* ---------- geometry ---------- */
+  function domeY(x) { return G.yB - G.A * hN((x - G.xL) / G.dW); }
+  function tangent(P) {
+    P = clamp(P, 0.004, 0.996);
+    var x = G.xL + P * G.dW, y = G.yB - G.A * hN(P), dx = G.dW, dy = -G.A * dhN(P), n = Math.sqrt(dx * dx + dy * dy);
+    return { P: P, x: x, y: y, ux: dx / n, uy: dy / n };
+  }
+  function domePath(c, close) {
+    c.beginPath();
+    for (var i = 0, n = 120; i <= n; i++) {
+      var P = 0.5 - 0.5 * Math.cos(Math.PI * i / n), x = G.xL + P * G.dW, y = G.yB - G.A * hN(P);
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    if (close) { c.lineTo(G.xR, H + 40); c.lineTo(G.xL, H + 40); c.closePath(); }
+  }
+  function lineGrad(c, T, L, col, peak, core) {
+    var g = c.createLinearGradient(T.x - T.ux * L, T.y - T.uy * L, T.x + T.ux * L, T.y + T.uy * L);
+    g.addColorStop(0, rgba(col, 0));
+    g.addColorStop(0.5 - core * 3.2, rgba(col, peak * 0.16));
+    g.addColorStop(0.5 - core, rgba(col, peak * 0.5));
+    g.addColorStop(0.5, rgba(col, peak));
+    g.addColorStop(0.5 + core, rgba(col, peak * 0.5));
+    g.addColorStop(0.5 + core * 3.2, rgba(col, peak * 0.16));
+    g.addColorStop(1, rgba(col, 0));
+    return g;
+  }
+  function strokeTangent(c, T, L) { c.beginPath(); c.moveTo(T.x - T.ux * L, T.y - T.uy * L); c.lineTo(T.x + T.ux * L, T.y + T.uy * L); c.stroke(); }
+  function outward(T) { var nx = T.uy, ny = -T.ux; if (ny > 0) { nx = -nx; ny = -ny; } return [nx, ny]; }
+
+  function drawArch(c, open) {
+    var g = c.createLinearGradient(Math.max(G.xL, -W * 0.2), 0, Math.min(G.xR, W * 1.2), 0), i, T, n;
+    g.addColorStop(0, rgba(GOLD, 0.85)); g.addColorStop(0.5, rgba(CREAM, 0.7)); g.addColorStop(1, rgba(BLUE, 0.85));
+    c.strokeStyle = g; domePath(c, false);
+    c.globalAlpha = 0.035 * open; c.lineWidth = 26; c.stroke();
+    c.globalAlpha = 0.07 * open; c.lineWidth = 9; c.stroke();
+    c.globalAlpha = 0.16 * open; c.lineWidth = 3.5; c.stroke();
+    c.globalAlpha = 0.62 * open; c.lineWidth = 1.1; c.stroke();
+    // a scale along the arch: one tick every 10%
+    c.lineWidth = 1; c.beginPath();
+    for (i = 1; i <= 9; i++) { T = tangent(i / 10); n = outward(T); var tk = i === 5 ? 9 : 5; c.moveTo(T.x + n[0] * 3, T.y + n[1] * 3); c.lineTo(T.x + n[0] * (3 + tk), T.y + n[1] * (3 + tk)); }
+    c.globalAlpha = 0.5 * open; c.stroke(); c.globalAlpha = 1;
+  }
+
+  var NET = [], NETN = 64;
+  function layout() {
+    var r = hero.getBoundingClientRect();
+    W = Math.max(320, r.width); H = Math.max(480, r.height);
+    var cap = quality === 2 ? 2 : quality === 1 ? 1.5 : 1, budget = quality === 2 ? 3.4e6 : quality === 1 ? 2.2e6 : 1.4e6;
+    DPR = Math.min(window.devicePixelRatio || 1, cap);
+    if (W * H * DPR * DPR > budget) DPR = Math.max(1, Math.sqrt(budget / (W * H)));
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    var k = clamp((W / H - 0.62) / (1.5 - 0.62), 0, 1);
+    var dW = lerp(1.3 * W, Math.min(0.78 * W, 1.5 * H), k);
+    G = { dW: dW, xL: (W - dW) / 2, xR: (W + dW) / 2, yB: H * 1.03, yT: H * lerp(0.165, 0.135, k), k: k };
+    G.A = G.yB - G.yT; G.L = 1.25 * Math.max(W, H);
+    var q = quality === 2 ? 1 : quality === 1 ? 0.75 : 0.5;
+    G.rate = clamp(W * lerp(0.62, 0.36, k), 150, 540) * q; G.pStr = clamp(15 * q / G.rate, 0.02, 0.2); G.pRun = clamp(30 * q / G.rate, 0.04, 0.3);
+    G.maxStr = (W * H > 6e5 ? 50 : 28) * q; G.maxRun = (W * H > 6e5 ? 80 : 44) * q;
+
+    var g, b, R = Math.max(W, H);
+    // static sky (half resolution: it is all soft gradients)
+    var hs = 0.5; bg = mk(W * hs, H * hs); b = bg.getContext('2d'); b.scale(hs, hs);
+    g = b.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#070a16'); g.addColorStop(0.45, '#05070f'); g.addColorStop(1, '#04050c');
+    b.fillStyle = g; b.fillRect(0, 0, W, H);
+    g = b.createRadialGradient(W * 0.04, H * 0.02, 0, W * 0.04, H * 0.02, R * 0.78);
+    g.addColorStop(0, 'rgba(226,170,84,0.30)'); g.addColorStop(0.35, 'rgba(196,140,70,0.11)'); g.addColorStop(1, 'rgba(196,140,70,0)');
+    b.fillStyle = g; b.fillRect(0, 0, W, H);
+    g = b.createRadialGradient(W * 0.98, 0, 0, W * 0.98, 0, R * 0.8);
+    g.addColorStop(0, 'rgba(58,110,220,0.30)'); g.addColorStop(0.4, 'rgba(46,84,180,0.10)'); g.addColorStop(1, 'rgba(46,84,180,0)');
+    b.fillStyle = g; b.fillRect(0, 0, W, H);
+    sky = mk(W * hs, H * hs); skyX = sky.getContext('2d');
+
+    // the dry, quiet room under the arch (static)
+    room = mk(cv.width, cv.height); b = room.getContext('2d'); b.setTransform(DPR, 0, 0, DPR, 0, 0);
+    domePath(b, true);
+    g = b.createLinearGradient(0, G.yT, 0, H); g.addColorStop(0, 'rgba(5,6,13,0.90)'); g.addColorStop(0.5, 'rgba(4,5,12,0.96)'); g.addColorStop(1, 'rgba(4,5,12,1)');
+    b.fillStyle = g; b.fill(); b.save(); b.clip(); b.globalCompositeOperation = 'lighter';
+    g = b.createRadialGradient(W * 0.5, G.yT + G.A * 0.02, 0, W * 0.5, G.yT + G.A * 0.02, G.A * 0.9);
+    g.addColorStop(0, 'rgba(214,170,92,0.16)'); g.addColorStop(0.45, 'rgba(180,140,84,0.05)'); g.addColorStop(1, 'rgba(180,140,84,0)');
+    b.fillStyle = g; b.fillRect(0, 0, W, H); b.restore();
+
+    // the woven net of tangents + the arch (static once the opening is over)
+    netCv = mk(cv.width, cv.height); b = netCv.getContext('2d'); b.setTransform(DPR, 0, 0, DPR, 0, 0); b.globalCompositeOperation = 'lighter'; b.lineWidth = 1;
+    NET = [];
+    for (var i = 0; i < NETN; i++) {
+      var u = (i + 0.5) / NETN, P = 0.5 - 0.5 * Math.cos(Math.PI * (0.035 + 0.93 * u));
+      var T = tangent(P); T.col = colP(P); T.grad = lineGrad(ctx, T, G.L, T.col, 0.2, 0.05); NET.push(T);
+      b.strokeStyle = lineGrad(b, T, G.L, T.col, 0.2, 0.05); strokeTangent(b, T, G.L);
+    }
+    drawArch(b, 1);
+
+    drops.length = 0; strings.length = 0; sparks.length = 0; flashes.length = 0; runners.length = 0;
+    dust = [];
+    var n = Math.round(clamp(W * H / 26000, 18, 54));
+    for (i = 0; i < n; i++) dust.push({ P: lerp(0.14, 0.86, Math.random()), f: Math.random(), ph: Math.random() * 6.28, sp: lerp(0.008, 0.03, Math.random()), r: lerp(0.5, 1.5, Math.random()), w: lerp(0.4, 1.2, Math.random()) });
+    skyTick = 0;
+  }
+
+  /* ---------- actors ---------- */
+  var drops = [], strings = [], sparks = [], flashes = [], dust = [], runners = [];
+  function spawnDrop() {
+    var x = lerp(-0.03 * W, 1.03 * W, Math.random()), P = clamp((x - G.xL) / G.dW, 0, 1);
+    var rain = Math.random() < P, z = 0.45 + 0.55 * Math.random(), base = clamp(H, 620, 980);
+    var v = (rain ? lerp(1.0, 1.5, Math.random()) : lerp(0.6, 0.92, Math.random())) * base * (0.5 + 0.5 * z);
+    var near = Math.random() < 0.035;
+    if (near) { z = 1.7 + Math.random() * 0.9; v *= 1.5; }
+    drops.push({ x: x, y: -20 - Math.random() * 60, v: v, z: z, rain: rain, near: near });
+  }
+  function impact(x, P, rain) {
+    var T = tangent(P), col = rain ? BLUE : GOLD, n = outward(T), i, cnt = rain ? 2 : 1;
+    if (sparks.length < 420) for (i = 0; i < cnt; i++) {
+      var a = lerp(-1, 1, Math.random()), sp = lerp(50, rain ? 230 : 130, Math.random());
+      sparks.push({ x: T.x, y: T.y - 1, vx: (n[0] * 0.75 + T.ux * a) * sp, vy: (n[1] * 0.75 + T.uy * a) * sp, t: 0, life: lerp(0.3, 0.7, Math.random()), rain: rain });
+    }
+    if (runners.length < G.maxRun && Math.random() < G.pRun && Math.abs(P - 0.5) > 0.015) runners.push({ P: T.P, v: lerp(20, 70, Math.random()), dir: P < 0.5 ? -1 : 1, rain: rain, t: 0, a: lerp(0.55, 1, Math.random()), sn: 1 });
+    if (strings.length < G.maxStr && Math.random() < G.pStr) {
+      var dir = Math.abs(T.uy) < 0.06 ? (Math.random() < 0.5 ? -1 : 1) : (T.uy > 0 ? 1 : -1), c2 = mix(col, CREAM, 0.18);
+      strings.push({ T: T, col: c2, rain: rain, t: 0, life: lerp(1.9, 3.3, Math.random()), dir: dir, v0: lerp(140, 320, Math.random()), acc: lerp(900, 1700, Math.random()), grad: lineGrad(ctx, T, G.L, c2, 1, 0.045), amp: lerp(0.5, 1, Math.random()) });
+      flashes.push({ x: T.x, y: T.y, t: 0, rain: rain });
+    }
+  }
+
+  /* ---------- pointer: the rolling tangent ---------- */
+  var rodP = 0.76, rodTarget = 0.5, lastPtr = -1e9, now = 0;
+  function onPtr(e) {
+    if (now < 2.4) return;
+    var r = cv.getBoundingClientRect();
+    rodTarget = clamp((e.clientX - r.left - G.xL) / G.dW, 0.03, 0.97); lastPtr = now;
+  }
+  hero.addEventListener('pointermove', onPtr, { passive: true });
+  hero.addEventListener('pointerdown', onPtr, { passive: true });
+
+  /* ---------- frame ---------- */
+  var t0 = 0, last = 0, acc = 0, flashT = 3.5, flashAt = [], visible = true, running = false, skyTick = 0, slow = 0;
+  function frame(ts) {
+    if (!running) return;
+    if (!last) last = ts;
+    var raw = (ts - last) / 1000, dt = Math.min(0.05, raw); last = ts; now += dt;
+    // if the device struggles, quietly lower the resolution and the amount of rain
+    if (!bot && now > 4 && quality > 0) { slow = raw > 0.03 ? slow + 1 : Math.max(0, slow - 0.4); if (slow > 50) { quality--; slow = 0; layout(); } }
+    step(dt); draw();
+    requestAnimationFrame(frame);
+  }
+  function step(dt) {
+    var i, d, s;
+    acc += dt * G.rate * smooth(0.5, 3.2, now);
+    while (acc >= 1) { acc -= 1; spawnDrop(); }
+    for (i = drops.length - 1; i >= 0; i--) {
+      d = drops[i]; d.y += d.v * dt;
+      if (d.x > G.xL && d.x < G.xR) {
+        var yd = domeY(d.x);
+        if (d.y >= yd) { if (yd < H + 4 && !d.near) impact(d.x, (d.x - G.xL) / G.dW, d.rain); drops[i] = drops[drops.length - 1]; drops.pop(); continue; }
+      }
+      if (d.y > H + 60) { drops[i] = drops[drops.length - 1]; drops.pop(); }
+    }
+    for (i = strings.length - 1; i >= 0; i--) { s = strings[i]; s.t += dt; if (s.t > s.life) strings.splice(i, 1); }
+    for (i = sparks.length - 1; i >= 0; i--) {
+      s = sparks[i]; s.t += dt; s.vy += 820 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      if (s.t > s.life || (s.x > G.xL && s.x < G.xR && s.y > domeY(s.x) + 1.5)) { sparks[i] = sparks[sparks.length - 1]; sparks.pop(); }
+    }
+    for (i = flashes.length - 1; i >= 0; i--) { flashes[i].t += dt; if (flashes[i].t > 0.32) flashes.splice(i, 1); }
+    for (i = runners.length - 1; i >= 0; i--) {
+      s = runners[i]; s.t += dt;
+      var sl = G.A * dhN(clamp(s.P, 0.002, 0.998)), sn = Math.sqrt(G.dW * G.dW + sl * sl);
+      s.v += (60 + 900 * Math.abs(sl) / sn) * dt; s.P += s.dir * s.v * dt / sn; s.sn = sn;
+      if (s.P < 0.003 || s.P > 0.997 || G.yB - G.A * hN(s.P) > H + 30) { runners[i] = runners[runners.length - 1]; runners.pop(); }
+    }
+    // the rolling tangent follows the pointer, otherwise it sways on its own
+    var auto = 0.5 + 0.34 * Math.sin(now * 0.23 + 0.6) + 0.08 * Math.sin(now * 0.61 + 2.1);
+    var target = lerp(rodTarget, auto, smooth(3.5, 6.5, now - lastPtr));
+    rodP += (target - rodP) * (1 - Math.exp(-dt * 3.2));
+    // distant lightning on the rainy side
+    flashT -= dt;
+    if (flashT <= 0) { flashAt = [now, now + lerp(0.09, 0.2, Math.random())]; flashT = lerp(6, 14, Math.random()); }
+    for (i = 0; i < dust.length; i++) { d = dust[i]; d.f += d.sp * dt; if (d.f > 1) d.f -= 1; }
+  }
+  function lightning() {
+    var e = 0, i, u;
+    for (i = 0; i < flashAt.length; i++) { u = now - flashAt[i]; if (u >= 0 && u < 0.5) e += Math.exp(-u * 11) * (i ? 0.7 : 1); }
+    return e;
+  }
+  function drawSky() {
+    var c = skyX, i, g, hs = sky.width / W;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.drawImage(bg, 0, 0);
+    c.setTransform(hs, 0, 0, hs, 0, 0); c.globalCompositeOperation = 'lighter';
+    var cw = Math.max(W * 1.25, 900), ch = H * 0.66, off;
+    c.globalAlpha = 0.5; off = (now * 7) % cw; c.drawImage(cloudA, -off, -H * 0.03, cw, ch); c.drawImage(cloudA, cw - off, -H * 0.03, cw, ch);
+    c.globalAlpha = 0.36; cw *= 1.7; off = (now * 15 + 300) % cw; c.drawImage(cloudB, -off, -H * 0.06, cw, ch * 1.15); c.drawImage(cloudB, cw - off, -H * 0.06, cw, ch * 1.15);
+    // shafts of sun on the clear side
+    c.globalAlpha = 1;
+    var ox = -W * 0.16, oy = -H * 0.3, RL = 1.7 * Math.max(W, H);
+    for (i = 0; i < 6; i++) {
+      var th = 0.34 + i * 0.125 + 0.03 * Math.sin(now * 0.11 + i * 1.9), hw = 0.012 + 0.012 * ((i * 7) % 3), al = (0.035 + 0.03 * Math.sin(now * 0.17 + i * 2.3)) * (1 - i * 0.09);
+      if (al <= 0.004) continue;
+      g = c.createLinearGradient(ox, oy, ox + Math.cos(th) * RL, oy + Math.sin(th) * RL);
+      g.addColorStop(0, 'rgba(240,196,120,' + al.toFixed(4) + ')'); g.addColorStop(0.3, 'rgba(240,196,120,' + (al * 0.8).toFixed(4) + ')'); g.addColorStop(0.72, 'rgba(240,196,120,0)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(ox, oy);
+      c.lineTo(ox + Math.cos(th - hw) * RL, oy + Math.sin(th - hw) * RL); c.lineTo(ox + Math.cos(th + hw) * RL, oy + Math.sin(th + hw) * RL); c.closePath(); c.fill();
+    }
+    var le = lightning();
+    if (le > 0.01) {
+      g = c.createRadialGradient(W * 0.86, H * 0.05, 0, W * 0.86, H * 0.05, Math.max(W, H) * 0.62);
+      g.addColorStop(0, 'rgba(150,186,255,' + (0.34 * le).toFixed(3) + ')'); g.addColorStop(1, 'rgba(150,186,255,0)');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }
+    return le;
+  }
+  function draw() {
+    var i, d, s, T, a, g, n, pass;
+    // sky: redrawn every other frame at half resolution (every frame while lightning flickers)
+    if ((skyTick++ & 1) === 0 || lightning() > 0.01) drawSky();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.drawImage(sky, 0, 0, W, H);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(room, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    var intro = now < 3.3 && !reduce;
+    if (!intro) { ctx.drawImage(netCv, 0, 0); }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (intro) {
+      // the net opens like an umbrella
+      ctx.lineWidth = 1;
+      for (i = 0; i < NET.length; i++) {
+        T = NET[i]; a = smooth(0, 0.7, now - 0.15 - 2.0 * Math.abs(T.P - 0.5) * 2);
+        if (a <= 0) continue; ctx.globalAlpha = a; ctx.strokeStyle = T.grad; strokeTangent(ctx, T, G.L);
+      }
+      drawArch(ctx, smooth(0.1, 2.6, now));
+    }
+
+    // dust in the light under the arch
+    for (i = 0; i < dust.length; i++) {
+      d = dust[i];
+      var dx = G.xL + d.P * G.dW + Math.sin(now * 0.3 * d.w + d.ph) * 14, dy = lerp(Math.min(H, G.yB), domeY(dx) + 14, d.f);
+      ctx.globalAlpha = (0.18 + 0.32 * (0.5 + 0.5 * Math.sin(now * d.w * 1.7 + d.ph))) * smooth(0, 0.12, d.f) * smooth(1, 0.8, d.f);
+      ctx.drawImage(glowG, dx - d.r * 5, dy - d.r * 5, d.r * 10, d.r * 10);
+    }
+
+    // falling weather: gold for clear days, blue for rain
+    ctx.save(); ctx.transform(1, 0, -0.035, 1, 0, 0);
+    for (i = 0; i < drops.length; i++) {
+      d = drops[i];
+      var len, wd;
+      if (d.near) { len = d.v * 0.11; wd = 5.5 * d.z; ctx.globalAlpha = 0.13; }
+      else { len = d.v * (d.rain ? 0.05 : 0.058) * (0.7 + 0.5 * d.z); wd = (d.rain ? 2.6 : 3.2) * (0.55 + 0.75 * d.z); ctx.globalAlpha = d.rain ? 0.2 + 0.62 * d.z * d.z : 0.26 + 0.7 * d.z * d.z; }
+      ctx.drawImage(d.rain ? strkB : strkG, d.x + 0.035 * d.y - wd / 2, d.y - len, wd, len);
+    }
+    ctx.restore();
+    for (i = 0; i < drops.length; i++) { d = drops[i]; if (d.z < 0.72 || d.near) continue; ctx.globalAlpha = (d.rain ? 0.28 : 0.6) * d.z; var gs = d.rain ? 7 : 11; ctx.drawImage(d.rain ? glowB : glowG, d.x - gs / 2, d.y - gs / 2 - 1, gs, gs); }
+
+    // beads of light trickling down the arch
+    ctx.lineCap = 'round';
+    for (pass = 0; pass < 4; pass++) {
+      var rn = pass < 2, head = (pass & 1) === 1;
+      ctx.beginPath();
+      for (i = 0; i < runners.length; i++) {
+        s = runners[i]; if (s.rain !== rn) continue;
+        var tl = (14 + s.v * 0.085) / s.sn, Pa = clamp(s.P - s.dir * tl * (head ? 0.45 : 1), 0.003, 0.997), Pb = head ? s.P : clamp(s.P - s.dir * tl * 0.45, 0.003, 0.997), Pm = (Pa + Pb) / 2;
+        var x1 = G.xL + Pa * G.dW, y1 = G.yB - G.A * hN(Pa), x2 = G.xL + Pm * G.dW, y2 = G.yB - G.A * hN(Pm), x3 = G.xL + Pb * G.dW, y3 = G.yB - G.A * hN(Pb);
+        ctx.moveTo(x1, y1); ctx.quadraticCurveTo(2 * x2 - (x1 + x3) / 2, 2 * y2 - (y1 + y3) / 2, x3, y3);
+      }
+      ctx.globalAlpha = head ? 0.92 : 0.32; ctx.lineWidth = head ? 1.9 : 1.5; ctx.strokeStyle = rgba(mix(rn ? BLUE : GOLD, CREAM, head ? 0.4 : 0.1), 1); ctx.stroke();
+    }
+    for (i = 0; i < runners.length; i++) { s = runners[i]; ctx.globalAlpha = 0.75 * smooth(0, 0.12, s.t) * s.a; ctx.drawImage(s.rain ? glowB : glowG, G.xL + s.P * G.dW - 6, G.yB - G.A * hN(s.P) - 6, 12, 12); }
+
+    // struck strings, and the light that runs off along them
+    for (i = 0; i < strings.length; i++) {
+      s = strings[i]; T = s.T;
+      var env = smooth(0, 0.07, s.t) * Math.exp(-s.t / (s.life * 0.36)) * s.amp;
+      ctx.globalAlpha = Math.min(1, env * 0.85); ctx.lineWidth = 1.1; ctx.strokeStyle = s.grad; strokeTangent(ctx, T, G.L);
+      var dist = s.v0 * s.t + 0.5 * s.acc * s.t * s.t, sp = s.v0 + s.acc * s.t, tail = Math.min(70 + sp * 0.16, dist);
+      var hx = T.x + T.ux * s.dir * dist, hy = T.y + T.uy * s.dir * dist;
+      if (hx > -80 && hx < W + 80 && hy > -80 && hy < H + 80) {
+        var tx = hx - T.ux * s.dir * tail, ty = hy - T.uy * s.dir * tail;
+        var cf = smooth(0, 0.06, s.t) * (1 - smooth(s.life * 0.55, s.life, s.t));
+        g = ctx.createLinearGradient(tx, ty, hx, hy); g.addColorStop(0, rgba(s.col, 0)); g.addColorStop(1, rgba(s.col, 0.95 * cf));
+        ctx.globalAlpha = 1; ctx.lineWidth = 1.7; ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+        ctx.globalAlpha = 0.9 * cf; ctx.drawImage(s.rain ? glowB : glowG, hx - 9, hy - 9, 18, 18);
+      }
+    }
+    for (i = 0; i < flashes.length; i++) { s = flashes[i]; a = 1 - s.t / 0.32; var r = 14 + 46 * (s.t / 0.32); ctx.globalAlpha = a * a * 0.9; ctx.drawImage(s.rain ? glowB : glowG, s.x - r, s.y - r, r * 2, r * 2); }
+    // splashes
+    for (pass = 0; pass < 2; pass++) {
+      ctx.beginPath();
+      for (i = 0; i < sparks.length; i++) { s = sparks[i]; if (s.rain !== (pass === 0)) continue; ctx.moveTo(s.x - s.vx * 0.022, s.y - s.vy * 0.022); ctx.lineTo(s.x, s.y); }
+      ctx.globalAlpha = 0.75; ctx.lineWidth = 1.15; ctx.strokeStyle = pass === 0 ? rgba(BLUE, 0.9) : rgba(GOLD, 0.95); ctx.stroke();
+    }
+
+    // the rolling tangent: one forecast, touching the arch at exactly one point
+    T = tangent(rodP); a = reduce ? 1 : smooth(1.6, 3.4, now);
+    if (a > 0) {
+      ctx.strokeStyle = lineGrad(ctx, T, G.L * 0.8, CREAM, 1, 0.09);
+      ctx.globalAlpha = 0.1 * a; ctx.lineWidth = 6; strokeTangent(ctx, T, G.L * 0.8);
+      ctx.globalAlpha = 0.9 * a; ctx.lineWidth = 1.25; strokeTangent(ctx, T, G.L * 0.8);
+      ctx.globalAlpha = 0.95 * a; ctx.drawImage(glowW, T.x - 17, T.y - 17, 34, 34);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = rgba(CREAM, 0.96 * a); ctx.beginPath(); ctx.arc(T.x, T.y, 2.6, 0, 6.2832); ctx.fill();
+      n = outward(T);
+      ctx.font = '500 11px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = rgba(CREAM, 0.82 * a);
+      ctx.fillText(Math.round(rodP * 100) + '%', clamp(T.x + n[0] * 24, 22, W - 22), Math.max(14, T.y + n[1] * 24));
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+
+  function start() { if (running || !visible || reduce) return; running = true; last = 0; requestAnimationFrame(frame); }
+  function init() {
+    glowW = makeGlow(CREAM); glowG = makeGlow(GOLD); glowB = makeGlow(BLUE); strkG = makeStreak(GOLD); strkB = makeStreak(BLUE);
+    cloudA = makeCloud(11, 384, 192, [112, 128, 178]); cloudB = makeCloud(29, 384, 192, [84, 100, 160]);
+    layout();
+    if (reduce) { now = 9; rodP = 0.64; draw(); }
+    else {
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) start(); else running = false; }, { threshold: 0.02 }).observe(hero);
+      document.addEventListener('visibilitychange', function () { if (document.hidden) running = false; else start(); });
+      start();
+    }
+    var rz;
+    window.addEventListener('resize', function () {
+      clearTimeout(rz);
+      rz = setTimeout(function () {
+        var r = hero.getBoundingClientRect();
+        // phones resize the viewport when the address bar hides: ignore small height changes
+        if (Math.abs(r.width - W) < 2 && Math.abs(r.height - H) < 120) return;
+        layout(); if (reduce) draw();
+      }, 180);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script>
+/* ============================================================
+   INTERACTIVES
+   ============================================================ */
+(function () {
+  'use strict';
+  var KO = 'en' === 'ko';
+  function $(id) { return document.getElementById(id); }
+  var log10 = Math.log10 || function (x) { return Math.log(x) / Math.LN10; };
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  /* ---------- numbers ---------- */
+  var MINUS = '−';
+  function fx(x, d) { var s = Math.abs(x).toFixed(d); return (x < 0 && Number(s) !== 0 ? MINUS : '') + s; }
+  function usd(x, d) {
+    if (!isFinite(x)) return (x < 0 ? MINUS : '') + '∞';
+    if (d == null) d = 2;
+    var s = Math.abs(x).toFixed(d), neg = x < 0 && Number(s) !== 0;
+    return KO ? (neg ? MINUS : '') + s + '달러' : (neg ? MINUS : '') + '$' + s;
+  }
+  function usdSigned(x, d) {
+    if (!isFinite(x)) return (x < 0 ? MINUS : '+') + '∞';
+    if (d == null) d = 2;
+    var s = Math.abs(x).toFixed(d), z = Number(s) === 0;
+    var sg = z ? '±' : (x < 0 ? MINUS : '+');
+    return KO ? sg + s + '달러' : sg + '$' + s;
+  }
+  function pctS(v) { return (Math.round(v * 10) / 10) + '%'; }
+  function digits(s) {
+    if (!isFinite(s)) return '∞';
+    if (Math.abs(s - Math.round(s)) < 1e-9) return String(Math.round(s));
+    return s < 1 ? s.toFixed(3) : s.toFixed(2);
+  }
+  var BITS = Math.log(10) / Math.LN2;
+  function unitDigits(s) { return digits(s) + (KO ? '자리' : (Math.abs(s - 1) < 1e-9 ? ' digit' : ' digits')); }
+  function unitBits(s) { return isFinite(s) ? (s * BITS).toFixed(2) + (KO ? '비트' : ' bits') : '∞'; }
+  function H10(P) { return (P <= 0 || P >= 1) ? 0 : -(P * log10(P) + (1 - P) * log10(1 - P)); }
+  function KL(P, Q) {
+    if (Q <= 0) return P > 0 ? Infinity : 0;
+    if (Q >= 1) return P < 1 ? Infinity : 0;
+    var a = P > 0 ? P * log10(P / Q) : 0, b = P < 1 ? (1 - P) * log10((1 - P) / (1 - Q)) : 0;
+    return a + b;
+  }
+  function G(P) { return 200 - 100 * H10(P); }                       // honest average pay
+  function fPay(P, Q) { // average pay believing P, announcing Q
+    var a = P > 0 ? (Q > 0 ? P * log10(Q) : -Infinity) : 0, b = P < 1 ? (Q < 1 ? (1 - P) * log10(1 - Q) : -Infinity) : 0;
+    return 200 + 100 * (a + b);
+  }
+  function josa(word, a, b) { // 은/는, 이/가 …
+    var c = word.charCodeAt(word.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return b;
+    return ((c - 0xAC00) % 28) ? a : b;
+  }
+
+  /* ---------- drawing ---------- */
+  var C = { gold: '#bf943d', blue: '#58a0e9', rose: '#e76f8a', green: '#2c8857', violet: '#a086f2', neutral: '#8a8fa6', cream: '#ece8e0', text: '#b8b4ac', muted: '#7b8096', grid: 'rgba(255,255,255,0.06)', axis: 'rgba(255,255,255,0.16)', surface: '#060814' };
+  var FONT = '"DM Sans","Noto Sans KR",sans-serif', MONO = '"JetBrains Mono","Noto Sans KR",monospace';
+  var plots = [];
+  function Plot(canvas, heightFn, draw) {
+    var ctx = canvas.getContext('2d'), self = { W: 0, H: 0, dpr: 1, ctx: ctx, canvas: canvas };
+    self.render = function () {
+      var w = canvas.clientWidth; if (!w) return;
+      var h = Math.round(heightFn(w)), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      if (w !== self.W || h !== self.H || dpr !== self.dpr) { self.W = w; self.H = h; self.dpr = dpr; canvas.style.height = h + 'px'; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); draw(ctx, w, h);
+    };
+    if ('ResizeObserver' in window) new ResizeObserver(function () { self.render(); }).observe(canvas.parentNode);
+    else window.addEventListener('resize', self.render);
+    plots.push(self); return self;
+  }
+  function pointer(canvas, cb) {
+    var down = false;
+    function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    canvas.addEventListener('pointerdown', function (e) { down = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} cb(pos(e), 'down'); });
+    canvas.addEventListener('pointermove', function (e) { if (down) cb(pos(e), 'drag'); else if (e.pointerType === 'mouse') cb(pos(e), 'hover'); });
+    function up(e) { if (down) { down = false; cb(pos(e), 'up'); } }
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('pointerleave', function () { if (!down) cb(null, 'leave'); });
+  }
+  function text(ctx, s, x, y, o) {
+    o = o || {};
+    ctx.font = (o.w || 400) + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : FONT);
+    ctx.textAlign = o.align || 'left'; ctx.textBaseline = o.base || 'alphabetic';
+    if (o.halo) { ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = C.surface; ctx.strokeText(s, x, y); }
+    ctx.fillStyle = o.color || C.text; ctx.fillText(s, x, y);
+    return ctx.measureText(s).width;
+  }
+  function dot(ctx, x, y, r, fill, ring) {
+    ctx.beginPath(); ctx.arc(x, y, r + (ring === false ? 0 : 2), 0, 6.2832); ctx.fillStyle = C.surface; if (ring !== false) ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = fill; ctx.fill();
+  }
+  function ringDot(ctx, x, y, r, stroke) {
+    ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 6.2832); ctx.fillStyle = C.surface; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke();
+  }
+  function showTip(tip, wrap, x, y, html) {
+    tip.innerHTML = html; tip.classList.add('on');
+    var w = tip.offsetWidth, h = tip.offsetHeight, W = wrap.clientWidth;
+    var left = x + 14; if (left + w > W - 4) left = x - w - 14; if (left < 4) left = 4;
+    var top = y - h - 10; if (top < 4) top = y + 14;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  function hideTip(tip) { tip.classList.remove('on'); }
+  function seg(el, attr, cb) {
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
+      var all = el.querySelectorAll('button'); for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
+      cb(b.getAttribute(attr), b);
+    });
+  }
+  function niceStep(range, target) {
+    var raw = range / target, mag = Math.pow(10, Math.floor(log10(raw))), n = raw / mag;
+    return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * mag;
+  }
+
+  /* ============================================================
+     1 · the pay-table lab
+     ============================================================ */
+  (function () {
+    var cv = $('r1-plot'); if (!cv) return;
+    var wrap = cv.parentNode, tip = $('r1-tip');
+    var st = { rule: 'lin', p: 70, q: 70 }, NS = 200;
+    var RULES = {
+      hit: { lo: 0, hi: 100, ticks: [0, 25, 50, 75, 100], f: function (P, q) { return q > 50 ? 100 * P : (q < 50 ? 100 * (1 - P) : 50); } },
+      lin: { lo: 0, hi: 100, ticks: [0, 25, 50, 75, 100], f: function (P, q) { return P * q + (1 - P) * (100 - q); } },
+      log: { lo: 100, hi: 200, ticks: [100, 125, 150, 175, 200], f: function (P, q) { return fPay(P, q / 100); } }
+    };
+    var VERDICT = {
+      hit: 'Just pick a side. Since 51% and 99% pay the same, the probability drops out of the forecast.',
+      lin: 'Exaggerate all the way. If you believe 51%, say 100%; if you believe 49%, say 0%.',
+      log: 'Say exactly what you believe. The summit always sits on the belief, and toward 0% or 100% the curve falls without end.'
+    };
+    function norm(rule, v) { var R = RULES[rule]; return clamp((v - R.lo) / (R.hi - R.lo), -0.2, 1.06); }
+    function curve(rule) { var a = new Float32Array(NS + 1), P = st.p / 100; for (var i = 0; i <= NS; i++) a[i] = norm(rule, RULES[rule].f(P, i * 100 / NS)); return a; }
+    var from = null, t = 1, raf = 0;
+    function current() { var to = curve(st.rule); if (!from || t >= 1) return to; var e = ease(t), a = new Float32Array(NS + 1); for (var i = 0; i <= NS; i++) a[i] = lerp(from[i], to[i], e); return a; }
+    var plot = Plot(cv, function (w) { return clamp(w * 0.56, 250, 380); }, function (ctx, W, H) {
+      var L = W < 480 ? 40 : 50, R = 16, T = 30, B = 40, pw = W - L - R, ph = H - T - B, Rr = RULES[st.rule], P = st.p / 100, i;
+      function X(q) { return L + q / 100 * pw; }
+      function Yn(n) { return T + (1 - n) * ph; }
+      var a = t < 1 ? ease(t) : 1;
+      // grid + axes
+      ctx.lineWidth = 1;
+      for (i = 0; i < Rr.ticks.length; i++) {
+        var yy = Math.round(Yn((Rr.ticks[i] - Rr.lo) / (Rr.hi - Rr.lo))) + 0.5;
+        ctx.strokeStyle = i === 0 ? C.axis : C.grid; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W - R, yy); ctx.stroke();
+        ctx.globalAlpha = a; text(ctx, String(Rr.ticks[i]), L - 8, yy, { mono: true, size: 10, align: 'right', base: 'middle', color: C.muted }); ctx.globalAlpha = 1;
+      }
+      for (i = 0; i <= 4; i++) text(ctx, (i * 25) + '%', X(i * 25), H - B + 16, { mono: true, size: 10, align: 'center', color: C.muted });
+      text(ctx, 'announced probability q', L + pw / 2, H - 8, { size: 11, align: 'center', color: C.muted });
+      text(ctx, 'average pay ($)', L, 16, { size: 11, color: C.muted });
+      // curve
+      ctx.save(); ctx.beginPath(); ctx.rect(L - 2, T - 6, pw + 4, ph + 8); ctx.clip();
+      var cur = current();
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      if (st.rule === 'hit' && t >= 1) {
+        var yl = Yn(norm('hit', 100 * (1 - P))), yr = Yn(norm('hit', 100 * P));
+        ctx.beginPath(); ctx.moveTo(X(0), yl); ctx.lineTo(X(50) - 3, yl); ctx.moveTo(X(50) + 3, yr); ctx.lineTo(X(100), yr); ctx.stroke();
+        ctx.setLineDash([2, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(50), yl); ctx.lineTo(X(50), yr); ctx.stroke(); ctx.setLineDash([]);
+        // the winning half
+        if (st.p !== 50) { ctx.strokeStyle = C.rose; ctx.lineWidth = 5; ctx.globalAlpha = 0.5; ctx.beginPath(); if (st.p > 50) { ctx.moveTo(X(50) + 3, yr); ctx.lineTo(X(100), yr); } else { ctx.moveTo(X(0), yl); ctx.lineTo(X(50) - 3, yl); } ctx.stroke(); ctx.globalAlpha = 1; }
+      } else {
+        ctx.beginPath(); for (i = 0; i <= NS; i++) { var xx = X(i * 100 / NS), y2 = Yn(cur[i]); if (i === 0) ctx.moveTo(xx, y2); else ctx.lineTo(xx, y2); } ctx.stroke();
+      }
+      ctx.restore();
+      // your announcement
+      var fq = Rr.f(P, st.q), nq = norm(st.rule, fq), xq = X(st.q), yq = Yn(Math.max(nq, -0.02));
+      ctx.strokeStyle = 'rgba(236,232,224,0.28)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(xq + 0.5, T); ctx.lineTo(xq + 0.5, T + ph); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = a;
+      // best announcement (rose) for the linear rule
+      if (st.rule === 'lin' && st.p !== 50) {
+        var qb = st.p > 50 ? 100 : 0, yb = Yn(norm('lin', Rr.f(P, qb))), xb = X(qb);
+        ctx.save(); ctx.translate(xb, yb); ctx.rotate(Math.PI / 4); ctx.fillStyle = C.surface; ctx.fillRect(-7, -7, 14, 14); ctx.fillStyle = C.rose; ctx.fillRect(-5, -5, 10, 10); ctx.restore();
+        text(ctx, 'best ' + fx(Rr.f(P, qb), 2), xb + (qb ? -10 : 10), yb - 12, { size: 11, w: 500, align: qb ? 'right' : 'left', color: C.cream, halo: true });
+      }
+      // honest point (gold)
+      var fh = Rr.f(P, st.p), xh = X(st.p), yh = Yn(norm(st.rule, fh));
+      dot(ctx, xh, yh, 5.5, C.gold);
+      var lab = (st.rule === 'log' ? 'honest = best ' : 'honest ') + fx(fh, 2);
+      var below = st.rule === 'log' ? false : (st.rule === 'lin' ? st.p > 50 : true);
+      text(ctx, lab, clamp(xh, L + 60, W - R - 60), yh + (below ? 22 : -13), { size: 11, w: 500, align: 'center', color: C.cream, halo: true });
+      // announcement marker
+      if (st.q !== st.p) {
+        if (nq > -0.02) ringDot(ctx, xq, yq, 5, C.cream);
+        else { text(ctx, '↓ ' + (isFinite(fq) ? fx(fq, 1) : MINUS + '∞'), clamp(xq, L + 24, W - R - 24), T + ph - 8, { mono: true, size: 10, align: 'center', color: C.cream, halo: true }); }
+      }
+      ctx.globalAlpha = 1;
+      plot.geom = { L: L, pw: pw };
+    });
+    function stats() {
+      var Rr = RULES[st.rule], P = st.p / 100, fh = Rr.f(P, st.p), fq = Rr.f(P, st.q), d = fq - fh;
+      $('r1-pv').textContent = st.p + '%'; $('r1-qv').textContent = st.q + '%';
+      $('r1-s1').textContent = usd(fh); $('r1-s2').textContent = usd(fq);
+      $('r1-s3').textContent = st.q === st.p ? usdSigned(0) : usdSigned(d);
+      var best;
+      if (st.rule === 'log') best = st.p + '%' + ' · exactly the belief';
+      else if (st.p === 50) best = 'any number at all';
+      else if (st.rule === 'lin') best = st.p > 50 ? '100%' : '0%';
+      else best = st.p > 50 ? 'any number above 50%' : 'any number below 50%';
+      $('r1-s4').textContent = best;
+      $('r1-verdict').textContent = VERDICT[st.rule];
+    }
+    function tick(ts) { if (!tick.t0) tick.t0 = ts; t = Math.min(1, (ts - tick.t0) / 520); plot.render(); if (t < 1) raf = requestAnimationFrame(tick); else { raf = 0; from = null; } }
+    function setRule(r) { if (r === st.rule) return; from = current(); st.rule = r; t = 0; tick.t0 = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); stats(); }
+    function refresh() { stats(); if (!raf) plot.render(); }
+    seg($('r1-rule'), 'data-rule', setRule);
+    $('r1-p').addEventListener('input', function () { st.p = +this.value; refresh(); });
+    $('r1-q').addEventListener('input', function () { st.q = +this.value; refresh(); });
+    var tipTimer = 0;
+    pointer(cv, function (p, kind) {
+      clearTimeout(tipTimer);
+      if (!p || kind === 'leave') { hideTip(tip); return; }
+      if (kind === 'up') { tipTimer = setTimeout(function () { hideTip(tip); }, 1400); return; }
+      var g = plot.geom; if (!g) return;
+      var q = Math.round(clamp((p.x - g.L) / g.pw, 0, 1) * 100);
+      if (kind === 'down' || kind === 'drag') { st.q = q; $('r1-q').value = q; refresh(); }
+      var v = RULES[st.rule].f(st.p / 100, q);
+      showTip(tip, wrap, p.x, p.y, '<div class="tip-h">announce q = ' + q + '%</div><div class="row"><span>average pay</span><span>' + usd(v) + '</span></div><div class="row"><span>vs. honest</span><span>' + usdSigned(v - RULES[st.rule].f(st.p / 100, st.p)) + '</span></div>');
+    });
+    stats();
+  })();
+
+  /* ============================================================
+     2 · the surprise meter
+     ============================================================ */
+  (function () {
+    var ruler = $('sm-ruler'); if (!ruler) return;
+    var VALS = [0, 0.1, 0.5], i; for (i = 1; i <= 99; i++) VALS.push(i); VALS.push(99.5, 99.9, 100);
+    var st = { idx: 92, rain: true }, SMAX = 3.3, SPAN = 88;
+    function leftOf(s) { return isFinite(s) ? Math.min(s, SMAX) / SMAX * SPAN : 100; }
+    var marks = [[0, '100%', '200'], [1, '10%', '100'], [2, '1%', '0'], [3, '0.1%', MINUS + '100']];
+    for (i = 0; i < marks.length; i++) {
+      var l = leftOf(marks[i][0]);
+      ruler.insertAdjacentHTML('beforeend', '<div class="ruler-tick" style="left:' + l + '%"></div><div class="ruler-top" style="left:' + l + '%">' + marks[i][1] + '</div><div class="ruler-bot" style="left:' + l + '%">' + (KO ? marks[i][2] : (marks[i][2].charAt(0) === MINUS ? MINUS + '$' + marks[i][2].slice(1) : '$' + marks[i][2])) + '</div>');
+    }
+    ruler.insertAdjacentHTML('beforeend', '<div class="ruler-gap" style="left:calc(94% - 7px)"></div><div class="ruler-top" style="left:100%;transform:translateX(-100%)">0%</div><div class="ruler-bot" style="left:100%;transform:translateX(-100%)">' + MINUS + '∞</div>');
+    function qLabel(q) { return (q % 1 ? q.toFixed(1) : q) + '%'; }
+    function payOf(prob) { return prob > 0 ? 200 + 100 * log10(prob / 100) : -Infinity; }
+    function update() {
+      var q = VALS[st.idx], given = st.rain ? q : Math.round((100 - q) * 10) / 10, s = given > 0 ? log10(100 / given) : Infinity, pay = 200 - 100 * s;
+      $('sm-qv').textContent = qLabel(q);
+      $('sm-sentence').innerHTML = KO
+        ? '‘비 올 확률 <b>' + qLabel(q) + '</b>’라고 발표했고, <b>' + (st.rain ? '비가 왔다' : '맑았다') + '</b>. 실제로 일어난 일에 준 확률은 <b>' + qLabel(given) + '</b>.'
+        : 'The announcement was “<b>' + qLabel(q) + '</b> chance of rain,” and <b>' + (st.rain ? 'it rained' : 'it stayed dry') + '</b>. Probability given to what actually happened: <b>' + qLabel(given) + '</b>.';
+      var l = leftOf(s); $('sm-knob').style.left = l + '%'; $('sm-fill').style.width = l + '%';
+      $('sm-rain').classList.toggle('on', st.rain); $('sm-clear').classList.toggle('on', !st.rain);
+      var sr = q > 0 ? log10(100 / q) : Infinity, sc = q < 100 ? log10(100 / (100 - q)) : Infinity;
+      $('sm-rain-pay').textContent = usd(200 - 100 * sr); $('sm-clear-pay').textContent = usd(200 - 100 * sc);
+      $('sm-rain-sub').textContent = 'surprise ' + unitDigits(sr); $('sm-clear-sub').textContent = 'surprise ' + unitDigits(sc);
+      $('sm-s1').textContent = qLabel(given);
+      $('sm-s2').textContent = unitDigits(s); $('sm-s2b').textContent = '= ' + unitBits(s);
+      $('sm-s3').textContent = usd(pay);
+      $('sm-s3b').textContent = !isFinite(pay) ? 'a bottomless fine · Cromwell’s rule' : pay < 0 ? 'the forecaster pays' : '200 ' + MINUS + ' 100 × ' + digits(s);
+    }
+    $('sm-q').addEventListener('input', function () { st.idx = +this.value; update(); });
+    $('sm-rain').addEventListener('click', function () { st.rain = true; update(); });
+    $('sm-clear').addEventListener('click', function () { st.rain = false; update(); });
+    update();
+  })();
+
+  /* ============================================================
+     3 · the price of a lie
+     ============================================================ */
+  (function () {
+    var bar = $('lie-bar'); if (!bar) return;
+    var st = { p: 90, q: 51 };
+    function update() {
+      var P = st.p / 100, Q = st.q / 100, H = H10(P), D = KL(P, Q), inf = !isFinite(D), pay = inf ? -Infinity : 200 - 100 * H - 100 * D;
+      $('lie-pv').textContent = st.p + '%'; $('lie-qv').textContent = st.q + '%';
+      var b1 = $('lie-b1'), b2 = $('lie-b2'), b3 = $('lie-b3');
+      bar.classList.toggle('inf', inf);
+      var g1 = inf ? 0 : Math.max(pay, 0), g2 = inf ? 200 - 100 * H : 100 * D, g3 = 100 * H;
+      b1.style.flexGrow = g1; b2.style.flexGrow = g2; b3.style.flexGrow = g3;
+      var bw = bar.clientWidth || 600, fits = function (g) { return g / 200 * bw >= 56; };
+      b1.textContent = fits(g1) ? fx(pay, 2) : ''; b2.textContent = inf ? MINUS + '∞' : (fits(g2) ? fx(g2, 2) : ''); b3.textContent = fits(g3) ? fx(g3, 2) : '';
+      $('lie-formula').innerHTML = (KO ? '평균 수당' : 'average pay') + ' = 200 ' + MINUS + ' 100 × ( <span class="u" style="border-color:#8a8fa6">H ' + H.toFixed(3) + '</span> + <span class="u" style="border-color:#e76f8a">D ' + (inf ? '∞' : D.toFixed(3)) + '</span> ) = <span class="u" style="border-color:#bf943d">' + usd(pay) + '</span>';
+      $('lie-s1').textContent = usd(pay); $('lie-s2').textContent = usd(200 - 100 * H);
+      $('lie-s3').textContent = usd(inf ? Infinity : 100 * D); $('lie-s3b').textContent = 'D = ' + (inf ? '∞' : unitDigits(D));
+      $('lie-s4').textContent = usd(100 * H); $('lie-s4b').textContent = 'H = ' + unitDigits(H);
+      var bs = $('lie-presets').querySelectorAll('button');
+      for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', +bs[i].getAttribute('data-p') === st.p && +bs[i].getAttribute('data-q') === st.q);
+    }
+    $('lie-p').addEventListener('input', function () { st.p = +this.value; update(); });
+    $('lie-q').addEventListener('input', function () { st.q = +this.value; update(); });
+    $('lie-presets').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      st.p = +b.getAttribute('data-p'); st.q = +b.getAttribute('data-q'); $('lie-p').value = st.p; $('lie-q').value = st.q; update();
+    });
+    update();
+  })();
+
+  /* ============================================================
+     4 · what is the radar worth?
+     ============================================================ */
+  (function () {
+    var svg = $('rd-svg'); if (!svg) return;
+    var st = { b: 20, lo: 10, hi: 50 };
+    var NAME_A = 'Al', NAME_B = 'Bea';
+    function el(tag, attrs, txt) { var s = '<' + tag; for (var k in attrs) s += ' ' + k + '="' + attrs[k] + '"'; return s + (txt == null ? '/>' : '>' + txt + '</' + tag + '>'); }
+    function draw() {
+      var W = Math.round(svg.getBoundingClientRect().width) || 600, Hh = W < 480 ? 262 : 246, P = st.b / 100, lo = st.lo / 100, hi = st.hi / 100;
+      var w = (st.b - st.lo) / (st.hi - st.lo), a = G(P), gl = G(lo), gh = G(hi), avg = (1 - w) * gl + w * gh, gain = avg - a;
+      var mn = Math.min(a, gl, gh), mx = Math.max(a, gl, gh), step = niceStep(Math.max(mx - mn, 6), W < 480 ? 3 : 5);
+      var x0 = Math.floor((mn - step * 0.45) / step) * step, x1 = Math.ceil((mx + step * 0.45) / step) * step;
+      var L = 26, R = 26, pw = W - L - R;
+      function X(v) { return L + (v - x0) / (x1 - x0) * pw; }
+      var yA = 62, yB = 150, yAx = Hh - 30, h = '', v;
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh); svg.setAttribute('height', Hh);
+      for (v = x0; v <= x1 + 1e-9; v += step) {
+        h += el('line', { x1: X(v), y1: 24, x2: X(v), y2: yAx, stroke: C.grid, 'stroke-width': 1 });
+        h += el('text', { x: X(v), y: yAx + 17, 'text-anchor': 'middle', 'font-size': 10, fill: C.muted, 'class': 'num' }, Math.round(v));
+      }
+      h += el('line', { x1: L, y1: yAx, x2: W - R, y2: yAx, stroke: C.axis, 'stroke-width': 1 });
+      h += el('text', { x: W - R, y: 16, 'text-anchor': 'end', 'font-size': 11, fill: C.muted }, 'expected pay per day ($)');
+      // gain bracket (green) between Al and Bea's average
+      var xa = X(a), xv = X(avg), yg = (yA + yB) / 2;
+      h += el('line', { x1: xa, y1: yA, x2: xa, y2: yg + 6, stroke: 'rgba(255,255,255,0.22)', 'stroke-width': 1, 'stroke-dasharray': '2 3' });
+      h += el('line', { x1: xv, y1: yg - 6, x2: xv, y2: yB, stroke: 'rgba(255,255,255,0.22)', 'stroke-width': 1, 'stroke-dasharray': '2 3' });
+      if (xv - xa > 1.5) {
+        h += el('line', { x1: xa, y1: yg, x2: xv, y2: yg, stroke: C.green, 'stroke-width': 4, 'stroke-linecap': 'butt' });
+        h += el('line', { x1: xa, y1: yg - 6, x2: xa, y2: yg + 6, stroke: C.green, 'stroke-width': 2 }) + el('line', { x1: xv, y1: yg - 6, x2: xv, y2: yg + 6, stroke: C.green, 'stroke-width': 2 });
+      }
+      var gx = (xa + xv) / 2, ganchor = gx > W - 120 ? 'end' : gx < 120 ? 'start' : 'middle';
+      h += el('text', { x: ganchor === 'middle' ? gx : (ganchor === 'end' ? xv + 4 : xa - 4), y: yg - 10, 'text-anchor': ganchor, 'font-size': 12, 'font-weight': 500, fill: C.cream }, 'value of information ' + usdSigned(gain));
+      // Al
+      h += el('circle', { cx: xa, cy: yA, r: 8, fill: C.surface }) + el('circle', { cx: xa, cy: yA, r: 6, fill: C.neutral });
+      var aa = xa > W - 150 ? 'end' : xa < 150 ? 'start' : 'middle';
+      h += el('text', { x: xa + (aa === 'end' ? 8 : aa === 'start' ? -8 : 0), y: yA - 14, 'text-anchor': aa, 'font-size': 12, fill: C.cream, 'font-weight': 500 }, NAME_A + ' · always ' + st.b + '% · ' + fx(a, 2));
+      // Bea: dumbbell
+      var xl = X(gl), xh = X(gh);
+      h += el('line', { x1: xl, y1: yB, x2: xh, y2: yB, stroke: C.blue, 'stroke-width': 2, 'stroke-opacity': 0.55 });
+      h += el('circle', { cx: xl, cy: yB, r: 7, fill: C.surface }) + el('circle', { cx: xl, cy: yB, r: 5, fill: C.blue });
+      h += el('circle', { cx: xh, cy: yB, r: 7, fill: C.surface }) + el('circle', { cx: xh, cy: yB, r: 5, fill: C.blue });
+      h += el('rect', { x: xv - 7.5, y: yB - 7.5, width: 15, height: 15, fill: C.surface, transform: 'rotate(45 ' + xv + ' ' + yB + ')' });
+      h += el('rect', { x: xv - 5.5, y: yB - 5.5, width: 11, height: 11, fill: C.gold, transform: 'rotate(45 ' + xv + ' ' + yB + ')' });
+      // labels under the dumbbell: left one first line, right one second line if they would collide
+      var pts = [{ x: xl, t: 'quiet ' + st.lo + '% · ' + fx(gl, 2) }, { x: xh, t: 'alert ' + st.hi + '% · ' + fx(gh, 2) }];
+      pts.sort(function (p, q) { return p.x - q.x; });
+      var close = pts[1].x - pts[0].x < (W < 480 ? 250 : 210);
+      h += el('text', { x: clamp(pts[0].x, L, W - R), y: yB + 24, 'text-anchor': pts[0].x < 90 ? 'start' : (close ? 'end' : 'middle'), 'font-size': 11, fill: C.text }, pts[0].t);
+      h += el('text', { x: clamp(pts[1].x, L, W - R), y: yB + (close ? 41 : 24), 'text-anchor': pts[1].x > W - 90 ? 'end' : (close ? 'start' : 'middle'), 'font-size': 11, fill: C.text }, pts[1].t);
+      var va = xv > W - 150 ? 'end' : xv < 150 ? 'start' : 'middle';
+      h += el('text', { x: xv + (va === 'end' ? 9 : va === 'start' ? -9 : 0), y: yB - 15, 'text-anchor': va, 'font-size': 12, fill: C.cream, 'font-weight': 500 }, NAME_B + ' · average ' + fx(avg, 2));
+      svg.innerHTML = h;
+      // read-outs
+      $('rd-bv').textContent = st.b + '%'; $('rd-lov').textContent = st.lo + '%'; $('rd-hiv').textContent = st.hi + '%';
+      $('rd-s1').textContent = usd(a);
+      $('rd-s2').textContent = usd(avg);
+      $('rd-s2b').textContent = KO ? '조용한 날 ' + fx(gl, 2) + ' · 경보 ' + fx(gh, 2) : 'quiet ' + fx(gl, 2) + ' · alert ' + fx(gh, 2);
+      $('rd-s3').textContent = usdSigned(gain);
+      $('rd-s3b').textContent = '100 × I, I = ' + unitDigits(gain / 100) + ' = ' + unitBits(gain / 100);
+      $('rd-s4').textContent = (w * 100).toFixed(1) + '%';
+      var worse = [];
+      if (gh < a - 0.005) worse.push('alert'); if (gl < a - 0.005) worse.push('quiet');
+      $('rd-verdict').innerHTML = '<span class="v-tag">How to read it</span>' + (worse.length
+        ? (KO ? worse.join('·') + ' 날, 을은 갑보다 더 모른다. 그날의 기대 수당도 갑보다 적다. 그래도 평균은 반드시 갑 이상이다.' : 'On ' + worse.join(' and ') + ' days Bea knows less than Al, and expects less pay that day. Her average still cannot fall below his.')
+        : 'With these settings Bea is ahead of Al on both kinds of day. Move the alert-day probability toward 50% and watch.');
+    }
+    function fix(which) {
+      if (which === 'b') { st.lo = Math.min(st.lo, st.b - 1); st.hi = Math.max(st.hi, st.b + 1); }
+      if (which === 'lo') st.lo = clamp(st.lo, 1, st.b - 1);
+      if (which === 'hi') st.hi = clamp(st.hi, st.b + 1, 99);
+      $('rd-b').value = st.b; $('rd-lo').value = st.lo; $('rd-hi').value = st.hi; draw();
+    }
+    $('rd-b').addEventListener('input', function () { st.b = +this.value; fix('b'); });
+    $('rd-lo').addEventListener('input', function () { st.lo = +this.value; fix('lo'); });
+    $('rd-hi').addEventListener('input', function () { st.hi = +this.value; fix('hi'); });
+    if ('ResizeObserver' in window) new ResizeObserver(draw).observe(svg.parentNode); else window.addEventListener('resize', draw);
+    draw();
+  })();
+
+  /* ============================================================
+     5 · a season at the races
+     ============================================================ */
+  (function () {
+    var cv = $('ss-plot'); if (!cv) return;
+    var wrap = cv.parentNode, tip = $('ss-tip'), relCv = $('ss-rel'), relTip = $('ss-rel-tip');
+    var TYPES = [0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9], WTS = [0.22, 0.2, 0.18, 0.12, 0.1, 0.08, 0.1];
+    var FC = [
+      { id: 'hon', name: 'Honest', short: 'Honest', col: C.gold, f: function (P) { return P; } },
+      { id: 'hed', name: 'Hedger', short: 'Hedger', col: C.blue, f: function (P) { return 0.5 + 0.4 * (P - 0.5); } },
+      { id: 'brg', name: 'Braggart', short: 'Brag', col: C.rose, f: function (P) { var a = P * P, b = (1 - P) * (1 - P); return a / (a + b); } },
+      { id: 'wet', name: 'Wet-bias', short: 'Wet', col: C.violet, f: function (P) { return P + 0.15 * (1 - P); } },
+      { id: 'laz', name: 'Lazy', short: 'Lazy', col: C.neutral, dash: true, f: function () { return 0.3; } }
+    ];
+    var st = { N: 365, seed: 1887, sel: 3, prog: 1 }, sim = null, wins = {}, raf = 0, hoverDay = -1;
+    function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    function simulate(N, seed) {
+      var r = rng(seed), i, j, k, cum = [], tally = [], rainTot = 0;
+      for (j = 0; j < FC.length; j++) { cum.push(new Float64Array(N + 1)); tally.push({}); }
+      for (i = 1; i <= N; i++) {
+        var u = r(), acc = 0; k = 0; for (; k < TYPES.length - 1; k++) { acc += WTS[k]; if (u < acc) break; }
+        var P = TYPES[k], o = r() < P; if (o) rainTot++;
+        for (j = 0; j < FC.length; j++) {
+          var q = FC[j].f(P); cum[j][i] = cum[j][i - 1] + 200 + 100 * log10(o ? q : 1 - q);
+          var key = q.toFixed(6), tl = tally[j][key] || (tally[j][key] = { q: q, n: 0, r: 0 }); tl.n++; if (o) tl.r++;
+        }
+      }
+      var ob = rainTot / N, UNC = H10(ob), rows = [];
+      for (j = 0; j < FC.length; j++) {
+        var RES = UNC, REL = 0, groups = [];
+        for (key in tally[j]) { tl = tally[j][key]; var w = tl.n / N, ok = tl.r / tl.n; RES -= w * H10(ok); REL += w * KL(ok, tl.q); groups.push({ q: tl.q, o: ok, n: tl.n }); }
+        groups.sort(function (a, b) { return a.q - b.q; });
+        rows.push({ avg: cum[j][N] / N, RES: RES, REL: REL, groups: groups, total: cum[j][N] });
+      }
+      var best = 0; for (j = 1; j < FC.length; j++) if (rows[j].total > rows[best].total) best = j;
+      return { N: N, cum: cum, rows: rows, UNC: UNC, ob: ob, winner: best };
+    }
+    function record(s) { var w = wins[s.N] || (wins[s.N] = { n: 0, k: 0 }); w.n++; if (s.winner === 0) w.k++; }
+
+    var plot = Plot(cv, function (w) { return clamp(w * 0.52, 250, 380); }, function (ctx, W, H) {
+      if (!sim) return;
+      var N = sim.N, L = W < 480 ? 46 : 54, R = W < 480 ? 58 : 76, T = 28, B = 36, pw = W - L - R, ph = H - T - B, j, i;
+      var n = Math.max(1, Math.round(st.prog * N)), mn = 0, mx = 0;
+      for (j = 1; j < FC.length; j++) for (i = 0; i <= N; i++) { var d = sim.cum[j][i] - sim.cum[0][i]; if (d < mn) mn = d; if (d > mx) mx = d; }
+      var step = niceStep(mx - mn, 5), y0 = Math.floor(mn / step) * step, y1 = Math.max(step, Math.ceil(mx / step) * step);
+      if (mx < step * 0.25) y1 = step * 0.5;
+      function X(d) { return L + d / N * pw; }
+      function Y(v) { return T + (y1 - v) / (y1 - y0) * ph; }
+      ctx.lineWidth = 1;
+      for (var v = y0; v <= y1 + 1e-9; v += step) {
+        var yy = Math.round(Y(v)) + 0.5; ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+        text(ctx, (v < 0 ? MINUS : '') + Math.abs(Math.round(v)).toLocaleString('en-US'), L - 8, yy, { mono: true, size: 10, align: 'right', base: 'middle', color: C.muted });
+      }
+      var xs = niceStep(N, W < 480 ? 3 : 6);
+      for (i = 0; i <= N; i += xs) text(ctx, String(i), X(i), H - B + 16, { mono: true, size: 10, align: 'center', color: C.muted });
+      text(ctx, 'day', L + pw / 2, H - 6, { size: 11, align: 'center', color: C.muted });
+      text(ctx, 'running difference from Honest ($)', L, 15, { size: 11, color: C.muted });
+      // lines (the selected forecaster on top)
+      var order = [4, 1, 2, 3, 0].filter(function (k) { return k !== st.sel; }); order.push(st.sel);
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      order.forEach(function (j) {
+        ctx.beginPath();
+        var stride = Math.max(1, Math.floor(n / (pw * 1.5)));
+        for (i = 0; i <= n; i += stride) { var x = X(i), y = Y(sim.cum[j][i] - sim.cum[0][i]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        if ((n % stride) !== 0) ctx.lineTo(X(n), Y(sim.cum[j][n] - sim.cum[0][n]));
+        ctx.strokeStyle = FC[j].col; ctx.lineWidth = j === st.sel ? 2.6 : (j === 0 ? 2 : 1.7); ctx.setLineDash(FC[j].dash ? [5, 4] : []); ctx.stroke(); ctx.setLineDash([]);
+      });
+      // direct labels at the line ends
+      var ends = FC.map(function (f, j) { return { j: j, y: Y(sim.cum[j][n] - sim.cum[0][n]) }; }).sort(function (a, b) { return a.y - b.y; });
+      for (i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+      var over = ends[ends.length - 1].y - (T + ph + 4); if (over > 0) for (i = 0; i < ends.length; i++) ends[i].y -= over;
+      for (i = ends.length - 2; i >= 0; i--) if (ends[i + 1].y - ends[i].y < 14) ends[i].y = ends[i + 1].y - 14;
+      var xe = X(n);
+      ends.forEach(function (e) {
+        var f = FC[e.j], yEnd = Y(sim.cum[e.j][n] - sim.cum[0][n]);
+        dot(ctx, xe, yEnd, 3, f.col);
+        ctx.strokeStyle = f.col; ctx.lineWidth = 2; ctx.setLineDash(f.dash ? [3, 2] : []); ctx.beginPath(); ctx.moveTo(xe + 8, e.y); ctx.lineTo(xe + 17, e.y); ctx.stroke(); ctx.setLineDash([]);
+        text(ctx, f.short, xe + 21, e.y, { size: 11, w: e.j === st.sel ? 600 : 400, base: 'middle', color: e.j === st.sel ? C.cream : C.text });
+      });
+      // crosshair
+      if (hoverDay >= 0 && hoverDay <= n) {
+        var xh = Math.round(X(hoverDay)) + 0.5; ctx.strokeStyle = 'rgba(236,232,224,0.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xh, T); ctx.lineTo(xh, T + ph); ctx.stroke();
+        for (j = 0; j < FC.length; j++) dot(ctx, X(hoverDay), Y(sim.cum[j][hoverDay] - sim.cum[0][hoverDay]), 3.5, FC[j].col);
+      }
+      plot.geom = { L: L, pw: pw, N: N, n: n };
+    });
+
+    var rel = Plot(relCv, function (w) { return Math.min(w, 290); }, function (ctx, W, H) {
+      if (!sim) return;
+      var L = 40, R = 14, T = 14, B = 38, pw = W - L - R, ph = H - T - B, i, f = FC[st.sel], gs = sim.rows[st.sel].groups;
+      function X(v) { return L + v * pw; } function Y(v) { return T + (1 - v) * ph; }
+      ctx.lineWidth = 1;
+      for (i = 0; i <= 4; i++) {
+        var gv = i / 4, yy = Math.round(Y(gv)) + 0.5, xx = Math.round(X(gv)) + 0.5;
+        ctx.strokeStyle = i === 0 ? C.axis : C.grid; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+        ctx.strokeStyle = i === 0 ? C.axis : C.grid; ctx.beginPath(); ctx.moveTo(xx, T); ctx.lineTo(xx, T + ph); ctx.stroke();
+        text(ctx, (i * 25) + '', L - 7, yy, { mono: true, size: 10, align: 'right', base: 'middle', color: C.muted });
+        text(ctx, (i * 25) + '', xx, T + ph + 15, { mono: true, size: 10, align: 'center', color: C.muted });
+      }
+      ctx.strokeStyle = 'rgba(236,232,224,0.4)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(1), Y(1)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.save(); ctx.translate(X(0.6), Y(0.6)); ctx.rotate(-Math.atan2(ph, pw)); text(ctx, 'perfect calibration', 0, -6, { size: 10, align: 'center', color: C.muted }); ctx.restore();
+      text(ctx, 'announced (%)', L + pw / 2, H - 6, { size: 11, align: 'center', color: C.muted });
+      ctx.save(); ctx.translate(11, T + ph / 2); ctx.rotate(-Math.PI / 2); text(ctx, 'observed (%)', 0, 0, { size: 11, align: 'center', color: C.muted }); ctx.restore();
+      rel.pts = [];
+      for (i = 0; i < gs.length; i++) {
+        var g = gs[i], r = 3.5 + 7 * Math.sqrt(g.n / sim.N), x = X(g.q), y = Y(g.o);
+        ctx.strokeStyle = f.col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Y(g.q)); ctx.stroke(); ctx.globalAlpha = 1;
+        dot(ctx, x, y, r, f.col); rel.pts.push({ x: x, y: y, g: g });
+      }
+    });
+
+    function ledger() {
+      var h = '<thead><tr><th>Forecaster</th><th>Daily avg.</th><th><span class="sw" style="background:' + C.green + '"></span>Information<br>+100·RES</th><th><span class="sw" style="background:' + C.rose + '"></span>Calibration<br>' + MINUS + '100·REL</th></tr></thead><tbody>';
+      FC.forEach(function (f, j) {
+        var r = sim.rows[j];
+        h += '<tr data-j="' + j + '"' + (j === st.sel ? ' class="sel"' : '') + '><td><span class="sw sw-line" style="background:' + f.col + '"></span>' + f.name + '</td><td>' + fx(r.avg, 2) + '</td><td>+' + fx(100 * r.RES, 2) + '</td><td>' + MINUS + fx(100 * r.REL, 2) + '</td></tr>';
+      });
+      $('ss-ledger').innerHTML = h + '</tbody>';
+      $('ss-ledger-title').textContent = KO ? '장부 · ' + sim.N + '일 가운데 비 온 날 ' + (sim.ob * 100).toFixed(1) + '%' : 'The ledger · it rained on ' + (sim.ob * 100).toFixed(1) + '% of ' + sim.N + ' days';
+      $('ss-ledger-note').innerHTML = KO
+        ? '모두에게 공통: 기후의 불확실성 ' + MINUS + '100·UNC = ' + MINUS + fx(100 * sim.UNC, 2) + '. 어느 줄에서나 200 ' + MINUS + ' ' + fx(100 * sim.UNC, 2) + ' + 정보 ' + MINUS + ' 보정 오차 = 하루 평균. 줄을 누르면 왼쪽 그림이 바뀐다.'
+        : 'Common to everyone: the climate’s uncertainty, ' + MINUS + '100·UNC = ' + MINUS + fx(100 * sim.UNC, 2) + '. In every row, 200 ' + MINUS + ' ' + fx(100 * sim.UNC, 2) + ' + information ' + MINUS + ' calibration error = the daily average. Tap a row to change the diagram.';
+      $('ss-rel-title').textContent = (KO ? '신뢰도 그림 · ' : 'Reliability diagram · ') + FC[st.sel].name;
+      var lg = '';
+      FC.forEach(function (f, j) { lg += '<span class="lg" data-j="' + j + '" style="cursor:pointer' + (j === st.sel ? ';color:#ece8e0' : '') + '"><span class="sw sw-line" style="background:' + (f.dash ? 'repeating-linear-gradient(90deg,' + f.col + ' 0 4px,transparent 4px 6px)' : f.col) + '"></span>' + f.name + '</span>'; });
+      $('ss-legend').innerHTML = lg;
+      // the season in one sentence (Section 7)
+      var cmp = st.sel === 0 ? 2 : st.sel, o = FC[cmp].name, d = sim.rows[0].total - sim.rows[cmp].total, ev = $('ss-evidence');
+      function times(x) { // 10^x, readable (two significant figures)
+        if (x >= 7) return '10<sup>' + x.toFixed(1) + '</sup>';
+        var val = Math.pow(10, x); if (val < 100) return val.toFixed(1);
+        var m = Math.pow(10, Math.floor(log10(val)) - 1); return (KO ? '약 ' : 'about ') + (Math.round(val / m) * m).toLocaleString('en-US');
+      }
+      if (d >= 0) ev.innerHTML = KO
+        ? '이번 시즌에 정직은 ' + o + '보다 <b>' + usd(d, 0) + '</b>를 더 받았다. 실제로 일어난 날씨는 정직의 예보 아래에서 ' + o + '의 예보 아래보다 <b>' + times(d / 100) + '배</b> 더 그럴듯했다는 뜻이다. 튜링의 단위로 ' + (d / 10).toFixed(0) + '데시반의 증거.'
+        : 'This season Honest earned <b>' + usd(d, 0) + '</b> more than ' + o + '. The weather that actually happened was <b>' + times(d / 100) + ' times</b> more probable under Honest’s forecasts than under ' + o + '’s: ' + (d / 10).toFixed(0) + ' decibans of evidence, in Turing’s units.';
+      else ev.innerHTML = KO
+        ? '이번 시즌에는 ' + o + josa(o, '이', '가') + ' 정직보다 <b>' + usd(-d, 0) + '</b>를 더 받았다. 실제 날씨가 우연히 ' + o + ' 편을 든 것이다. 시즌을 더 길게 잡아 보라.'
+        : 'This season ' + o + ' actually earned <b>' + usd(-d, 0) + '</b> more than Honest. The weather happened to side with ' + o + '. Try a longer season.';
+      var w = wins[sim.N] || { n: 0, k: 0 }, win = FC[sim.winner].name;
+      $('ss-wins').innerHTML = KO
+        ? '이번 시즌의 1등은 <b>' + win + '</b>. 지금까지 돌린 ' + sim.N + '일짜리 시즌 ' + w.n + '번 가운데 정직이 1등으로 끝난 것은 <b>' + w.k + '번</b>.'
+        : 'This season’s winner: <b>' + win + '</b>. Of the ' + w.n + ' season' + (w.n === 1 ? '' : 's') + ' of ' + sim.N + ' days run so far, Honest finished first in <b>' + w.k + '</b>.';
+    }
+    function select(j) { st.sel = j; ledger(); plot.render(); rel.render(); }
+    function animate(ts) {
+      if (!animate.t0) animate.t0 = ts;
+      var dur = sim.N >= 1000 ? 3600 : sim.N >= 365 ? 2800 : 1800;
+      st.prog = Math.min(1, (ts - animate.t0) / dur); st.prog = st.prog < 1 ? 1 - Math.pow(1 - st.prog, 1.6) : 1;
+      plot.render(); if (st.prog < 1) raf = requestAnimationFrame(animate); else raf = 0;
+    }
+    function run(seed, anim) {
+      st.seed = seed; sim = simulate(st.N, seed); record(sim); ledger(); rel.render();
+      cancelAnimationFrame(raf); raf = 0; hoverDay = -1; hideTip(tip);
+      if (anim && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) { st.prog = 0; animate.t0 = 0; raf = requestAnimationFrame(animate); } else { st.prog = 1; plot.render(); }
+    }
+    seg($('ss-n'), 'data-n', function (n) { st.N = +n; run((Math.random() * 1e9) | 0, true); });
+    $('ss-run').addEventListener('click', function () { run((Math.random() * 1e9) | 0, true); });
+    $('ss-ledger').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-j]'); if (tr) select(+tr.getAttribute('data-j')); });
+    $('ss-legend').addEventListener('click', function (e) { var s = e.target.closest('[data-j]'); if (s) select(+s.getAttribute('data-j')); });
+    pointer(cv, function (p, kind) {
+      var g = plot.geom;
+      if (!p || kind === 'leave' || !g) { hoverDay = -1; hideTip(tip); if (!raf) plot.render(); return; }
+      var d = Math.round(clamp((p.x - g.L) / g.pw, 0, 1) * g.N); if (d > g.n) d = g.n; hoverDay = d;
+      var h = '<div class="tip-h">' + (KO ? d + '일째' : 'day ' + d) + '</div>';
+      FC.forEach(function (f, j) { h += '<div class="row"><span><span class="sw sw-line" style="background:' + f.col + '"></span>' + f.short + '</span><span>' + (j === 0 ? '0' : usdSigned(sim.cum[j][d] - sim.cum[0][d], 0)) + '</span></div>'; });
+      showTip(tip, wrap, p.x, p.y, h); if (!raf) plot.render();
+      if (kind === 'up') setTimeout(function () { hoverDay = -1; hideTip(tip); if (!raf) plot.render(); }, 1600);
+    });
+    pointer(relCv, function (p, kind) {
+      if (!p || kind === 'leave' || !rel.pts) { hideTip(relTip); return; }
+      var best = null, bd = 1e9; rel.pts.forEach(function (q) { var d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = q; } });
+      if (!best || bd > 34) { hideTip(relTip); return; }
+      showTip(relTip, relCv.parentNode, best.x, best.y, '<div class="row"><span>announced</span><span>' + pctS(best.g.q * 100) + '</span></div><div class="row"><span>observed</span><span>' + pctS(best.g.o * 100) + '</span></div><div class="row"><span>days</span><span>' + best.g.n + '</span></div>');
+      if (kind === 'up') setTimeout(function () { hideTip(relTip); }, 1600);
+    });
+    // start when the box scrolls into view
+    var started = false, box = $('ibox-season');
+    function begin() { if (started) return; started = true; run(st.seed, true); }
+    sim = simulate(st.N, st.seed); ledger();
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e, io) { if (e[0].isIntersecting) { begin(); io.disconnect(); } }, { threshold: 0.25 }).observe(box); else begin();
+    st.prog = 0;
+  })();
+
+  /* ============================================================
+     6 · bowl, tangent, chord
+     ============================================================ */
+  (function () {
+    var cv = $('bw-plot'); if (!cv) return;
+    var st = { mode: 'tan', p: 90, q: 51, lo: 10, hi: 50, b: 20, flip: 0, flipTo: 0, rod: 0.62, rodPtr: -1e9, rodShown: -1 };
+    var YHI = 205, dragging = null, raf = 0, tStart = 0, visible = false, nowT = 0;
+    var GOLD = [246, 200, 108], CREAM = [238, 233, 222], BLUE = [108, 180, 255];
+    function mixc(a, b, t) { return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * t) + ',' + Math.round(a[1] + (b[1] - a[1]) * t) + ',' + Math.round(a[2] + (b[2] - a[2]) * t) + ')'; }
+    function colQ(Q) { if (Q < 0.5) { var t = Q / 0.5; return mixc(GOLD, CREAM, t * t * t); } var u = (1 - Q) / 0.5; return mixc(BLUE, CREAM, u * u * u); }
+    function tanAt(Q, P) { return 200 + 100 * (P * log10(Q) + (1 - P) * log10(1 - Q)); }
+    var DESC = {
+      tan: 'The blue curve is the bowl. The two ends of the tangent at the announced Q are that day’s pay table: the left end if it stays dry, the right end if it rains. Watch the gap between tangent and bowl at the belief P. The points can be dragged.',
+      chord: 'The radar sorts days into two kinds. The height on the chord joining the two points is Bea’s average pay; the bowl directly beneath is Al’s.',
+      all: 'One tangent for every possible announcement, all at once. None of them rises above the bowl. Now press “Flip it.”'
+    };
+    function boxesHit(a, b) { return a.x0 < b.x1 + 4 && b.x0 < a.x1 + 4 && a.y0 < b.y1 + 2 && b.y0 < a.y1 + 2; }
+    function placeLabels(ctx, labs, x0, x1, y1) {
+      var done = [];
+      labs.forEach(function (l) {
+        var o = l.o || {}; ctx.font = (o.w || 400) + ' ' + (o.size || 11) + 'px ' + FONT;
+        var w = ctx.measureText(l.t).width, al = o.align || 'center', lx = al === 'center' ? l.x - w / 2 : al === 'right' ? l.x - w : l.x;
+        lx = clamp(lx, x0 + 3, x1 - w - 3);
+        var y = Math.min(l.y, y1 - 5), b, k, hit;
+        for (k = 0; k < 5; k++) {
+          b = { x0: lx, x1: lx + w, y0: y - 11, y1: y + 3 }; hit = false;
+          for (var j = 0; j < done.length; j++) if (boxesHit(b, done[j])) { hit = true; break; }
+          if (!hit) break; y += (l.up ? -15 : 15);
+        }
+        done.push(b); o.align = 'left'; o.halo = true; text(ctx, l.t, lx, y, o);
+      });
+    }
+    function pill(ctx, word, val, x, y, alignRight, T, yMax, off) {
+      var s = (off ? '↓' : '') + val; ctx.font = '500 10px ' + MONO; var w = ctx.measureText(s).width + 10, h = 17;
+      var py = clamp(y, T + 9, yMax - 9), px = alignRight ? x - w : x;
+      ctx.fillStyle = C.surface; ctx.strokeStyle = 'rgba(236,232,224,0.45)'; ctx.lineWidth = 1;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(px, py - h / 2, w, h, 4); else ctx.rect(px, py - h / 2, w, h); ctx.fill(); ctx.stroke();
+      text(ctx, s, px + w / 2, py + 0.5, { mono: true, size: 10, w: 500, align: 'center', base: 'middle', color: C.cream });
+      text(ctx, word, px + w / 2, py - h / 2 - 5 < T + 4 ? py + h / 2 + 12 : py - h / 2 - 5, { size: 10, align: 'center', color: C.text, halo: true });
+    }
+    var plot = Plot(cv, function (w) { return clamp(w * 0.6, 290, 430); }, function (ctx, W, H) {
+      var L = W < 480 ? 46 : 54, R = W < 480 ? 50 : 58, T = 28, B = 40, pw = W - L - R, ph = H - T - B, i, cy = T + ph / 2;
+      var sc = st.mode === 'all' ? Math.cos(Math.PI * st.flip) : 1;
+      // the vertical range follows what is being shown, so the bowl fills the picture
+      var YLO = 95;
+      if (st.mode === 'tan') YLO = clamp(Math.min(tanAt(st.q / 100, 0), tanAt(st.q / 100, 1), tanAt(st.q / 100, st.p / 100)) - 7, 40, 162);
+      else if (st.mode === 'chord') YLO = clamp(Math.min(G(st.lo / 100), G(st.hi / 100), G(st.b / 100)) - 9, 40, 162);
+      var tstep = YHI - YLO > 110 ? 50 : YHI - YLO > 55 ? 25 : 10;
+      function X(P) { return L + P * pw; }
+      function Y0(v) { return T + (YHI - v) / (YHI - YLO) * ph; }
+      function Y(v) { return cy + (Y0(v) - cy) * sc; }
+      var flipped = st.mode === 'all' && st.flip > 0.5, axA = st.mode === 'all' ? Math.abs(sc) : 1;
+      ctx.lineWidth = 1;
+      var pillY = st.mode === 'tan' ? clamp(Y0(tanAt(st.q / 100, 0)), T + 9, T + ph - 9) : -99;
+      for (var gv = Math.ceil(YLO / tstep) * tstep; gv <= 200; gv += tstep) {
+        var yy = Math.round(Y(gv)) + 0.5;
+        ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+        if (yy > pillY - 32 && yy < pillY + 16) continue;
+        ctx.globalAlpha = axA; text(ctx, flipped ? fx((200 - gv) / 100, 2) : String(gv), L - 8, yy, { mono: true, size: 10, align: 'right', base: 'middle', color: C.muted }); ctx.globalAlpha = 1;
+      }
+      for (i = 0; i <= 4; i++) text(ctx, (i * 25) + '%', X(i / 4), H - B + 16, { mono: true, size: 10, align: 'center', color: C.muted });
+      ctx.strokeStyle = C.axis; ctx.beginPath(); ctx.moveTo(L + 0.5, T); ctx.lineTo(L + 0.5, T + ph); ctx.moveTo(L + pw - 0.5, T); ctx.lineTo(L + pw - 0.5, T + ph); ctx.stroke();
+      text(ctx, 'belief P (chance of rain)', L + pw / 2, H - 8, { size: 11, align: 'center', color: C.muted });
+      ctx.globalAlpha = axA; text(ctx, flipped ? 'average surprise (digits)' : 'average pay ($)', L, 16, { size: 11, color: C.muted }); ctx.globalAlpha = 1;
+
+      ctx.save(); ctx.beginPath(); ctx.rect(L, T - 4, pw, ph + 8); ctx.clip();
+      function bowl(w, col) {
+        ctx.beginPath();
+        for (i = 0; i <= 160; i++) { var P = clamp(0.5 - 0.5 * Math.cos(Math.PI * i / 160), 1e-6, 1 - 1e-6), x = X(P), y = Y(G(P)); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.stroke();
+      }
+      function line(Q, col, w, alpha) { ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(X(0), Y(tanAt(Q, 0))); ctx.lineTo(X(1), Y(tanAt(Q, 1))); ctx.stroke(); ctx.globalAlpha = 1; }
+      function guide(P) { ctx.strokeStyle = 'rgba(236,232,224,0.22)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(Math.round(X(P)) + 0.5, T); ctx.lineTo(Math.round(X(P)) + 0.5, T + ph); ctx.stroke(); ctx.setLineDash([]); }
+
+      if (st.mode === 'all') {
+        ctx.globalCompositeOperation = 'lighter';
+        var NT = W < 480 ? 44 : 60;
+        for (i = 0; i < NT; i++) { var Qi = 0.5 - 0.5 * Math.cos(Math.PI * (0.03 + 0.94 * (i + 0.5) / NT)); line(Qi, colQ(Qi), 1, 0.36); }
+        ctx.globalCompositeOperation = 'source-over';
+        bowl(2.2, C.blue); line(st.rod, C.cream, 1.6, 0.95);
+        ctx.restore();
+        var xr = X(st.rod), yr = Y(G(st.rod)); dot(ctx, xr, yr, 4.5, C.cream);
+        text(ctx, Math.round(st.rod * 100) + '%', clamp(xr, L + 16, L + pw - 16), yr + (sc >= 0 ? -12 : 20), { mono: true, size: 11, align: 'center', color: C.cream, halo: true });
+        var cap = flipped ? 'The umbrella H(P) · every tangent lies above' : 'The bowl G(P) · every tangent lies below';
+        ctx.globalAlpha = axA * axA; text(ctx, cap, L + pw / 2, flipped ? T + ph - 12 : T + ph - 12, { size: 12, w: 500, align: 'center', color: C.cream, halo: true }); ctx.globalAlpha = 1;
+        plot.geom = { L: L, pw: pw };
+        return;
+      }
+
+      bowl(2.2, C.blue);
+      if (st.mode === 'tan') {
+        var P = st.p / 100, Q = st.q / 100, vL = tanAt(Q, 0), vR = tanAt(Q, 1), gP = G(P), tP = tanAt(Q, P), gap = gP - tP;
+        line(Q, C.cream, 1.6, 0.9); guide(P);
+        if (gap > 0.02) { ctx.strokeStyle = C.rose; ctx.lineWidth = 4; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(X(P), Y(gP) + 2); ctx.lineTo(X(P), Math.min(Y(tP), T + ph + 4) - 2); ctx.stroke(); }
+        ctx.restore();
+        dot(ctx, X(Q), Y(G(Q)), 5.5, C.blue);
+        if (tP >= YLO - 1 && gap > 0.02) dot(ctx, X(P), Y(tP), 4, C.cream);
+        dot(ctx, X(P), Y(gP), 5.5, C.gold);
+        pill(ctx, 'if dry', fx(vL, 1), L - 5, Y0(vL), true, T, T + ph, vL < YLO);
+        pill(ctx, 'if rain', fx(vR, 1), L + pw + 5, Y0(vR), false, T, T + ph, vR < YLO);
+        var dir = Q <= P ? 1 : -1, labs = [];
+        labs.push({ t: 'honest: ' + fx(gP, 2), x: X(P), y: Y(gP) - 12, up: true, o: { size: 11, color: C.text } });
+        if (gap > 0.02) labs.push({ t: 'price of the lie ' + fx(gap, 2), x: X(P) + dir * 5, y: Math.min(Y(tP), T + ph - 20) + 21, o: { size: 12, w: 500, color: C.cream, align: dir > 0 ? 'left' : 'right' } });
+        labs.push({ t: 'say ' + st.q + '%', x: X(Q) - dir * 5, y: Y(G(Q)) + 21, o: { size: 11, color: C.text, align: dir > 0 ? 'right' : 'left' } });
+        placeLabels(ctx, labs, L, L + pw, T + ph);
+        plot.handles = [{ k: 'p', x: X(P), y: Y(gP) }, { k: 'q', x: X(Q), y: Y(G(Q)) }];
+      } else {
+        var lo = st.lo / 100, hi = st.hi / 100, b = st.b / 100, w = (b - lo) / (hi - lo), gl = G(lo), gh = G(hi), cb = (1 - w) * gl + w * gh, gb = G(b);
+        ctx.strokeStyle = C.cream; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.moveTo(X(lo), Y(gl)); ctx.lineTo(X(hi), Y(gh)); ctx.stroke(); ctx.globalAlpha = 1;
+        guide(b);
+        if (cb - gb > 0.02) { ctx.strokeStyle = C.green; ctx.lineWidth = 4; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(X(b), Y(cb) + 2); ctx.lineTo(X(b), Y(gb) - 2); ctx.stroke(); }
+        ctx.restore();
+        dot(ctx, X(lo), Y(gl), 5.5, C.blue); dot(ctx, X(hi), Y(gh), 5.5, C.blue);
+        dot(ctx, X(b), Y(cb), 4, C.cream); dot(ctx, X(b), Y(gb), 5.5, C.gold);
+        var l2 = [];
+        l2.push({ t: 'value of information ' + fx(cb - gb, 2), x: X(b), y: Y(cb) - 13, up: true, o: { size: 12, w: 500, color: C.cream } });
+        l2.push({ t: 'Al ' + fx(gb, 2), x: X(b), y: Y(gb) + 21, o: { size: 11, color: C.text } });
+        l2.push({ t: 'quiet ' + st.lo + '%', x: X(lo) - 6, y: Y(gl) + 21, o: { size: 11, color: C.text, align: 'right' } });
+        l2.push({ t: 'alert ' + st.hi + '%', x: X(hi) + 6, y: Y(gh) + 21, o: { size: 11, color: C.text, align: 'left' } });
+        placeLabels(ctx, l2, L, L + pw, T + ph);
+        plot.handles = [{ k: 'b', x: X(b), y: Y(gb) }, { k: 'lo', x: X(lo), y: Y(gl) }, { k: 'hi', x: X(hi), y: Y(gh) }];
+      }
+      plot.geom = { L: L, pw: pw };
+    });
+
+    function card(sw, label, val, sub) { return '<div class="stat"><div class="stat-label">' + (sw ? '<span class="sw" style="background:' + sw + '"></span>' : '') + label + '</div><div class="stat-value">' + val + '</div>' + (sub ? '<div class="stat-sub">' + sub + '</div>' : '') + '</div>'; }
+    function stats() {
+      var h = '';
+      if (st.mode === 'tan') {
+        var P = st.p / 100, Q = st.q / 100, gP = G(P), tP = tanAt(Q, P), gap = Math.max(0, gP - tP);
+        $('bw-pv').textContent = st.p + '%'; $('bw-qv').textContent = st.q + '%';
+        h = card(C.gold, 'If honest', usd(gP)) + card(C.cream, 'As announced', usd(tP))
+          + card(C.rose, 'Price of the lie', usd(gap), '100 × D, D = ' + unitDigits(gap / 100))
+          + card(null, 'This tangent’s pay table', '<span style="font-size:.84rem">' + (KO ? '비 ' + fx(tanAt(Q, 1), 2) + ' · 맑음 ' + fx(tanAt(Q, 0), 2) : 'rain ' + fx(tanAt(Q, 1), 2) + ' · dry ' + fx(tanAt(Q, 0), 2)) + '</span>');
+      } else if (st.mode === 'chord') {
+        var lo = st.lo / 100, hi = st.hi / 100, b = st.b / 100, w = (b - lo) / (hi - lo), cb = (1 - w) * G(lo) + w * G(hi), gb = G(b);
+        $('bw-lov').textContent = st.lo + '%'; $('bw-hiv').textContent = st.hi + '%'; $('bw-bv').textContent = st.b + '%';
+        h = card(C.gold, 'Al (no radar)', usd(gb)) + card(C.cream, 'Bea, on average', usd(cb))
+          + card(C.green, 'Value of information', usdSigned(cb - gb), '100 × I, I = ' + unitBits((cb - gb) / 100))
+          + card(null, 'Share of alert days', (w * 100).toFixed(1) + '%');
+      } else {
+        h = card(C.cream, 'The white tangent announces', Math.round(st.rod * 100) + '%') + card(null, 'Left end · if dry', usd(tanAt(st.rod, 0))) + card(null, 'Right end · if rain', usd(tanAt(st.rod, 1)));
+        st.rodShown = Math.round(st.rod * 100);
+      }
+      $('bw-stats').innerHTML = h;
+    }
+    function fixChord(which) {
+      if (which === 'b') { st.b = clamp(st.b, 2, 98); st.lo = Math.min(st.lo, st.b - 1); st.hi = Math.max(st.hi, st.b + 1); }
+      if (which === 'lo') st.lo = clamp(st.lo, 1, st.b - 1);
+      if (which === 'hi') st.hi = clamp(st.hi, st.b + 1, 99);
+      $('bw-lo').value = st.lo; $('bw-hi').value = st.hi; $('bw-b').value = st.b;
+    }
+    function refresh() { stats(); plot.render(); }
+    function loop(ts) {
+      raf = 0; if (st.mode !== 'all' || !visible) return;
+      if (!tStart) tStart = ts; nowT = (ts - tStart) / 1000;
+      if (nowT - st.rodPtr > 3) { var target = 0.5 + 0.36 * Math.sin(nowT * 0.5); st.rod += (target - st.rod) * 0.04; }
+      st.flip += (st.flipTo - st.flip) * 0.085; if (Math.abs(st.flipTo - st.flip) < 0.002) st.flip = st.flipTo;
+      if (Math.round(st.rod * 100) !== st.rodShown) stats();
+      plot.render(); raf = requestAnimationFrame(loop);
+    }
+    function kick() { if (!raf && st.mode === 'all' && visible) raf = requestAnimationFrame(loop); }
+    function setMode(m) {
+      st.mode = m; $('bw-desc').textContent = DESC[m];
+      $('bw-ctl-tan').style.display = m === 'tan' ? '' : 'none'; $('bw-ctl-chord').style.display = m === 'chord' ? '' : 'none'; $('bw-flip').style.display = m === 'all' ? '' : 'none';
+      if (m !== 'all') { st.flip = 0; st.flipTo = 0; }
+      refresh(); kick();
+    }
+    seg($('bw-mode'), 'data-mode', setMode);
+    $('bw-flip').addEventListener('click', function () { st.flipTo = st.flipTo ? 0 : 1; kick(); });
+    $('bw-p').addEventListener('input', function () { st.p = +this.value; refresh(); });
+    $('bw-q').addEventListener('input', function () { st.q = +this.value; refresh(); });
+    $('bw-lo').addEventListener('input', function () { st.lo = +this.value; fixChord('lo'); refresh(); });
+    $('bw-hi').addEventListener('input', function () { st.hi = +this.value; fixChord('hi'); refresh(); });
+    $('bw-b').addEventListener('input', function () { st.b = +this.value; fixChord('b'); refresh(); });
+    pointer(cv, function (p, kind) {
+      var g = plot.geom; if (!g || !p) { if (kind !== 'drag') dragging = null; return; }
+      var val = Math.round(clamp((p.x - g.L) / g.pw, 0.01, 0.99) * 100);
+      if (st.mode === 'all') { if (kind !== 'leave' && kind !== 'up') { st.rod = val / 100; st.rodPtr = nowT; if (!raf) refresh(); } return; }
+      if (kind === 'down') {
+        var best = null, bd = 1e9; (plot.handles || []).forEach(function (h) { var d = Math.abs(h.x - p.x) + 0.35 * Math.abs(h.y - p.y); if (d < bd) { bd = d; best = h.k; } });
+        dragging = best;
+      }
+      if (kind === 'up') { dragging = null; return; }
+      if ((kind === 'down' || kind === 'drag') && dragging) {
+        if (dragging === 'p') { st.p = val; $('bw-p').value = val; }
+        else if (dragging === 'q') { st.q = val; $('bw-q').value = val; }
+        else { st[dragging] = val; fixChord(dragging); }
+        refresh();
+      }
+    });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; kick(); }, { threshold: 0.05 }).observe(cv); else visible = true;
+    setMode('tan');
+  })();
+
+  /* ============================================================
+     7 · on things that did not happen
+     ============================================================ */
+  (function () {
+    var ta = $('tri-a'); if (!ta) return;
+    var st = { x: 10, o: 0 }, NAMES = ['rain', 'sun', 'snow'], CLS = ['t-rain', 't-clear', 't-snow'];
+    function bar(el, v) {
+      if (!el.firstChild) el.innerHTML = '<div class="t-rain"></div><div class="t-clear"></div><div class="t-snow"></div>';
+      for (var i = 0; i < 3; i++) { var d = el.children[i]; d.style.flexGrow = v[i]; d.textContent = v[i] / 100 * (el.clientWidth || 500) >= 38 ? v[i] + '%' : ''; d.classList.toggle('hit', i === st.o); }
+    }
+    function logPay(p) { return p > 0 ? 200 + 100 * log10(p / 100) : -Infinity; }
+    function brier(v) { var s = 0; for (var i = 0; i < 3; i++) { var d = v[i] / 100 - (i === st.o ? 1 : 0); s += d * d; } return s; }
+    function update() {
+      var A = [50, 25, 25], B = [50, st.x, 50 - st.x], la = logPay(A[st.o]), lb = logPay(B[st.o]), same = Math.abs(la - lb) < 1e-9 || (la === lb);
+      $('tri-xv').textContent = st.x + '%';
+      bar(ta, A); bar($('tri-b'), B);
+      $('tri-table').innerHTML = '<tr><th></th><th>Given to what happened</th><th>Log pay</th><th>Brier penalty</th></tr>'
+        + '<tr><td>A</td><td>' + A[st.o] + '%</td><td' + (same ? ' class="same"' : '') + '>' + usd(la) + '</td><td>' + brier(A).toFixed(3) + '</td></tr>'
+        + '<tr><td>B</td><td>' + B[st.o] + '%</td><td' + (same ? ' class="same"' : '') + '>' + usd(lb) + '</td><td>' + brier(B).toFixed(3) + '</td></tr>';
+      var v;
+      if (st.x === 25) v = 'Right now the two forecasts are identical. Change B’s split.';
+      else if (st.o === 0) v = 'Both gave rain 50%, so the log pay does not differ by a cent. The Brier penalty still moves with what was said about sun and snow, which never happened.';
+      else v = KO ? '이번에는 실제로 일어난 일에 준 확률부터 다르다(A ' + A[st.o] + '%, B ' + B[st.o] + '%). 로그 수당은 오직 이 숫자 하나로 정해진다.' : 'This time the probabilities given to what happened differ (A ' + A[st.o] + '%, B ' + B[st.o] + '%). The log pay is fixed by that one number and nothing else.';
+      $('tri-verdict').innerHTML = '<span class="v-tag">How to read it</span>' + v;
+    }
+    $('tri-x').addEventListener('input', function () { st.x = +this.value; update(); });
+    $('tri-out').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; st.o = +b.getAttribute('data-o');
+      var all = this.querySelectorAll('button'); for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
+      update();
+    });
+    update();
+  })();
+
+  /* ============================================================
+     8 · forecasting the next word
+     ============================================================ */
+  (function () {
+    var list = $('lm-list'); if (!list) return;
+    var PRE = 'The sky went dark, and soon it began to ', POST = '.';
+    var WORDS = KO ? [['비가', 62], ['눈이', 20], ['소나기가', 9], ['우박이', 4], ['어둠이', 2]] : [['rain', 64], ['snow', 13], ['pour', 9], ['drizzle', 7], ['hail', 3]];
+    var OTHER = KO ? ['그 밖의 단어', 3] : ['all other words', 4], sel = 0, h = '';
+    WORDS.forEach(function (w, i) { h += '<button type="button" class="lm-item" data-i="' + i + '"><span class="lm-word">' + w[0] + '</span><span class="lm-track"><span class="lm-fill" style="display:block;width:' + w[1] + '%"></span></span><span class="lm-pct">' + w[1] + '%</span></button>'; });
+    h += '<div class="lm-item" style="cursor:default;color:#7b8096"><span class="lm-word">' + OTHER[0] + '</span><span class="lm-track"><span class="lm-fill" style="display:block;width:' + OTHER[1] + '%;background:#8a8fa6"></span></span><span class="lm-pct" style="color:#7b8096">' + OTHER[1] + '%</span></div>';
+    list.innerHTML = h;
+    function update() {
+      var w = WORDS[sel], s = log10(100 / w[1]);
+      $('lm-sentence').innerHTML = PRE + '<span class="lm-blank">' + w[0] + '</span>' + POST;
+      var its = list.querySelectorAll('button'); for (var i = 0; i < its.length; i++) its[i].classList.toggle('on', i === sel);
+      $('lm-s1').textContent = w[1] + '%';
+      $('lm-s2').textContent = unitDigits(s); $('lm-s2b').textContent = '= ' + unitBits(s);
+      $('lm-s3').textContent = usd(200 - 100 * s); $('lm-s3b').textContent = '200 ' + MINUS + ' 100 × ' + digits(s);
+    }
+    list.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; sel = +b.getAttribute('data-i'); update(); });
+    update();
+  })();
+
+  /* ============================================================
+     page plumbing
+     ============================================================ */
+  function renderAll() { for (var i = 0; i < plots.length; i++) plots[i].render(); }
+  renderAll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderAll);
+  if ('IntersectionObserver' in window) {
+    var ro = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('visible'); ro.unobserve(e.target); } }); }, { threshold: 0.08, rootMargin: '0px 0px -4% 0px' });
+    document.querySelectorAll('.reveal').forEach(function (el) { ro.observe(el); });
+  } else document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('visible'); });
+  function math() {
+    if (!window.renderMathInElement) return;
+    window.renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false, strict: 'ignore' });
+  }
+  if (document.readyState === 'complete') math(); else window.addEventListener('DOMContentLoaded', math);
+})();
+</script>
+
+<div class="giscus-wrap" style="max-width:900px;margin:4rem auto 2rem;padding:0 2rem;">
+  <script src="https://giscus.app/client.js"
+    data-repo="kimshmath/edu"
+    data-repo-id="R_kgDORrE8sw"
+    data-category="Comments"
+    data-category-id="DIC_kwDORrE8s84C45oL"
+    data-mapping="pathname"
+    data-strict="0"
+    data-reactions-enabled="1"
+    data-emit-metadata="0"
+    data-input-position="top"
+    data-theme="dark"
+    data-lang="en"
+    crossorigin="anonymous"
+    async>
+  </script>
+</div>
+
+<footer>
+  <div class="footer-rule"></div>
+  <div class="footer-attr">
+    <div class="footer-name">Sang-hyun Kim</div>
+    <div class="footer-inst">Korea Institute for Advanced Study<br>AI4Math, KAIST</div>
+    <a href="https://kimsh.kr" class="footer-url">kimsh.kr</a>
+  </div>
+</footer>
+
+<a class="floating-badge" href="https://edu.kimsh.kr">edu.kimsh.kr</a>
+
+</body>
+</html>

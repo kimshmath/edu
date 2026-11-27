@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-RQVK6SF2E6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-RQVK6SF2E6');
+  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>정직한 예보관 — 거짓말이 반드시 손해가 되는 수당표</title>
+<meta name="description" content="비 올 확률 70%. 이 숫자가 정직한지 어떻게 알 수 있을까? 로그로 쓴 수당표 아래에서는 정직이 하나의 정리가 된다. 직접 만져 보는 적정 점수 규칙, 놀람, 엔트로피.">
+<meta name="theme-color" content="#04050c">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:title" content="정직한 예보관">
+<meta property="og:description" content="거짓말이 반드시 손해가 되는 수당표의 수학 — 로그, 놀람, 그리고 정직이 정리가 되는 순간.">
+<link rel="alternate" hreflang="ko" href="https://edu.kimsh.kr/weatherman-ko.html">
+<link rel="alternate" hreflang="en" href="https://edu.kimsh.kr/weatherman.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,600&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+/* ===== RESET & VARIABLES ===== */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#04050c; --bg2:#090b18; --bg3:#0e1128; --surface:#060814;
+  --text:#b8b4ac; --cream:#ece8e0; --muted:#7b8096; --faint:#4a4e63;
+  --gold:#c9a84c; --gold2:#e2bd6a; --gold-dim:rgba(201,168,76,.08);
+  --rain:#6cb4ff; --border:rgba(255,255,255,.06);
+  /* chart roles (validated for colour-blind separation on the dark surface) */
+  --c-gold:#bf943d; --c-blue:#58a0e9; --c-rose:#e76f8a; --c-green:#2c8857; --c-violet:#a086f2; --c-neutral:#8a8fa6;
+  --font-display:'Fraunces','Noto Serif KR',Georgia,serif;
+  --font-body:'DM Sans','Noto Sans KR',-apple-system,'Apple SD Gothic Neo',sans-serif;
+  --font-mono:'JetBrains Mono','Noto Sans KR',ui-monospace,monospace;
+}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:var(--font-body);font-weight:300;font-size:16px;line-height:1.75;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+html[lang=ko] body{line-height:1.86;word-break:keep-all;overflow-wrap:break-word}
+/* Film grain */
+body::after{
+  content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='1'/%3E%3C/svg%3E");
+  background-size:200px;
+}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--faint);border-radius:3px}
+a{color:var(--gold);text-decoration:none}
+a:hover{color:var(--gold2)}
+::selection{background:rgba(201,168,76,.28);color:var(--cream)}
+
+/* ===== HERO ===== */
+.hero{position:relative;width:100%;height:100vh;min-height:600px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg)}
+.hero-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,transparent 74%,var(--bg) 100%)}
+.hero-content{position:relative;z-index:2;text-align:center;padding:0 1.5rem;max-width:42rem;margin-top:11vh}
+.hero-chapter{font-family:var(--font-body);font-size:1.02rem;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:.9rem}
+.hero-title{font-family:var(--font-display);font-weight:700;font-size:clamp(2.7rem,6vw,5rem);color:var(--cream);line-height:1.12;letter-spacing:-.02em;margin-bottom:1rem;text-shadow:0 2px 30px rgba(4,5,12,.9)}
+.hero-title em{font-style:italic;font-weight:600;color:var(--gold2)}
+.hero-subtitle{font-family:var(--font-display);font-style:italic;font-weight:400;font-size:clamp(1.05rem,2.2vw,1.4rem);color:var(--gold);margin-bottom:1.3rem}
+.hero-tagline{font-size:.95rem;color:var(--text);margin-bottom:2.6rem}
+.hero-scroll{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);cursor:pointer;animation:breathe 3s ease-in-out infinite;background:none;border:0;display:inline-block;padding:.4rem .8rem}
+.hero-scroll span{display:block;margin-top:.5rem;font-size:.9rem}
+@keyframes breathe{0%,100%{opacity:.45;transform:translateY(0)}50%{opacity:1;transform:translateY(4px)}}
+.lang-toggle{position:absolute;top:1.3rem;right:1.4rem;z-index:5;font-family:var(--font-mono);font-size:.66rem;letter-spacing:.12em;color:var(--muted);padding:.45rem .8rem;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:rgba(4,5,12,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:all .25s}
+.lang-toggle:hover{color:var(--gold2);border-color:rgba(226,189,106,.5)}
+
+/* ===== SECTIONS ===== */
+.chapter-body{max-width:860px;margin:0 auto;padding:0 2rem 4rem;position:relative;z-index:1}
+.chapter-section{padding:5rem 0 2.6rem;position:relative}
+.section-number{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.16em;color:var(--gold);margin-bottom:.7rem}
+.section-title{font-family:var(--font-display);font-weight:700;font-size:clamp(1.8rem,4vw,2.9rem);color:var(--cream);line-height:1.2;letter-spacing:-.015em;margin-bottom:.5rem}
+.section-subtitle{font-family:var(--font-display);font-style:italic;font-weight:400;font-size:.92rem;color:var(--muted);margin-bottom:2rem}
+.section-sep{width:60px;height:1px;margin:1.4rem 0 2.2rem;background:linear-gradient(90deg,var(--gold),transparent)}
+.prose{max-width:680px;margin:0 auto 1.3rem;font-size:1rem;color:var(--text)}
+.prose strong,.hi{color:var(--cream);font-weight:500}
+.ac{color:var(--gold2)}
+.prose-drop::first-letter{font-family:var(--font-display);font-weight:600;font-size:3.3em;float:left;line-height:.86;margin:.07em .12em 0 0;color:var(--cream)}
+html[lang=ko] .prose-drop::first-letter{font-size:2.9em;line-height:.95;margin-top:.1em}
+.prose .m, .m{font-family:var(--font-mono);font-size:.92em;color:#d6d9e6;white-space:nowrap}
+.prose-list{max-width:680px;margin:0 auto 1.3rem;padding:0;list-style:none}
+.prose-list li{position:relative;padding-left:1.25rem;margin-bottom:.85rem}
+.prose-list li::before{content:'';position:absolute;left:0;top:.78em;width:7px;height:1px;background:var(--gold)}
+.small-note{max-width:680px;margin:0 auto 1.3rem;font-size:.84rem;color:var(--muted);line-height:1.7}
+
+.pull-quote{max-width:620px;margin:3rem auto;text-align:center;font-family:var(--font-display);font-size:1.22rem;font-weight:400;color:var(--cream);line-height:1.6;padding-bottom:1.8rem;position:relative}
+html[lang=ko] .pull-quote{font-weight:500;font-size:1.14rem;line-height:1.75}
+.pull-quote::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:120px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+
+/* virtues */
+.virtues{max-width:680px;margin:2rem auto;display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.virtue{background:var(--gold-dim);border:1px solid rgba(201,168,76,.14);border-radius:12px;padding:1.1rem 1.2rem}
+.virtue-tag{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.14em;color:var(--gold)}
+.virtue-name{font-family:var(--font-display);font-weight:700;font-size:1.3rem;color:var(--cream);margin:.15rem 0 .35rem}
+.virtue-desc{font-size:.9rem;line-height:1.65}
+
+/* theorem */
+.thm{max-width:680px;margin:2.2rem auto;padding:1.4rem 1.6rem;border-radius:12px;background:linear-gradient(135deg,rgba(201,168,76,.09),rgba(201,168,76,.03));border-left:2px solid var(--gold);color:var(--cream);font-size:1rem;line-height:1.75}
+.thm-label{display:block;font-family:var(--font-mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.45rem}
+.thm-attr{display:block;margin-top:.6rem;font-family:var(--font-mono);font-size:.68rem;color:var(--muted);letter-spacing:.05em}
+.principle{max-width:640px;margin:2.4rem auto;padding:1.5rem 1.6rem;text-align:center;border-radius:14px;border:1px solid rgba(201,168,76,.22);background:radial-gradient(ellipse at 50% 0%,rgba(201,168,76,.12),rgba(201,168,76,.02) 70%);font-family:var(--font-display);font-size:1.18rem;color:var(--cream);line-height:1.6}
+html[lang=ko] .principle{font-weight:500;font-size:1.1rem;line-height:1.75}
+.principle b{color:var(--gold2);font-weight:inherit}
+
+/* equations */
+.eq{max-width:680px;margin:1.5rem auto;overflow-x:auto;overflow-y:hidden;padding:.35rem 0;text-align:center;color:var(--cream);-webkit-overflow-scrolling:touch}
+.eq .katex-display{margin:0}
+.katex{font-size:1.06em}
+.eq .katex{font-size:1.1em}
+.katex .hangul_fallback,.katex .cjk_fallback{font-family:var(--font-body)}
+.identity{max-width:680px;margin:2rem auto;padding:1.3rem 1rem;text-align:center;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid var(--border);font-family:var(--font-display);font-size:1.16rem;color:var(--cream);line-height:2.1}
+html[lang=ko] .identity{font-weight:500;font-size:1.08rem}
+.identity .tok{display:inline-block;padding:.05rem .55rem;border-radius:7px;margin:0 .1rem;white-space:nowrap;line-height:1.7}
+.tok-pay{box-shadow:inset 0 -2px 0 var(--c-gold);background:rgba(191,148,61,.12)}
+.tok-unc{box-shadow:inset 0 -2px 0 var(--c-neutral);background:rgba(138,143,166,.12)}
+.tok-lie{box-shadow:inset 0 -2px 0 var(--c-rose);background:rgba(231,111,138,.12)}
+.tok-info{box-shadow:inset 0 -2px 0 var(--c-green);background:rgba(44,136,87,.2)}
+.paytable{max-width:420px;margin:1.6rem auto;border-collapse:collapse;width:100%;font-size:.95rem}
+.paytable th,.paytable td{padding:.6rem .9rem;border-bottom:1px solid var(--border);text-align:center}
+.paytable th{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:400}
+.paytable td{color:var(--cream)}
+details.proof{max-width:680px;margin:1.4rem auto 2rem;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.015)}
+details.proof summary{cursor:pointer;list-style:none;padding:.85rem 1.2rem;font-family:var(--font-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:.6rem}
+details.proof summary::-webkit-details-marker{display:none}
+details.proof summary::before{content:'+';font-size:1rem;line-height:1;width:1rem;text-align:center;color:var(--gold2)}
+details.proof[open] summary::before{content:'−'}
+details.proof .proof-body{padding:.2rem 1.2rem 1.2rem;font-size:.96rem}
+details.proof .proof-body p{margin-bottom:.9rem}
+
+/* ===== INTERACTIVE BOX ===== */
+.ibox{background:linear-gradient(180deg,#10142e 0%,#0c0f26 100%);border:1px solid rgba(255,255,255,.05);border-radius:18px;padding:2.2rem;margin:3rem 0;position:relative;overflow:hidden}
+.ibox::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--c-blue),var(--gold),transparent)}
+.ibox-label{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.ibox-label .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse-dot 2s ease-in-out infinite}
+@keyframes pulse-dot{0%,100%{opacity:.4}50%{opacity:1}}
+.ibox-title{font-family:var(--font-display);font-weight:700;font-size:1.4rem;color:var(--cream);margin-bottom:.5rem;line-height:1.3}
+.ibox-desc{font-size:.9rem;color:var(--text);line-height:1.7;margin-bottom:1.5rem;max-width:640px}
+.plot-wrap{position:relative;margin-bottom:1.1rem}
+canvas.plot{width:100%;display:block;border-radius:12px;background:var(--surface);touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.tip{position:absolute;z-index:6;pointer-events:none;min-width:120px;max-width:240px;background:rgba(9,11,24,.96);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:.5rem .65rem;font-size:.74rem;line-height:1.55;color:var(--cream);box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.tip .tip-h{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.06em;color:var(--muted);margin-bottom:.2rem}
+.tip .row{display:flex;justify-content:space-between;gap:.9rem;white-space:nowrap}
+.tip .row span:last-child{font-family:var(--font-mono)}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:.4rem;vertical-align:baseline}
+.sw-line{height:2px;width:13px;border-radius:1px;vertical-align:middle}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:1rem 1.4rem;align-items:flex-end;margin-bottom:1.2rem}
+.ctl{display:flex;flex-direction:column;gap:.5rem;flex:1 1 210px;min-width:0}
+.ctl-label{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.06em;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
+.ctl-label b{font-weight:500;font-size:.86rem;color:var(--cream);letter-spacing:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;outline:none;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.1)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.1)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;border:none;background:radial-gradient(circle at 40% 35%,var(--gold2),var(--gold));box-shadow:0 0 10px rgba(201,168,76,.45)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;border:none;background:radial-gradient(circle at 40% 35%,var(--gold2),var(--gold));box-shadow:0 0 10px rgba(201,168,76,.45)}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(226,189,106,.35)}
+input[type=range].blue::-webkit-slider-thumb{background:radial-gradient(circle at 40% 35%,#8fc2ff,var(--c-blue));box-shadow:0 0 10px rgba(88,160,233,.45)}
+input[type=range].blue::-moz-range-thumb{background:radial-gradient(circle at 40% 35%,#8fc2ff,var(--c-blue));box-shadow:0 0 10px rgba(88,160,233,.45)}
+.btn{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.08em;padding:.55rem 1rem;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--text);cursor:pointer;transition:all .22s ease;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.btn:hover{border-color:var(--gold);color:var(--gold2)}
+.btn.on{border-color:var(--gold);color:var(--gold2);background:var(--gold-dim)}
+.btn.primary{border-color:rgba(201,168,76,.6);color:var(--gold2);background:var(--gold-dim)}
+.btn-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.btn-row .row-label{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.06em;color:var(--muted);margin-right:.2rem}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid rgba(255,255,255,.12);border-radius:10px;overflow:hidden;background:rgba(255,255,255,.02)}
+.seg button{font-family:var(--font-body);font-size:.84rem;font-weight:400;padding:.55rem 1rem;border:0;background:transparent;color:var(--text);cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent;border-right:1px solid rgba(255,255,255,.08)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:rgba(201,168,76,.14);color:var(--gold2)}
+.seg button:hover{color:var(--cream)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.7rem;margin-top:.4rem}
+.stat{background:rgba(255,255,255,.028);border-radius:11px;padding:.75rem .9rem;min-width:0}
+.stat-label{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.05em;color:var(--muted);margin-bottom:.25rem;display:flex;align-items:center;gap:.4rem;line-height:1.4}
+.stat-label .sw{margin:0;flex:none}
+.stat-value{font-family:var(--font-mono);font-size:1.12rem;color:var(--cream);line-height:1.35}
+.stat-value.txt{font-family:var(--font-body);font-size:.92rem;font-weight:400}
+.stat-sub{font-size:.72rem;color:var(--muted);line-height:1.4;margin-top:.1rem}
+.verdict{margin-top:1rem;padding:.8rem 1rem;border-radius:10px;background:rgba(255,255,255,.028);font-size:.9rem;color:var(--cream);line-height:1.65}
+.verdict .v-tag{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:.15rem}
+
+/* surprise meter */
+.meter-sentence{font-size:.98rem;color:var(--cream);margin-bottom:1.6rem;line-height:1.7}
+.meter-sentence b{font-weight:500;color:var(--gold2)}
+.ruler{position:relative;height:104px;margin:0 .4rem 1.2rem}
+.ruler-track{position:absolute;left:0;right:0;top:46px;height:10px;border-radius:5px;background:rgba(255,255,255,.07)}
+.ruler-fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,rgba(231,111,138,.55),var(--c-rose));width:0;transition:width .35s cubic-bezier(.22,1,.36,1)}
+.ruler-knob{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--cream);box-shadow:0 0 0 3px var(--surface),0 0 16px rgba(236,232,224,.55);left:0;transition:left .35s cubic-bezier(.22,1,.36,1)}
+.ruler-gap{position:absolute;top:44px;width:14px;height:14px;background:repeating-linear-gradient(115deg,transparent 0 3px,#0e1128 3px 6px)}
+.ruler-tick{position:absolute;top:38px;width:1px;height:26px;background:rgba(255,255,255,.16)}
+.ruler-top,.ruler-bot{position:absolute;transform:translateX(-50%);font-family:var(--font-mono);font-size:.68rem;white-space:nowrap}
+.ruler-top{top:6px;color:var(--text)}
+.ruler-bot{top:72px;color:var(--cream)}
+.ruler-cap{position:absolute;left:0;font-family:var(--font-mono);font-size:.58rem;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.outcomes{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:.7rem}
+.outcome{border-radius:11px;padding:.75rem .9rem;background:rgba(255,255,255,.028);border:1px solid transparent;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:all .2s;-webkit-tap-highlight-color:transparent}
+.outcome.on{border-color:rgba(201,168,76,.55);background:var(--gold-dim)}
+.outcome .o-name{font-size:.86rem;color:var(--cream);font-weight:400;display:flex;align-items:center;gap:.45rem}
+.outcome .o-pay{font-family:var(--font-mono);font-size:1.05rem;color:var(--cream);margin-top:.15rem}
+.outcome .o-sub{font-size:.72rem;color:var(--muted)}
+
+/* stacked identity bar */
+.idbar{position:relative;display:flex;gap:2px;height:46px;border-radius:9px;overflow:hidden;margin:.4rem 0 .5rem;background:var(--surface)}
+.idbar>div{flex:1 1 0%;height:100%;transition:flex-grow .4s cubic-bezier(.22,1,.36,1);min-width:0;position:relative;overflow:hidden;white-space:nowrap;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:.72rem;color:#fff}
+.idbar .seg-pay{background:var(--c-gold);border-radius:4px}
+.idbar .seg-lie{background:var(--c-rose);border-radius:4px}
+.idbar .seg-unc{background:rgba(138,143,166,.46);border-radius:4px}
+.idaxis{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.62rem;color:var(--muted);margin-bottom:1rem}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;font-size:.78rem;color:var(--text);margin-bottom:.9rem}
+.legend .lg{display:inline-flex;align-items:center;white-space:nowrap}
+.formula-live{font-family:var(--font-mono);font-size:.82rem;color:var(--cream);background:rgba(255,255,255,.028);border-radius:10px;padding:.75rem .9rem;margin-bottom:.8rem;line-height:1.8;overflow-x:auto;white-space:nowrap}
+.formula-live .u{border-bottom:2px solid;padding-bottom:1px}
+
+/* radar plot */
+.svgplot{width:100%;display:block;border-radius:12px;background:var(--surface);margin-bottom:1.1rem}
+.svgplot text{font-family:'DM Sans','Noto Sans KR',sans-serif;fill:#b8b4ac}
+.svgplot .num{font-family:'JetBrains Mono','Noto Sans KR',monospace}
+
+/* season */
+.season-grid{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:1.2rem;align-items:start;margin-top:1.2rem}
+.season-sub{font-family:var(--font-mono);font-size:.64rem;letter-spacing:.06em;color:var(--muted);margin-bottom:.5rem;line-height:1.5}
+.ledger{width:100%;border-collapse:collapse;font-size:.8rem}
+.ledger th{font-family:var(--font-mono);font-size:.58rem;letter-spacing:.04em;color:var(--muted);font-weight:400;text-align:right;padding:.35rem .4rem;border-bottom:1px solid rgba(255,255,255,.1);line-height:1.35;vertical-align:bottom}
+.ledger th:first-child,.ledger td:first-child{text-align:left}
+.ledger td{padding:.5rem .4rem;border-bottom:1px solid var(--border);text-align:right;font-family:var(--font-mono);color:var(--cream);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ledger td:first-child{font-family:var(--font-body);font-weight:400;color:var(--cream)}
+.ledger tr{cursor:pointer;transition:background .15s}
+.ledger tbody tr:hover{background:rgba(255,255,255,.03)}
+.ledger tbody tr.sel{background:rgba(201,168,76,.07)}
+.ledger .bar{display:inline-block;height:6px;border-radius:2px;vertical-align:middle;margin-left:.35rem}
+.ledger-note{font-size:.76rem;color:var(--muted);margin-top:.6rem;line-height:1.6}
+.evidence{margin-top:1rem;padding:.85rem 1rem;border-radius:10px;background:rgba(255,255,255,.028);font-size:.9rem;color:var(--cream);line-height:1.7}
+.evidence b{font-weight:500;color:var(--gold2)}
+
+/* three outcomes */
+.tri-row{display:grid;grid-template-columns:2.2rem 1fr;gap:.7rem;align-items:center;margin-bottom:.6rem}
+.tri-name{font-family:var(--font-display);font-weight:700;font-size:1.2rem;color:var(--cream);text-align:center}
+.tri-bar{display:flex;gap:2px;height:40px;border-radius:8px;overflow:hidden}
+.tri-bar>div{display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:.7rem;color:#fff;flex:1 1 0%;transition:flex-grow .3s cubic-bezier(.22,1,.36,1);min-width:0;overflow:hidden;white-space:nowrap;border-radius:4px;position:relative}
+.tri-bar .t-rain{background:var(--c-blue)} .tri-bar .t-clear{background:var(--c-gold)} .tri-bar .t-snow{background:var(--c-violet)}
+.tri-bar>div.hit::after{content:'';position:absolute;inset:0;border:2px solid var(--cream);border-radius:4px}
+.tri-table{width:100%;border-collapse:collapse;margin-top:1rem;font-size:.86rem}
+.tri-table th{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.05em;color:var(--muted);font-weight:400;text-align:right;padding:.4rem .5rem;border-bottom:1px solid rgba(255,255,255,.1)}
+.tri-table th:first-child,.tri-table td:first-child{text-align:left}
+.tri-table td{padding:.55rem .5rem;border-bottom:1px solid var(--border);text-align:right;font-family:var(--font-mono);color:var(--cream);font-variant-numeric:tabular-nums}
+.tri-table td:first-child{font-family:var(--font-body)}
+.tri-table .same{color:var(--gold2)}
+
+/* language model */
+.lm-sentence{font-family:var(--font-display);font-size:1.25rem;color:var(--cream);line-height:1.6;margin-bottom:1.3rem}
+html[lang=ko] .lm-sentence{font-weight:500;font-size:1.15rem}
+.lm-blank{display:inline-block;min-width:4.2em;text-align:center;border-bottom:2px solid var(--gold);color:var(--gold2);padding:0 .3em;transition:all .2s}
+.lm-list{display:grid;gap:.4rem;margin-bottom:1rem}
+.lm-item{display:grid;grid-template-columns:7.2rem 1fr 3.2rem;gap:.7rem;align-items:center;background:transparent;border:1px solid transparent;border-radius:9px;padding:.4rem .6rem;cursor:pointer;font:inherit;color:var(--text);text-align:left;transition:all .18s;-webkit-tap-highlight-color:transparent}
+.lm-item:hover{background:rgba(255,255,255,.03)}
+.lm-item.on{border-color:rgba(201,168,76,.55);background:var(--gold-dim);color:var(--cream)}
+.lm-word{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-track{height:10px;border-radius:4px;background:rgba(255,255,255,.05);overflow:hidden}
+.lm-fill{height:100%;border-radius:4px;background:var(--c-blue)}
+.lm-pct{font-family:var(--font-mono);font-size:.78rem;text-align:right;color:var(--cream)}
+
+/* Korean: labels read better in the text face than in the monospace fallback */
+html[lang=ko] .stat-label,html[lang=ko] .ctl-label,html[lang=ko] .ibox-label,html[lang=ko] .v-tag,html[lang=ko] .thm-label,html[lang=ko] .btn,html[lang=ko] .season-sub,html[lang=ko] .ledger th,html[lang=ko] .tri-table th,html[lang=ko] .ruler-cap,html[lang=ko] .btn-row .row-label,html[lang=ko] details.proof summary,html[lang=ko] .hero-scroll,html[lang=ko] .tip .tip-h{font-family:var(--font-body);letter-spacing:.02em;font-weight:400}
+html[lang=ko] .stat-label{font-size:.72rem}
+html[lang=ko] .ctl-label{font-size:.78rem}
+html[lang=ko] .ibox-label{font-size:.72rem;letter-spacing:.12em}
+html[lang=ko] .v-tag{font-size:.72rem}
+html[lang=ko] .thm-label{font-size:.78rem;letter-spacing:.06em}
+html[lang=ko] .btn{font-size:.78rem}
+html[lang=ko] .season-sub{font-size:.76rem}
+html[lang=ko] .ledger th,html[lang=ko] .tri-table th{font-size:.68rem}
+html[lang=ko] .ruler-cap{font-size:.66rem}
+html[lang=ko] .btn-row .row-label{font-size:.74rem}
+html[lang=ko] details.proof summary{font-size:.82rem}
+html[lang=ko] .hero-scroll{font-size:.74rem;letter-spacing:.3em}
+html[lang=ko] .section-number{letter-spacing:.16em}
+.pull-quote,.principle,.hero-title,.section-title,.ibox-title{text-wrap:balance}
+.prose,.ibox-desc,.thm{text-wrap:pretty}
+
+/* ===== SCROLL REVEAL ===== */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.23,1,.32,1),transform .8s cubic-bezier(.23,1,.32,1)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+@media (prefers-reduced-motion: reduce){.reveal{opacity:1;transform:none;transition:none}.hero-scroll,.ibox-label .dot{animation:none}html{scroll-behavior:auto}}
+
+/* ===== REFERENCES ===== */
+.ref-section{max-width:680px;margin:5rem auto 2rem;padding-top:3rem;border-top:1px solid var(--border)}
+.ref-heading{font-family:var(--font-display);font-weight:700;font-size:1.25rem;color:var(--cream);margin-bottom:1.4rem}
+.ref-list{list-style:none;padding:0}
+.ref-list li{font-size:.82rem;color:var(--muted);line-height:1.7;margin-bottom:.6rem;padding-left:1.2rem;position:relative;word-break:normal}
+.ref-list li::before{content:'—';position:absolute;left:0;color:var(--gold)}
+.ref-author{color:var(--text)}
+.ref-title{font-style:italic;color:var(--cream)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:768px){
+  .chapter-body{padding:0 1.2rem 3rem}
+  .chapter-section{padding:4rem 0 2rem}
+  .ibox{padding:1.4rem 1.1rem;margin:2.4rem -.35rem;border-radius:16px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .season-grid{grid-template-columns:1fr}
+  .hero-content{margin-top:7vh}
+  .lm-item{grid-template-columns:5.6rem 1fr 3rem;gap:.5rem}
+}
+@media(max-width:480px){
+  .eq .katex{font-size:.88em}
+  .identity{font-size:.95rem;padding:1rem .4rem;line-height:2.2}
+  html[lang=ko] .identity{font-size:.94rem}
+  .identity .tok{padding:.05rem .4rem;margin:0}
+  .formula-live{white-space:normal;font-size:.76rem;line-height:2}
+  .pull-quote{font-size:1.1rem}
+  .virtues{grid-template-columns:1fr}
+  .stat{padding:.65rem .75rem}
+  .stat-value{font-size:1.02rem}
+  .seg button{padding:.5rem .7rem;font-size:.8rem}
+  .ibox-title{font-size:1.24rem}
+  .ledger{font-size:.74rem}
+  .ledger td,.ledger th{padding-left:.25rem;padding-right:.25rem}
+  .lang-toggle{top:1rem;right:1rem}
+}
+</style>
+<link rel="stylesheet" href="brand.css">
+</head>
+<body>
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="hero">
+  <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="hero-vignette"></div>
+  <a class="lang-toggle" href="weatherman.html" hreflang="en">EN</a>
+  <div class="hero-content">
+    <div class="hero-chapter">흐름</div>
+    <h1 class="hero-title">정직한 <em>예보관</em></h1>
+    <div class="hero-subtitle">거짓말이 반드시 손해가 되는 수당표</div>
+    <div class="hero-tagline">로그, 놀람, 그리고 정직이 정리가 되는 순간</div>
+    <button class="hero-scroll" type="button" onclick="document.getElementById('s1').scrollIntoView({behavior:'smooth'})">시작<span>↓</span></button>
+  </div>
+</section>
+
+<!-- ===== CHAPTER BODY ===== -->
+<div class="chapter-body">
+
+<!-- ===== 01 ===== -->
+<section class="chapter-section" id="s1">
+  <div class="section-number reveal">01</div>
+  <h2 class="section-title reveal">틀릴 수 없는 예보</h2>
+  <div class="section-subtitle reveal">A Forecast That Cannot Be Wrong</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose  reveal">“내일 비 올 확률 70%.” 다음 날 하늘은 맑았다. 예보는 틀린 것일까?</p>
+  <p class="prose reveal">그렇게 말하기는 어렵다. 70%⁠라는 숫자에는 ‘열 번 중 세 번쯤은 맑다’⁠는 말이 이미 들어 있다. 0%⁠나 100%⁠가 아닌 한, <span class="hi">확률 예보는 하루의 날씨로는 반박되지 않는다.</span> 여기서 곤란한 일이 생긴다. 예보관이 속으로는 90%⁠라고 믿으면서 70%⁠라고 발표해도, 우리는 며칠 만에 알아챌 수 없다. 내일의 비는 아직 일어나지 않은 일이니, 발표된 숫자와 맞춰 볼 정답지도 없다.</p>
+  <p class="prose reveal">그 순간 확실히 존재하는 것은 하나, 예보관 머릿속의 믿음뿐이다. 그래서 예보관에게 바랄 수 있는 덕목은 둘로 정리된다.</p>
+
+  <div class="virtues reveal">
+    <div class="virtue"><div class="virtue-tag">(A)</div><div class="virtue-name">성실</div><div class="virtue-desc">최선을 다해 좋은 정보를 모으고 분석한다.</div></div>
+    <div class="virtue"><div class="virtue-tag">(B)</div><div class="virtue-name">정직</div><div class="virtue-desc">그렇게 얻은 확률을 거짓 없이 발표한다.</div></div>
+  </div>
+
+  <p class="prose reveal">두 덕목을 지키는 것이 언제나 가장 이득이 되도록 수당을 줄 수 있을까? <span class="ac">줄 수 있다. 그리고 그 수당표는 로그로 쓰여 있다.</span> 물리학자 에드윈 제인스가 『확률론: 과학의 논리학』에서 ‘정직한 예보관(The honest weatherman)’⁠이라는 이름으로 소개한 아이디어다. 이 장에서는 그 수당표를 직접 만져 본다. 정직은 왜 최선인지, 성실은 정확히 얼마만큼 보상받는지, 그리고 왜 하필 로그여야 하는지.</p>
+  <p class="prose reveal">질문 하나를 더 품고 가자. 첫 화면에서 금빛과 빗줄기를 모두 튕겨 내던 아치는 무엇이었을까? 답은 8⁠절에서 기다린다.</p>
+  <p class="small-note reveal">이 장은 지은이의 책 『수학은 상상』 7⁠장에 실린 「일기예보의 정확도를 높이는 법」을 더 정확하게 다시 쓴 것이다.</p>
+</section>
+
+<!-- ===== 02 ===== -->
+<section class="chapter-section" id="s2">
+  <div class="section-number reveal">02</div>
+  <h2 class="section-title reveal">아무 수당표나 괜찮을까</h2>
+  <div class="section-subtitle reveal">Will Any Pay Table Do?</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">예보관이 자료를 분석해 속으로 믿게 된 강수확률을 \(p\), 실제로 발표하는 확률을 \(q\)⁠라 하자(둘 다 퍼센트). 바라는 것은 단순하다. 무엇을 믿든 <span class="hi">\(q = p\)⁠로 발표하는 것이 평균적으로 가장 많이 버는 길</span>이어야 한다. 이 조건은 생각보다 까다롭다. 그럴듯한 수당표 두 개부터 시험해 보자.</p>
+  <ul class="prose-list reveal">
+    <li><strong>적중 수당표.</strong> “50%⁠가 넘게 말한 쪽이 실제로 일어나면 100⁠달러.”</li>
+    <li><strong>비례 수당표.</strong> “실제로 일어난 일에 준 확률만큼, 퍼센트 숫자 그대로 달러로 준다.” 비가 오면 \(q\)⁠달러, 맑으면 \(100-q\)⁠달러다.</li>
+    <li><strong>로그 수당표.</strong> 이 장의 주인공이다. 비가 오면 \(100\log q\)⁠달러, 맑으면 \(100\log(100-q)\)⁠달러(상용로그). 뜻은 다음 절에서 풀고, 우선 셋을 나란히 놓고 실험해 보자.</li>
+  </ul>
+
+  <div class="ibox reveal" id="ibox-rules">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">수당표 실험실</div>
+    <div class="ibox-desc">예보관의 믿음 p⁠를 정하고, 세 수당표를 차례로 눌러 보라. 곡선은 발표값 q⁠마다의 평균 수당이다. 그래프를 짚으면 그 발표의 평균 수당을 읽을 수 있다.</div>
+    <div class="controls">
+      <div class="seg" id="r1-rule">
+        <button type="button" data-rule="hit">적중</button><button type="button" data-rule="lin" class="on">비례</button><button type="button" data-rule="log">로그</button>
+      </div>
+    </div>
+    <div class="plot-wrap"><canvas class="plot" id="r1-plot" role="img" aria-label="발표값에 따른 평균 수당 그래프"></canvas><div class="tip" id="r1-tip"></div></div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>속으로 믿는 확률 p</span> <b id="r1-pv">70%</b></span><input type="range" id="r1-p" min="1" max="99" value="70" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>발표하는 확률 q</span> <b id="r1-qv">70%</b></span><input type="range" id="r1-q" class="blue" min="0" max="100" value="70" step="1"></label>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>정직하게 말하면</div><div class="stat-value" id="r1-s1"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--cream)"></span>지금 발표대로면</div><div class="stat-value" id="r1-s2"></div></div>
+      <div class="stat"><div class="stat-label">거짓말의 손익</div><div class="stat-value" id="r1-s3"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>가장 많이 버는 발표</div><div class="stat-value txt" id="r1-s4"></div></div>
+    </div>
+    <div class="verdict"><span class="v-tag">이 수당표가 가르치는 것</span><span id="r1-verdict"></span></div>
+  </div>
+
+  <p class="prose reveal">70%⁠를 믿는 예보관에게 적중 수당표는 51%⁠라고 하든 99%⁠라고 하든 똑같이 평균 70⁠달러를 준다. 확률의 크기에 관심이 없으니, 예보에서 확률은 사라지고 ‘비’ 아니면 ‘맑음’ 한 마디만 남는다. 비례 수당표의 평균은 \(30+0.4\,q\)⁠로 \(q\)⁠의 일차식이다. 정직하게 70%⁠라고 하면 58⁠달러, 100%⁠라고 부풀리면 70⁠달러. 이 수당표는 <span class="hi">과장을 가르친다.</span> 로그 수당표에서만 꼭대기가 정확히 믿음 위에 놓인다.</p>
+  <p class="prose reveal">현실에서 수당표 노릇을 하는 것은 시청자의 반응이다. 네이트 실버의 『신호와 소음』에 따르면, 미국 웨더 채널이 “강수확률 20%”⁠라고 말한 날 실제로 비가 온 비율은 오랫동안 5% 정도였다. 예보에 없던 비에 젖은 시청자의 원성이, 예보된 비가 오지 않았을 때의 불평보다 크기 때문에 일부러 비 쪽으로 부풀린 것이다. 업계에서는 이를 ‘웻 바이어스(wet bias)’⁠라 부른다. 반면 미국 국립기상청의 강수확률은 잘 보정되어 있어서, 20%⁠라고 한 날에는 실제로 20%⁠쯤 비가 왔다.</p>
+
+  <div class="pull-quote reveal">예보관이 무엇을 말할지는, 무엇을 믿는지만큼이나 어떤 수당표를 받는지에 달려 있다.</div>
+
+  <p class="prose reveal">정직이 최선의 전략이 되도록 설계된 수당표를 통계학에서는 ‘적정 점수 규칙(proper scoring rule)’⁠이라 부른다. 기상학자 글렌 브라이어(1950)⁠와 통계학자 I. J. 굿(1952)⁠에게서 시작된 생각이다.</p>
+</section>
+
+<!-- ===== 03 ===== -->
+<section class="chapter-section" id="s3">
+  <div class="section-number reveal">03</div>
+  <h2 class="section-title reveal">놀람을 재는 법</h2>
+  <div class="section-subtitle reveal">Measuring Surprise</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">로그 수당표를 다시 적어 보자. \(\log\)⁠는 상용로그이고 \(q\)⁠는 퍼센트다.</p>
+  <table class="paytable reveal">
+    <tr><th>날씨</th><th>비</th><th>맑음</th></tr>
+    <tr><td>수당(달러)</td><td>\(100\log q\)</td><td>\(100\log(100-q)\)</td></tr>
+  </table>
+  <p class="prose reveal">\(\log 100 = 2\)⁠이므로 비 오는 날의 수당은 이렇게 다시 쓸 수 있다(맑은 날도 같다).</p>
+  <div class="eq reveal">$$100\log q \;=\; 200 \;-\; 100\log\frac{100}{q}$$</div>
+  <p class="prose reveal">오른쪽의 \(\log(100/q)\)⁠에는 뜻이 있다. 실제로 일어난 일에 예보관이 준 확률이 10⁠분의 1⁠이면 1, 100⁠분의 1⁠이면 2, 1000⁠분의 1⁠이면 3⁠이다. 곧 그 확률이 ‘10⁠의 몇 제곱 분의 1’⁠이었는지를 재는 값으로, 확률이 한 자릿수 작아질 때마다 1⁠씩 커진다. 이것을 <strong>놀람의 크기</strong>라 부르고, 그 단위를 ‘자리’⁠라 하자.</p>
+
+  <div class="principle reveal"><b>기본급 200⁠달러</b>에서, 실제로 일어난 일에 대한 <b>놀람 한 자리마다 100⁠달러</b>씩 뺀다.</div>
+
+  <div class="ibox reveal" id="ibox-meter">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">놀람 계량기</div>
+    <div class="ibox-desc">발표한 확률을 정하고, 날씨를 고르라. 눈금 위쪽은 실제로 일어난 일에 준 확률, 아래쪽은 그날의 수당이다.</div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>발표한 강수확률 q</span> <b id="sm-qv">90%</b></span><input type="range" id="sm-q" min="0" max="104" value="92" step="1"></label>
+    </div>
+    <div class="meter-sentence" id="sm-sentence"></div>
+    <div class="ruler" id="sm-ruler">
+      <div class="ruler-cap" style="top:-12px">일어난 일에 준 확률</div>
+      <div class="ruler-track"><div class="ruler-fill" id="sm-fill"></div><div class="ruler-knob" id="sm-knob"></div></div>
+      <div class="ruler-cap" style="top:94px">그날의 수당</div>
+    </div>
+    <div class="outcomes">
+      <button type="button" class="outcome on" id="sm-rain"><div class="o-name"><span class="sw" style="background:var(--c-blue)"></span>비가 왔다</div><div class="o-pay" id="sm-rain-pay"></div><div class="o-sub" id="sm-rain-sub"></div></button>
+      <button type="button" class="outcome" id="sm-clear"><div class="o-name"><span class="sw" style="background:var(--c-gold)"></span>맑았다</div><div class="o-pay" id="sm-clear-pay"></div><div class="o-sub" id="sm-clear-sub"></div></button>
+    </div>
+    <div class="stats" style="margin-top:.8rem">
+      <div class="stat"><div class="stat-label">일어난 일에 준 확률</div><div class="stat-value" id="sm-s1"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>놀람</div><div class="stat-value" id="sm-s2"></div><div class="stat-sub" id="sm-s2b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>그날의 수당</div><div class="stat-value" id="sm-s3"></div><div class="stat-sub" id="sm-s3b"></div></div>
+    </div>
+  </div>
+
+  <p class="prose reveal">눈금의 오른쪽 끝이 특히 중요하다. 100%⁠나 0%⁠라고 단언했다가 틀리면 벌금에 끝이 없다. 이 수당표 아래에서 ‘절대’⁠라는 말은 함부로 쓸 수 없다. 통계학자 데니스 린들리는 논리적으로 확실한 경우가 아니면 0⁠이나 1⁠의 확률을 주지 말라는 원칙을 <strong>크롬웰의 규칙</strong>이라 불렀다. 1650⁠년 올리버 크롬웰이 스코틀랜드 교회 총회에 보낸 편지의 한 구절, “그대들이 틀렸을 수도 있다는 것을 생각해 보시오”⁠에서 따온 이름이다.</p>
+  <p class="prose reveal">‘자리’⁠라는 단위에도 역사가 있다. 2⁠차 세계대전 중 블레츨리 파크에서 앨런 튜링은 증거의 무게를 상용로그로 쟀다. 10⁠배의 증거를 1‘반(ban)’, 그 10⁠분의 1⁠을 ‘데시반’⁠이라 불렀는데, 해독에 쓰던 종이를 밴버리(Banbury)⁠라는 마을에서 인쇄했기 때문에 붙은 이름이다. 그 곁에서 일했던 굿이 1952⁠년 논문에서 제안한 수당이 바로 이 로그 수당이다. 섀넌(1948)⁠의 정보량도 같은 양을 밑 2⁠로 잰 것이어서, 1⁠자리(1⁠반)⁠는 약 3.32⁠비트다.</p>
+  <p class="small-note reveal">제인스의 수당표는 ‘반반(50%)’⁠이라는 예보에 0⁠을 주도록 맞춘 것이다. 같은 단위로 쓰면 여기의 수당표와는 모든 날의 수당이 똑같이 약 169.90⁠달러씩 다를 뿐이다. 모든 경우에 같은 상수를 더하거나 빼는 것은 어떤 숫자를 발표해야 유리한지를 조금도 바꾸지 않는다.</p>
+</section>
+
+<!-- ===== 04 ===== -->
+<section class="chapter-section" id="s4">
+  <div class="section-number reveal">04</div>
+  <h2 class="section-title reveal">정직은 왜 최선인가</h2>
+  <div class="section-subtitle reveal">Why Honesty Wins</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">이제부터 계산에서는 퍼센트 대신 0⁠과 1 사이의 비율을 쓰자. 믿음 \(P = p/100\), 발표 \(Q = q/100\). 예보관의 믿음대로라면 확률 \(P\)⁠로 비가 와서 \(200+100\log Q\)⁠를, 확률 \(1-P\)⁠로 맑아서 \(200+100\log(1-Q)\)⁠를 받는다. 그러니 그가 기대하는 평균 수당은</p>
+  <div class="eq reveal">$$f(P,Q) \;=\; 200 + 100\big[\,P\log Q + (1-P)\log(1-Q)\,\big]$$</div>
+  <p class="prose reveal">이다. 예를 들어 70%⁠를 믿으면서 60%⁠라고 발표하면 172.53⁠달러, 정직하게 70%⁠라고 하면 173.47⁠달러를 기대할 수 있다. 평균 94⁠센트 차이다. 우연이 아니다.</p>
+
+  <div class="thm reveal"><span class="thm-label">정리 1 · 정직이 최선</span>\(0&lt;P&lt;1\)⁠인 어떤 믿음 \(P\)⁠에 대해서도, 평균 수당 \(f(P,Q)\)⁠는 \(Q=P\)⁠일 때, 그리고 그때에만 가장 크다.</div>
+
+  <details class="proof reveal">
+    <summary>증명 — 부등식 하나면 된다</summary>
+    <div class="proof-body">
+      <p>미적분은 필요 없다. 정직할 때와 아닐 때의 차이를 정리하면</p>
+      <div class="eq">$$f(P,P) - f(P,Q) \;=\; 100\Big[\,P\log\frac{P}{Q} + (1-P)\log\frac{1-P}{1-Q}\,\Big] \;=:\; 100\,D(P\,\|\,Q).$$</div>
+      <p>이제 로그 곡선이 \(x=1\)⁠에서 그은 접선 아래에 놓인다는 사실, 곧 \(\ln x \le x-1\)(등호는 \(x=1\)⁠일 때만)⁠을 쓴다. 상용로그는 자연로그를 \(\ln 10\)⁠으로 나눈 것이므로</p>
+      <div class="eq">$$\begin{aligned} -D(P\,\|\,Q) &= P\log\frac{Q}{P} + (1-P)\log\frac{1-Q}{1-P} \\[4pt] &\le \frac{1}{\ln 10}\Big[P\Big(\frac{Q}{P}-1\Big) + (1-P)\Big(\frac{1-Q}{1-P}-1\Big)\Big] \\[4pt] &= \frac{(Q-P)+(P-Q)}{\ln 10} \;=\; 0. \end{aligned}$$</div>
+      <p>등호는 \(Q/P=1\)⁠일 때만 성립한다. 따라서 \(D(P\|Q)\ge 0\)⁠이고, 0⁠이 되는 것은 \(Q=P\)⁠일 때뿐이다. ∎</p>
+    </div>
+  </details>
+
+  <p class="prose reveal">\(D(P\|Q)\)⁠는 정보이론에서 <strong>쿨백–라이블러 발산</strong>(상대 엔트로피)⁠이라 부르는 양이다. 그러니 이렇게 말할 수 있다. <span class="hi">거짓말의 평균 비용은 \(100\times D(\text{믿음}\,\|\,\text{발표})\)⁠달러다.</span> 계산 전체를 한 줄로 요약해 두자.</p>
+
+  <div class="identity reveal">
+    <span class="tok tok-pay">평균 수당</span> = 200 − 100 × (
+    <span class="tok tok-unc">\(H(P)\) · 불확실성</span> +
+    <span class="tok tok-lie">\(D(P\|Q)\) · 거짓말</span> )
+  </div>
+  <p class="small-note reveal" style="text-align:center">여기서 \(H(P) = -P\log P-(1-P)\log(1-P)\)⁠이다.</p>
+
+  <div class="ibox reveal" id="ibox-lie">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">거짓말의 값</div>
+    <div class="ibox-desc">막대 전체가 기본급 200⁠달러다. 믿음과 발표를 움직여, 불확실성과 거짓말이 각각 얼마씩 떼어 가는지 보라.</div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>믿음 P</span> <b id="lie-pv">90%</b></span><input type="range" id="lie-p" min="1" max="99" value="90" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>발표 Q</span> <b id="lie-qv">51%</b></span><input type="range" id="lie-q" class="blue" min="0" max="100" value="51" step="1"></label>
+    </div>
+    <div class="btn-row" style="margin-bottom:1.2rem" id="lie-presets">
+      <span class="row-label">예</span>
+      <button type="button" class="btn" data-p="70" data-q="65">70 → 65</button>
+      <button type="button" class="btn" data-p="70" data-q="60">70 → 60</button>
+      <button type="button" class="btn" data-p="90" data-q="51">90 → 51 소심</button>
+      <button type="button" class="btn" data-p="90" data-q="99">90 → 99 허세</button>
+      <button type="button" class="btn" data-p="90" data-q="100">90 → 100 단언</button>
+    </div>
+    <div class="legend">
+      <span class="lg"><span class="sw" style="background:var(--c-gold)"></span>평균 수당</span>
+      <span class="lg"><span class="sw" style="background:var(--c-rose)"></span>거짓말의 값 100·D</span>
+      <span class="lg"><span class="sw" style="background:rgba(138,143,166,.6)"></span>불확실성의 몫 100·H</span>
+    </div>
+    <div class="idbar" id="lie-bar"><div class="seg-pay" id="lie-b1"></div><div class="seg-lie" id="lie-b2"></div><div class="seg-unc" id="lie-b3"></div></div>
+    <div class="idaxis"><span>0</span><span>50</span><span>100</span><span>150</span><span>200⁠달러</span></div>
+    <div class="formula-live" id="lie-formula"></div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>평균 수당</div><div class="stat-value" id="lie-s1"></div></div>
+      <div class="stat"><div class="stat-label">정직했다면</div><div class="stat-value" id="lie-s2"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>거짓말의 값</div><div class="stat-value" id="lie-s3"></div><div class="stat-sub" id="lie-s3b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-neutral)"></span>불확실성의 몫</div><div class="stat-value" id="lie-s4"></div><div class="stat-sub" id="lie-s4b"></div></div>
+    </div>
+  </div>
+
+  <ul class="prose-list reveal">
+    <li><strong>작은 거짓말은 싸고, 큰 거짓말은 비싸다.</strong> 70%⁠를 믿고 65%⁠라 하면 평균 24⁠센트, 60%⁠라 하면 94⁠센트를 잃는다. 어긋남이 두 배가 되면 비용은 약 네 배다. \(Q\)⁠가 \(P\)⁠에 가까우면 \(D(P\|Q)\)⁠가 대략 \((P-Q)^2\)⁠에 비례하기 때문이다. 90%⁠를 믿는 예보관이 원망을 피하려고 51%⁠라고 하면 하루 평균 15.30⁠달러를, 99%⁠라고 허세를 부리면 6.27⁠달러를 잃는다. 100%⁠라고 하면 10%⁠의 확률로 끝없는 벌금을 무릅쓰는 셈이어서 평균 수당은 \(-\infty\)⁠다.</li>
+    <li><strong>‘참된 확률’⁠은 필요 없었다.</strong> 증명 어디에도 예보관의 믿음 \(P\) 말고 다른 확률은 나오지 않는다. 일어나지 않은 일의 확률에는 아직 진실이 없다는 처음의 고민은 이렇게 풀린다. 이 수당표가 요구하는 것은 진실이 아니라 <span class="hi">자기 믿음에 대한 정직</span>이다.</li>
+    <li><strong>‘평균’⁠이라는 단서.</strong> 정리 1⁠은 예보관이 평균 수당을 가장 크게 하려 한다는 가정 위에 서 있다. 제인스도 이 점을 짚었다. 하루치 수당이 대수롭지 않은 금액이어서 평균만 따져도 될 때 이 논리가 통한다. 하루 수당에 생계가 걸려 있어 위험을 피하려 들면 50% 쪽으로 몸을 사리게 되고, 1⁠등에게만 큰 상을 주는 경쟁에서는 오히려 극단적인 확률이 유리해질 수 있다.</li>
+  </ul>
+  <p class="prose reveal">괄호 안의 두 항이 처음에 말한 두 덕목에 대응한다. \(D(P\|Q)\)⁠는 믿음과 발표의 어긋남이니, 덕목 (B) <strong>정직</strong>을 지키면 0⁠이 된다. 그러면 \(H(P)\)⁠는 무엇일까?</p>
+</section>
+
+<!-- ===== 05 ===== -->
+<section class="chapter-section" id="s5">
+  <div class="section-number reveal">05</div>
+  <h2 class="section-title reveal">성실의 값</h2>
+  <div class="section-subtitle reveal">What Diligence Is Worth</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">정직한 예보관이 기대하는 수당은 \(f(P,P) = 200-100\,H(P)\)⁠다. \(H(P)\)⁠는 클로드 섀넌이 정의한 <strong>정보 엔트로피</strong>를 상용로그로, 곧 ‘자리’ 단위로 잰 것이다. 확신할 때(\(P=0\) 또는 \(1\)) 0⁠이고, 반반일 때 가장 커서 \(\log 2\approx 0.301\)⁠자리, 곧 1⁠비트다. 그래서 정직한 예보관의 평균 수당은 확신할 때의 200⁠달러와 반반일 때의 169.90⁠달러 사이에 놓인다.</p>
+  <p class="prose reveal">그렇다면 늘 확신에 찬 숫자를 내면 돈을 더 버는가? 아니다. 근거 없는 확신은 정리 1⁠에 따라 고스란히 벌금이 된다. 엔트로피를 낮추는 정당한 방법은 하나뿐, <span class="hi">더 알아내는 것</span>이다. 그런데 여기에 함정이 있다. “자료를 더 모으면 불확실성이 줄어든다”⁠는 말은 하루하루에 대해서는 사실이 아니다.</p>
+  <p class="prose reveal">지난 수십 년의 기록으로 보면 이맘때 이 지역에 비가 올 확률은 20%⁠다. 예보관 <strong>갑</strong>은 아무것도 보지 않고 매일 정직하게 “20%”⁠라고 한다. 예보관 <strong>을</strong>은 레이더를 분석한다. 레이더가 보여 주는 날은 두 종류인데, 넷 중 셋은 강수확률이 10%⁠로 떨어지는 날이고 넷 중 하나는 50%⁠로 올라가는 날이다. (평균하면 다시 20%⁠다. 우연이 아니다. 자료를 본 뒤의 확률들을 각 경우가 나타날 확률로 가중평균하면, 언제나 자료를 보기 전의 확률이 된다.) 레이더가 알려 주는 확률이 실제로 맞는다고 하자.</p>
+
+  <div class="ibox reveal" id="ibox-radar">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">레이더는 얼마짜리인가</div>
+    <div class="ibox-desc">갑은 늘 평소 확률만 말하고, 을은 레이더를 보고 날마다 다른 확률을 말한다. 두 사람 모두 정직하다. 레이더의 성능을 바꿔 보라.</div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>평소 확률</span> <b id="rd-bv">20%</b></span><input type="range" id="rd-b" min="5" max="95" value="20" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>조용한 날</span> <b id="rd-lov">10%</b></span><input type="range" id="rd-lo" class="blue" min="1" max="99" value="10" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>경보가 뜬 날</span> <b id="rd-hiv">50%</b></span><input type="range" id="rd-hi" class="blue" min="1" max="99" value="50" step="1"></label>
+    </div>
+    <svg class="svgplot" id="rd-svg" role="img" aria-label="갑과 을의 기대 수당 비교"></svg>
+    <div class="stats">
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-neutral)"></span>갑 (안 본다)</div><div class="stat-value" id="rd-s1"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>을의 평균</div><div class="stat-value" id="rd-s2"></div><div class="stat-sub" id="rd-s2b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-green)"></span>정보의 값</div><div class="stat-value" id="rd-s3"></div><div class="stat-sub" id="rd-s3b"></div></div>
+      <div class="stat"><div class="stat-label">경보가 뜨는 날의 비율</div><div class="stat-value" id="rd-s4"></div></div>
+    </div>
+    <div class="verdict" id="rd-verdict"></div>
+  </div>
+
+  <p class="prose reveal">‘50%’⁠인 날, 을은 갑보다 오히려 <strong>더 모른다</strong>. 엔트로피는 0.301⁠로 갑의 0.217⁠보다 크고, 그날 기대 수당도 169.90⁠달러로 갑(178.27⁠달러)⁠보다 적다. 성실함은 매일 확신을 주지 않는다. 어떤 날은 오히려 “반반이다”⁠라고 정직하게 물러서게 만든다. 그러나 평균하면 181.89⁠달러, 갑보다 하루 <strong>3.62⁠달러</strong>를 더 번다.</p>
+
+  <div class="thm reveal"><span class="thm-label">정리 2 · 정보의 값</span>정직한 예보관이 자료 \(Y\)⁠를 보고 예보하면, 보지 않을 때보다 평균 수당이 \(100\times I(\text{날씨};Y)\)⁠달러만큼 늘어난다. 여기서 \(I\)⁠는 날씨와 \(Y\) 사이의 <strong>상호정보량</strong>, 곧 자료를 보기 전의 엔트로피에서 자료를 본 뒤의 엔트로피들의 평균을 뺀 값이다. \(I\)⁠는 언제나 0 이상이고, 자료가 날씨와 무관할 때만 0⁠이다.</div>
+
+  <p class="prose reveal">예에서 \(I = 0.217 - (\tfrac34\times 0.141 + \tfrac14\times 0.301) \approx 0.036\)⁠자리(약 0.12⁠비트)⁠이고, 100⁠을 곱하면 3.62⁠달러다. 굿이 1967⁠년에 보인 더 일반적인 정리, 곧 “공짜 정보는 기대 효용을 결코 줄이지 않는다”⁠의 특별한 경우다. 덕목 (A) <strong>성실</strong>이 보상받는다는 말의 정확한 뜻은 이것이다. <span class="hi">매일이 아니라 평균적으로, 그리고 정확히 상호정보량만큼.</span></p>
+  <p class="prose reveal">하나 더. 을이 레이더를 보고도 귀찮아서 매일 “20%”⁠라고만 말하면 어떻게 될까? 이 예보는 여전히 보정되어 있다. 20%⁠라고 한 날들에 실제로 20% 비가 온다. 하지만 을의 평균 수당은 갑과 똑같은 178.27⁠달러로 떨어진다. 아는 것을 숨기는 것도 정리 1⁠이 말하는 거짓말이고, 그 비용(하루 3.62⁠달러)⁠은 숨긴 정보의 양과 정확히 같다.</p>
+</section>
+
+<!-- ===== 06 ===== -->
+<section class="chapter-section" id="s6">
+  <div class="section-number reveal">06</div>
+  <h2 class="section-title reveal">1⁠년치 장부</h2>
+  <div class="section-subtitle reveal">A Year on the Ledger</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">지금까지의 평균은 예보관의 믿음으로 계산한 것이었다. 실제 기록으로도 같은 이야기를 할 수 있을까? 다섯 예보관에게 같은 날씨를 예보하게 해 보자. 날마다 참된 강수확률이 있고(5%⁠에서 90%⁠까지 일곱 가지), 다섯 사람 모두 그 확률을 안다. 다른 것은 말하는 방식뿐이다.</p>
+  <ul class="prose-list reveal">
+    <li><strong>정직</strong>은 아는 대로 말한다.</li>
+    <li><strong>소심</strong>은 원망이 두려워 50% 쪽으로 물러선다(50%⁠에서 떨어진 거리를 0.4⁠배로 줄인다).</li>
+    <li><strong>허세</strong>는 확신을 부풀린다(로그 오즈를 두 배로 한다. 90%⁠는 98.8%⁠가 된다).</li>
+    <li><strong>웻 바이어스</strong>는 맑을 확률의 15%⁠를 떼어 비 쪽에 얹는다.</li>
+    <li><strong>게으름</strong>은 아무것도 보지 않고 매일 “30%”⁠라고 한다. 이 기후의 평소 확률이다.</li>
+  </ul>
+
+  <div class="ibox reveal" id="ibox-season">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">한 시즌의 경주</div>
+    <div class="ibox-desc">세로축은 <span class="hi">정직과의 누적 수당 차이</span>다. 0⁠보다 위에 있으면 그날까지는 정직보다 더 번 것이다. 시즌을 여러 번 다시 돌려 보라. 짧은 시즌에서는 운이 이기기도 한다.</div>
+    <div class="controls" style="align-items:center">
+      <div class="seg" id="ss-n">
+        <button type="button" data-n="30">30⁠일</button><button type="button" data-n="100">100⁠일</button><button type="button" data-n="365" class="on">365⁠일</button><button type="button" data-n="1000">1000⁠일</button>
+      </div>
+      <button type="button" class="btn primary" id="ss-run">새 시즌 ↻</button>
+    </div>
+    <div class="legend" id="ss-legend"></div>
+    <div class="plot-wrap"><canvas class="plot" id="ss-plot" role="img" aria-label="정직한 예보관과의 누적 수당 차이"></canvas><div class="tip" id="ss-tip"></div></div>
+    <div class="evidence" id="ss-wins"></div>
+    <div class="season-grid">
+      <div>
+        <div class="season-sub" id="ss-rel-title"></div>
+        <div class="plot-wrap" style="margin-bottom:0"><canvas class="plot" id="ss-rel" role="img" aria-label="신뢰도 그림: 발표한 확률과 실제로 비가 온 비율"></canvas><div class="tip" id="ss-rel-tip"></div></div>
+      </div>
+      <div>
+        <div class="season-sub" id="ss-ledger-title"></div>
+        <table class="ledger" id="ss-ledger"></table>
+        <div class="ledger-note" id="ss-ledger-note"></div>
+      </div>
+    </div>
+    <div class="evidence" id="ss-evidence"></div>
+  </div>
+
+  <p class="prose reveal">여러 번 돌려 보면 드러나는 것이 있다. 30⁠일짜리 시즌에서 정직이 1⁠등으로 끝나는 것은 열 번에 여섯 번쯤이다. 100⁠일이면 열 번에 아홉 번, 365⁠일이면 거의 언제나다. 정리 1⁠의 ‘평균적으로’⁠는 날이 쌓이면서 ‘거의 틀림없이’⁠가 된다. 허세가 초반에 앞서 나가다가 한 번의 빗나간 단언으로 무너지는 모습도 눈여겨보라.</p>
+  <p class="prose reveal">표는 이렇게 읽는다. 1⁠년치 예보를 발표한 확률별로 묶자. 발표값이 \(q_k\)⁠였던 날들이 전체에서 차지하는 비율을 \(w_k\), 그날들에 실제로 비가 온 비율을 \(\bar o_k\), 1⁠년 전체에서 비가 온 비율을 \(\bar o\)⁠라 하면, 어떤 기록에 대해서나 다음 항등식이 성립한다.</p>
+  <div class="identity reveal">
+    <span class="tok tok-pay">하루 평균 수당</span> = 200 −
+    <span class="tok tok-unc">100·UNC</span> +
+    <span class="tok tok-info">100·RES</span> −
+    <span class="tok tok-lie">100·REL</span>
+  </div>
+  <ul class="prose-list reveal">
+    <li>\(\mathrm{UNC} = H(\bar o)\) — <strong>기후의 불확실성.</strong> 그해 날씨가 얼마나 변덕스러웠는지로 정해진다. 예보관의 몫이 아니다.</li>
+    <li>\(\mathrm{RES} = H(\bar o) - \sum_k w_k H(\bar o_k)\) — <strong>예보가 담은 정보</strong>(기상학의 ‘분해능’). “\(q_k\)⁠라고 한 날들”⁠이 실제 날씨를 얼마나 잘 갈라 놓았는지를 잰다. 성실 (A)⁠가 여기에 적힌다.</li>
+    <li>\(\mathrm{REL} = \sum_k w_k\, D(\bar o_k \,\|\, q_k)\) — <strong>보정 오차</strong>(기상학의 ‘신뢰도’). “\(q_k\)⁠라고 한 날들 중 실제로 비가 온 비율”⁠이 \(q_k\)⁠에서 얼마나 벗어났는지를 잰다. 부풀리기와 몸 사리기는 여기에 적힌다. 정직 (B)⁠의 칸이다.</li>
+  </ul>
+  <p class="prose reveal">이제 표를 다시 보라. 소심, 허세, 웻 바이어스의 ‘정보’ 칸은 정직과 <span class="hi">똑같다.</span> 아는 것이 같기 때문이다. 깎인 수당은 모두 ‘보정 오차’ 칸에 적혀 있다. 게으름은 반대다. 보정 오차는 거의 0⁠이지만(30%⁠라고 한 날들에 실제로 30%⁠쯤 비가 온다) 정보 칸이 비어 있다. 두 덕목은 장부의 서로 다른 칸에 따로 적힌다. 기상학자들이 브라이어 점수에 오래 써 온 ‘불확실성 − 분해능 + 신뢰도’ 분해의 로그판으로, 2010⁠년 바이스(Weijs) 등이 정리했다.</p>
+</section>
+
+<!-- ===== 07 ===== -->
+<section class="chapter-section" id="s7">
+  <div class="section-number reveal">07</div>
+  <h2 class="section-title reveal">증거는 곱해지고, 수당은 더해진다</h2>
+  <div class="section-subtitle reveal">Evidence Multiplies, Pay Adds</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">왜 하필 로그일까? 첫 번째 답. 로그는 곱을 합으로 바꾼다. \(\log(ab) = \log a+\log b\). 1⁠년치 수당을 더해 보자. \(i\)⁠번째 날 실제로 일어난 일에 예보관이 준 확률을 \(Q_i\)⁠라 하면</p>
+  <div class="eq reveal">$$\begin{aligned}\text{1년 수당} \;&=\; 200N - 100\sum_{i=1}^{N}\log\frac{1}{Q_i} \\[2pt] &=\; 200N - 100\log\frac{1}{Q_1Q_2\cdots Q_N}.\end{aligned}$$</div>
+  <p class="prose reveal">예보관이 날마다 그때까지 일어난 일을 반영해 예보했다면, 곱 \(Q_1Q_2\cdots Q_N\)⁠은 날마다의 예보를 확률의 곱셈 법칙으로 이어 붙인 것, 곧 <span class="hi">예보관이 실제로 일어난 1⁠년 날씨 전체에 준 확률</span>이다. 1⁠년 수당은 결국 이 숫자 하나로 정해진다. 두 예보관 A, B⁠를 비교하면 기본급은 지워지고 이것만 남는다.</p>
+  <div class="eq reveal">$$\text{A의 수당} - \text{B의 수당} \;=\; 100\log\frac{\text{A가 실제 날씨에 준 확률}}{\text{B가 실제 날씨에 준 확률}}.$$</div>
+  <p class="prose reveal">A⁠가 1⁠년 동안 300⁠달러를 더 벌었다면, 실제로 일어난 날씨는 A⁠의 예보 아래에서 B⁠의 예보 아래보다 \(10^3 = 1000\)⁠배 더 그럴듯했다는 뜻이다. 통계학에서 <strong>베이즈 인자</strong>라 부르는 바로 그 양이고, 튜링의 단위로는 3⁠반, 곧 30⁠데시반의 증거다. 로그 수당의 차액은 “A⁠가 B⁠보다 날씨를 더 잘 안다”⁠는 가설을 지지하는 <span class="hi">증거의 무게 그 자체</span>다. 위의 경주 아래쪽에, 방금 돌린 시즌에 대해 같은 문장이 적혀 있다.</p>
+  <p class="prose reveal">섀넌의 눈으로 보아도 같다. \(\sum_i \log_2(1/Q_i)\)⁠는 예보관의 확률을 이용해 1⁠년 날씨를 0⁠과 1⁠로 압축해 기록할 때 드는 비트 수와 거의 같다. <span class="ac">좋은 예보관은 좋은 압축기다.</span> 기상학자 로울스턴과 스미스(2002)⁠가 로그 점수에 ‘무지(ignorance)’⁠라는 이름을 붙여 예보 평가에 쓰자고 제안한 것도 이 관점에서였다.</p>
+</section>
+
+<!-- ===== 08 ===== -->
+<section class="chapter-section" id="s8">
+  <div class="section-number reveal">08</div>
+  <h2 class="section-title reveal">그릇과 우산</h2>
+  <div class="section-subtitle reveal">The Bowl and the Umbrella</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">정직한 수당표는 로그뿐일까? 그렇지 않다. 비와 맑음처럼 결과가 둘뿐이면 정직을 최선으로 만드는 수당표는 무수히 많다. 비가 오면 \(o=1\), 맑으면 \(o=0\)⁠으로 두고 \((o-Q)^2\)⁠에 비례해 깎는 브라이어의 이차 점수도 정직한 수당표이고, 기상 예보 검증에서는 오히려 이쪽이 더 널리 쓰인다.</p>
+  <p class="prose reveal">이 모든 수당표를 한 그림으로 볼 수 있다. 가로축에 믿음 \(P\)⁠를, 세로축에 정직할 때의 평균 수당 \(G(P)\)⁠를 놓으면 아래로 볼록한 <strong>그릇</strong>이 생긴다. 로그 수당표의 그릇은 \(G(P) = 200-100H(P)\)⁠이고, 브라이어 규칙의 그릇은 포물선이다.</p>
+
+  <div class="ibox reveal" id="ibox-bowl">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">그릇, 접선, 현</div>
+    <div class="ibox-desc" id="bw-desc"></div>
+    <div class="controls">
+      <div class="seg" id="bw-mode">
+        <button type="button" data-mode="tan" class="on">접선 · 정직</button><button type="button" data-mode="chord">현 · 성실</button><button type="button" data-mode="all">모든 접선</button>
+      </div>
+      <button type="button" class="btn primary" id="bw-flip" style="display:none">뒤집기 ⇅</button>
+    </div>
+    <div class="plot-wrap"><canvas class="plot" id="bw-plot" role="img" aria-label="정직할 때의 평균 수당 곡선과 접선, 현"></canvas></div>
+    <div class="controls" id="bw-ctl-tan">
+      <label class="ctl"><span class="ctl-label"><span>믿음 P</span> <b id="bw-pv">90%</b></span><input type="range" id="bw-p" min="1" max="99" value="90" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>발표 Q (접점)</span> <b id="bw-qv">51%</b></span><input type="range" id="bw-q" class="blue" min="1" max="99" value="51" step="1"></label>
+    </div>
+    <div class="controls" id="bw-ctl-chord" style="display:none">
+      <label class="ctl"><span class="ctl-label"><span>조용한 날</span> <b id="bw-lov">10%</b></span><input type="range" id="bw-lo" class="blue" min="1" max="99" value="10" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>평소 확률</span> <b id="bw-bv">20%</b></span><input type="range" id="bw-b" min="2" max="98" value="20" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>경보가 뜬 날</span> <b id="bw-hiv">50%</b></span><input type="range" id="bw-hi" class="blue" min="1" max="99" value="50" step="1"></label>
+    </div>
+    <div class="stats" id="bw-stats"></div>
+  </div>
+
+  <ul class="prose-list reveal">
+    <li><strong>수당표 만들기.</strong> 발표값 \(Q\)⁠에서 그릇에 접선을 긋는다. 비가 오면 그 접선의 오른쪽 끝(\(P=1\)) 높이를, 맑으면 왼쪽 끝(\(P=0\)) 높이를 준다. 로그 그릇에 이렇게 하면 정확히 3⁠절의 수당표가 나온다.</li>
+    <li><strong>정직(정리 1).</strong> 믿음이 \(P\)⁠인 예보관의 평균 수당은 오른쪽 끝 높이에 \(P\)⁠를, 왼쪽 끝 높이에 \(1-P\)⁠를 곱해 더한 값, 곧 같은 접선의 \(P\)⁠에서의 높이다. 볼록한 그릇은 자기 접선들보다 늘 위에 있으므로 이 값은 \(G(P)\)⁠를 넘지 못하고, 접점이 \(P\)⁠일 때만 같아진다. <span class="hi">접선과 그릇 사이의 틈이 거짓말의 값이다.</span> 로그 그릇에서는 정확히 \(100\times D(P\|Q)\)⁠다.</li>
+    <li><strong>성실(정리 2).</strong> 자료를 본 뒤의 믿음들은 평균하면 원래 믿음이 된다. 볼록한 그릇 위의 두 점을 잇는 현은 그릇보다 위에 있으므로(옌센 부등식), 자료를 본 뒤의 평균 수당은 보기 전보다 작을 수 없다. <span class="hi">현과 그릇 사이의 틈이 정보의 값이다.</span></li>
+  </ul>
+  <p class="prose reveal">거꾸로, 정직한 수당표는 모두 이런 식으로 어떤 볼록한 그릇에서 나온다(매카시 1956, 새비지 1971). 정직과 성실이라는 두 덕목은 결국 <span class="ac">그릇이 볼록하다</span>는 한 가지 사실의 두 얼굴이다.</p>
+  <p class="prose reveal">이제 세 번째 탭에서 접선을 모두 그리고, 그림을 뒤집어 보라. 그릇은 <strong>우산</strong>이 된다. 수당 대신 놀람을 세로축에 놓은 그림이고, 우산의 곡선은 엔트로피 \(H(P)\)⁠다. 이 장의 첫 화면이 바로 이 그림이었다. 아치의 왼쪽 발은 비 올 확률 0%, 오른쪽 발은 100%. 떨어지는 것 가운데 푸른 빗줄기의 비율이 그 자리의 확률이다. 무엇이 떨어지든 우산에 닿으면 접선을 따라 흩어지고, 어떤 접선도 우산 안으로는 들어오지 못한다. 어떤 발표로도 평균 놀람을 엔트로피 아래로 낮출 수는 없다. 날씨로 그린 정리 1⁠이다.</p>
+
+  <p class="prose reveal">그렇다면 로그는 무엇이 특별한가? 수당이 <span class="hi">실제로 일어난 일에 준 확률에만</span> 달려 있다는 점이다. 로그 수당표는 일어나지 않은 일들에 확률을 어떻게 나눠 주었는지는 묻지 않는다. 결과가 둘뿐이면 이 조건은 아무 제약도 되지 않는다. 비에 준 확률이 정해지면 맑음에 준 확률도 정해지기 때문이다. 결과가 셋 이상이면 사정이 다르다.</p>
+
+  <div class="ibox reveal" id="ibox-tri">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">일어나지 않은 일에 대하여</div>
+    <div class="ibox-desc">비·맑음·눈을 예보하는 두 사람. A⁠는 (50%, 25%, 25%)⁠라고 했다. B⁠도 비에 50%⁠를 주었지만 나머지를 다르게 나눴다. B⁠의 나눔을 바꾸고, 실제 날씨를 골라 보라.</div>
+    <div class="tri-row"><div class="tri-name">A</div><div class="tri-bar" id="tri-a"></div></div>
+    <div class="tri-row"><div class="tri-name">B</div><div class="tri-bar" id="tri-b"></div></div>
+    <div class="legend" style="margin-top:.7rem">
+      <span class="lg"><span class="sw" style="background:var(--c-blue)"></span>비</span>
+      <span class="lg"><span class="sw" style="background:var(--c-gold)"></span>맑음</span>
+      <span class="lg"><span class="sw" style="background:var(--c-violet)"></span>눈</span>
+    </div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>B⁠가 맑음에 준 확률</span> <b id="tri-xv">10%</b></span><input type="range" id="tri-x" min="0" max="50" value="10" step="1"></label>
+      <div class="btn-row" id="tri-out"><span class="row-label">실제 날씨</span>
+        <button type="button" class="btn on" data-o="0">비</button><button type="button" class="btn" data-o="1">맑음</button><button type="button" class="btn" data-o="2">눈</button>
+      </div>
+    </div>
+    <table class="tri-table" id="tri-table"></table>
+    <div class="verdict" id="tri-verdict"></div>
+  </div>
+
+  <div class="thm reveal"><span class="thm-label">정리 3 · 로그의 유일성</span>결과가 셋 이상일 때, 수당이 실제로 일어난 결과와 그 결과에 준 확률에만 달려 있으면서 정직이 최선인 수당표는 (약간의 매끄러움 조건 아래) \(a\log(\text{확률})+b\) 꼴뿐이다. 여기서 \(a&gt;0\)⁠이고, \(b\)⁠는 결과에 따라 달라도 된다.<span class="thm-attr">— 베르나르도 (1979)</span></div>
+
+  <p class="prose reveal">“일어난 일만 보고 판단한다”⁠는 원칙을 받아들이는 순간, 로그는 선택이 아니라 결론이 된다. 그렇게 결론으로 얻은 로그가, 섀넌이 정보를 재고 튜링이 증거의 무게를 재던 바로 그 로그다.</p>
+</section>
+
+<!-- ===== 09 ===== -->
+<section class="chapter-section" id="s9">
+  <div class="section-number reveal">09</div>
+  <h2 class="section-title reveal">오늘의 예보관들</h2>
+  <div class="section-subtitle reveal">Today's Forecasters</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">오늘날 가장 부지런한 예보관은 아마 대형 언어 모델일 것이다. 이 모델은 다음에 올 단어(정확히는 ‘토큰’⁠이라 부르는 단어 조각)⁠의 확률을 예보하고, 사전 학습은 실제로 나온 단어에 준 확률의 로그를 평균적으로 키우는 방향으로 이루어진다. 흔히 ‘교차 엔트로피 손실’⁠이라 부르는 이 학습 목표는, 수만 개가 넘는 결과를 놓고 쓴 <span class="hi">로그 수당표</span>다. 결과가 셋 이상이니 정리 3⁠이 말하는 바로 그 상황이기도 하다.</p>
+
+  <div class="ibox reveal" id="ibox-lm">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">다음 단어 예보</div>
+    <div class="ibox-desc">모델의 예보가 아래와 같다고 하자(설명을 위해 지어낸 확률이다). 실제로 나온 단어를 골라 보라. 그 단어에서 모델이 치르는 손실이 곧 놀람이다.</div>
+    <div class="lm-sentence" id="lm-sentence"></div>
+    <div class="lm-list" id="lm-list"></div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">실제 단어에 준 확률</div><div class="stat-value" id="lm-s1"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>놀람 = 손실</div><div class="stat-value" id="lm-s2"></div><div class="stat-sub" id="lm-s2b"></div></div>
+      <div class="stat"><div class="stat-label">수당표로 치면</div><div class="stat-value" id="lm-s3"></div><div class="stat-sub" id="lm-s3b"></div></div>
+    </div>
+  </div>
+
+  <p class="prose reveal">흥미로운 기록이 있다. GPT-4 기술 보고서(2023)⁠에 따르면, 사전 학습만 마친 모델은 객관식 문제에서 자기 답에 매긴 확신이 실제 정답률과 잘 맞았다. 그런데 사람의 선호에 맞추는 추가 학습(RLHF) 뒤에는 이 보정이 크게 나빠졌다. 시청자의 반응을 수당표로 삼은 텔레비전 예보가 보정에서 멀어졌던 것처럼.</p>
+  <p class="prose reveal">정직한 예보관은 어떻게 찾을 수 있을까? 찾을 필요가 없다. 만들면 된다. 놀람 한 자리마다 수당을 깎는 수당표를 주면, 자기 믿음을 그대로 말하는 것이 최선의 전략이 되고, 더 알아내는 것은 평균적으로 정확히 정보량만큼 이득이 된다.</p>
+
+  <div class="pull-quote reveal">정직은 미덕이기 이전에, 잘 설계된 수당표 아래에서는 하나의 정리다.</div>
+</section>
+
+<!-- ===== REFERENCES ===== -->
+<div class="ref-section reveal">
+  <div class="ref-heading">더 읽을 거리</div>
+  <ul class="ref-list">
+    <li><span class="ref-author">E. T. Jaynes</span>, <span class="ref-title">Probability Theory: The Logic of Science</span>, Cambridge University Press (2003), §13.5 “The honest weatherman”.</li>
+    <li><span class="ref-author">G. W. Brier</span>, “Verification of forecasts expressed in terms of probability”, <span class="ref-title">Monthly Weather Review</span> 78 (1950), 1–3.</li>
+    <li><span class="ref-author">I. J. Good</span>, “Rational decisions”, <span class="ref-title">Journal of the Royal Statistical Society B</span> 14 (1952), 107–114.</li>
+    <li><span class="ref-author">J. McCarthy</span>, “Measures of the value of information”, <span class="ref-title">PNAS</span> 42 (1956).</li>
+    <li><span class="ref-author">L. J. Savage</span>, “Elicitation of personal probabilities and expectations”, <span class="ref-title">JASA</span> 66 (1971).</li>
+    <li><span class="ref-author">I. J. Good</span>, “On the principle of total evidence”, <span class="ref-title">British Journal for the Philosophy of Science</span> 17 (1967), 319–321.</li>
+    <li><span class="ref-author">J. M. Bernardo</span>, “Expected information as expected utility”, <span class="ref-title">Annals of Statistics</span> 7 (1979), 686–690.</li>
+    <li><span class="ref-author">I. J. Good</span>, “A. M. Turing's statistical work in World War II”, <span class="ref-title">Biometrika</span> 66 (1979), 393–396.</li>
+    <li><span class="ref-author">A. H. Murphy, R. L. Winkler</span>, “Reliability of subjective probability forecasts of precipitation and temperature”, <span class="ref-title">Applied Statistics</span> 26 (1977), 41–47.</li>
+    <li><span class="ref-author">M. S. Roulston, L. A. Smith</span>, “Evaluating probabilistic forecasts using information theory”, <span class="ref-title">Monthly Weather Review</span> 130 (2002), 1653–1660.</li>
+    <li><span class="ref-author">T. Gneiting, A. E. Raftery</span>, “Strictly proper scoring rules, prediction, and estimation”, <span class="ref-title">JASA</span> 102 (2007), 359–378.</li>
+    <li><span class="ref-author">S. V. Weijs, R. van Nooijen, N. van de Giesen</span>, “Kullback–Leibler divergence as a forecast skill score with classic reliability–resolution–uncertainty decomposition”, <span class="ref-title">Monthly Weather Review</span> 138 (2010), 3387–3399.</li>
+    <li><span class="ref-author">N. Silver</span>, <span class="ref-title">The Signal and the Noise</span> (2012), 4⁠장.</li>
+    <li><span class="ref-author">OpenAI</span>, <span class="ref-title">GPT-4 Technical Report</span> (2023), 그림 8.</li>
+    <li><span class="ref-author">김상현</span>, <span class="ref-title" style="font-style:normal">『수학은 상상』</span>, 7⁠장 「일기예보의 정확도를 높이는 법」.</li>
+  </ul>
+</div>
+
+</div><!-- /chapter-body -->
+
+<script>
+/* ============================================================
+   HERO — the umbrella of uncertainty
+   The arch is the entropy curve H(P). P runs from 0% (left: clear
+   skies, gold) to 100% (right: rain, blue); at each P, a fraction P
+   of what falls is rain. Whatever lands on the arch leaves along a
+   tangent line, and the tangents of a concave curve never enter it.
+   That is Theorem 1, drawn upside down.
+   ============================================================ */
+(function () {
+  'use strict';
+  var cv = document.getElementById('heroCanvas');
+  var hero = document.getElementById('hero');
+  if (!cv || !hero || !cv.getContext) return;
+  var ctx = cv.getContext('2d');
+  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var bot = !!navigator.webdriver;
+
+  var LN2 = Math.LN2;
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+  function hN(P) { return (P <= 0 || P >= 1) ? 0 : -(P * Math.log(P) + (1 - P) * Math.log(1 - P)) / LN2; }
+  function dhN(P) { return Math.log((1 - P) / P) / LN2; }
+
+  var GOLD = [246, 200, 108], CREAM = [238, 233, 222], BLUE = [108, 180, 255];
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function colP(P) {
+    if (P < 0.5) { var t = P / 0.5; return mix(GOLD, CREAM, t * t * t); }
+    var u = (1 - P) / 0.5; return mix(BLUE, CREAM, u * u * u);
+  }
+  function rgba(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a.toFixed(4) + ')'; }
+  function mk(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+
+  var W = 0, H = 0, DPR = 1, G = {}, quality = 2;
+  var bg = null, sky = null, skyX = null, room = null, netCv = null;
+  var cloudA = null, cloudB = null, glowW = null, glowG = null, glowB = null, strkG = null, strkB = null;
+
+  /* ---------- sprites ---------- */
+  function makeGlow(c) {
+    var s = mk(64, 64), g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, rgba(c, 1)); gr.addColorStop(0.18, rgba(c, 0.55)); gr.addColorStop(0.5, rgba(c, 0.12)); gr.addColorStop(1, rgba(c, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return s;
+  }
+  function makeStreak(c) {
+    var s = mk(8, 96), g = s.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 96);
+    gr.addColorStop(0, rgba(c, 0)); gr.addColorStop(0.55, rgba(c, 0.28)); gr.addColorStop(0.93, rgba(c, 1)); gr.addColorStop(1, rgba(mix(c, [255, 255, 255], 0.6), 1));
+    g.fillStyle = gr; g.fillRect(3, 0, 2, 96);
+    g.globalAlpha = 0.35; g.fillRect(2, 0, 4, 96);
+    return s;
+  }
+  function makeCloud(seed, tw, th, base) {
+    // horizontally tileable fractal value noise; alpha fades towards the bottom
+    var s = mk(tw, th), g = s.getContext('2d'), img = g.createImageData(tw, th), d = img.data;
+    var a0 = seed;
+    function rnd() { a0 |= 0; a0 = a0 + 0x6D2B79F5 | 0; var t = Math.imul(a0 ^ a0 >>> 15, 1 | a0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+    var oct = [], o, px = 4, py = 3, i;
+    for (o = 0; o < 5; o++) { var arr = new Float32Array(px * (py + 1)); for (i = 0; i < arr.length; i++) arr[i] = rnd(); oct.push({ px: px, py: py, a: arr }); px *= 2; py *= 2; }
+    for (var y = 0; y < th; y++) {
+      var fy = y / th, fade = Math.pow(1 - fy, 1.6) * smooth(0, 0.08, fy + 0.08);
+      for (var x = 0; x < tw; x++) {
+        var n = 0, amp = 0.5, tot = 0;
+        for (o = 0; o < 5; o++) {
+          var oc = oct[o], gx = x / tw * oc.px, gy = fy * oc.py, x0 = Math.floor(gx), y0 = Math.floor(gy), tx = gx - x0, ty = gy - y0;
+          tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+          var x1 = (x0 + 1) % oc.px, a = oc.a;
+          var v = lerp(lerp(a[y0 * oc.px + x0], a[y0 * oc.px + x1], tx), lerp(a[(y0 + 1) * oc.px + x0], a[(y0 + 1) * oc.px + x1], tx), ty);
+          n += v * amp; tot += amp; amp *= 0.5;
+        }
+        n /= tot;
+        var k = (y * tw + x) * 4;
+        d[k] = base[0]; d[k + 1] = base[1]; d[k + 2] = base[2]; d[k + 3] = smooth(0.46, 0.74, n) * fade * 255;
+      }
+    }
+    g.putImageData(img, 0, 0); return s;
+  }
+
+  /* ---------- geometry ---------- */
+  function domeY(x) { return G.yB - G.A * hN((x - G.xL) / G.dW); }
+  function tangent(P) {
+    P = clamp(P, 0.004, 0.996);
+    var x = G.xL + P * G.dW, y = G.yB - G.A * hN(P), dx = G.dW, dy = -G.A * dhN(P), n = Math.sqrt(dx * dx + dy * dy);
+    return { P: P, x: x, y: y, ux: dx / n, uy: dy / n };
+  }
+  function domePath(c, close) {
+    c.beginPath();
+    for (var i = 0, n = 120; i <= n; i++) {
+      var P = 0.5 - 0.5 * Math.cos(Math.PI * i / n), x = G.xL + P * G.dW, y = G.yB - G.A * hN(P);
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    if (close) { c.lineTo(G.xR, H + 40); c.lineTo(G.xL, H + 40); c.closePath(); }
+  }
+  function lineGrad(c, T, L, col, peak, core) {
+    var g = c.createLinearGradient(T.x - T.ux * L, T.y - T.uy * L, T.x + T.ux * L, T.y + T.uy * L);
+    g.addColorStop(0, rgba(col, 0));
+    g.addColorStop(0.5 - core * 3.2, rgba(col, peak * 0.16));
+    g.addColorStop(0.5 - core, rgba(col, peak * 0.5));
+    g.addColorStop(0.5, rgba(col, peak));
+    g.addColorStop(0.5 + core, rgba(col, peak * 0.5));
+    g.addColorStop(0.5 + core * 3.2, rgba(col, peak * 0.16));
+    g.addColorStop(1, rgba(col, 0));
+    return g;
+  }
+  function strokeTangent(c, T, L) { c.beginPath(); c.moveTo(T.x - T.ux * L, T.y - T.uy * L); c.lineTo(T.x + T.ux * L, T.y + T.uy * L); c.stroke(); }
+  function outward(T) { var nx = T.uy, ny = -T.ux; if (ny > 0) { nx = -nx; ny = -ny; } return [nx, ny]; }
+
+  function drawArch(c, open) {
+    var g = c.createLinearGradient(Math.max(G.xL, -W * 0.2), 0, Math.min(G.xR, W * 1.2), 0), i, T, n;
+    g.addColorStop(0, rgba(GOLD, 0.85)); g.addColorStop(0.5, rgba(CREAM, 0.7)); g.addColorStop(1, rgba(BLUE, 0.85));
+    c.strokeStyle = g; domePath(c, false);
+    c.globalAlpha = 0.035 * open; c.lineWidth = 26; c.stroke();
+    c.globalAlpha = 0.07 * open; c.lineWidth = 9; c.stroke();
+    c.globalAlpha = 0.16 * open; c.lineWidth = 3.5; c.stroke();
+    c.globalAlpha = 0.62 * open; c.lineWidth = 1.1; c.stroke();
+    // a scale along the arch: one tick every 10%
+    c.lineWidth = 1; c.beginPath();
+    for (i = 1; i <= 9; i++) { T = tangent(i / 10); n = outward(T); var tk = i === 5 ? 9 : 5; c.moveTo(T.x + n[0] * 3, T.y + n[1] * 3); c.lineTo(T.x + n[0] * (3 + tk), T.y + n[1] * (3 + tk)); }
+    c.globalAlpha = 0.5 * open; c.stroke(); c.globalAlpha = 1;
+  }
+
+  var NET = [], NETN = 64;
+  function layout() {
+    var r = hero.getBoundingClientRect();
+    W = Math.max(320, r.width); H = Math.max(480, r.height);
+    var cap = quality === 2 ? 2 : quality === 1 ? 1.5 : 1, budget = quality === 2 ? 3.4e6 : quality === 1 ? 2.2e6 : 1.4e6;
+    DPR = Math.min(window.devicePixelRatio || 1, cap);
+    if (W * H * DPR * DPR > budget) DPR = Math.max(1, Math.sqrt(budget / (W * H)));
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    var k = clamp((W / H - 0.62) / (1.5 - 0.62), 0, 1);
+    var dW = lerp(1.3 * W, Math.min(0.78 * W, 1.5 * H), k);
+    G = { dW: dW, xL: (W - dW) / 2, xR: (W + dW) / 2, yB: H * 1.03, yT: H * lerp(0.165, 0.135, k), k: k };
+    G.A = G.yB - G.yT; G.L = 1.25 * Math.max(W, H);
+    var q = quality === 2 ? 1 : quality === 1 ? 0.75 : 0.5;
+    G.rate = clamp(W * lerp(0.62, 0.36, k), 150, 540) * q; G.pStr = clamp(15 * q / G.rate, 0.02, 0.2); G.pRun = clamp(30 * q / G.rate, 0.04, 0.3);
+    G.maxStr = (W * H > 6e5 ? 50 : 28) * q; G.maxRun = (W * H > 6e5 ? 80 : 44) * q;
+
+    var g, b, R = Math.max(W, H);
+    // static sky (half resolution: it is all soft gradients)
+    var hs = 0.5; bg = mk(W * hs, H * hs); b = bg.getContext('2d'); b.scale(hs, hs);
+    g = b.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#070a16'); g.addColorStop(0.45, '#05070f'); g.addColorStop(1, '#04050c');
+    b.fillStyle = g; b.fillRect(0, 0, W, H);
+    g = b.createRadialGradient(W * 0.04, H * 0.02, 0, W * 0.04, H * 0.02, R * 0.78);
+    g.addColorStop(0, 'rgba(226,170,84,0.30)'); g.addColorStop(0.35, 'rgba(196,140,70,0.11)'); g.addColorStop(1, 'rgba(196,140,70,0)');
+    b.fillStyle = g; b.fillRect(0, 0, W, H);
+    g = b.createRadialGradient(W * 0.98, 0, 0, W * 0.98, 0, R * 0.8);
+    g.addColorStop(0, 'rgba(58,110,220,0.30)'); g.addColorStop(0.4, 'rgba(46,84,180,0.10)'); g.addColorStop(1, 'rgba(46,84,180,0)');
+    b.fillStyle = g; b.fillRect(0, 0, W, H);
+    sky = mk(W * hs, H * hs); skyX = sky.getContext('2d');
+
+    // the dry, quiet room under the arch (static)
+    room = mk(cv.width, cv.height); b = room.getContext('2d'); b.setTransform(DPR, 0, 0, DPR, 0, 0);
+    domePath(b, true);
+    g = b.createLinearGradient(0, G.yT, 0, H); g.addColorStop(0, 'rgba(5,6,13,0.90)'); g.addColorStop(0.5, 'rgba(4,5,12,0.96)'); g.addColorStop(1, 'rgba(4,5,12,1)');
+    b.fillStyle = g; b.fill(); b.save(); b.clip(); b.globalCompositeOperation = 'lighter';
+    g = b.createRadialGradient(W * 0.5, G.yT + G.A * 0.02, 0, W * 0.5, G.yT + G.A * 0.02, G.A * 0.9);
+    g.addColorStop(0, 'rgba(214,170,92,0.16)'); g.addColorStop(0.45, 'rgba(180,140,84,0.05)'); g.addColorStop(1, 'rgba(180,140,84,0)');
+    b.fillStyle = g; b.fillRect(0, 0, W, H); b.restore();
+
+    // the woven net of tangents + the arch (static once the opening is over)
+    netCv = mk(cv.width, cv.height); b = netCv.getContext('2d'); b.setTransform(DPR, 0, 0, DPR, 0, 0); b.globalCompositeOperation = 'lighter'; b.lineWidth = 1;
+    NET = [];
+    for (var i = 0; i < NETN; i++) {
+      var u = (i + 0.5) / NETN, P = 0.5 - 0.5 * Math.cos(Math.PI * (0.035 + 0.93 * u));
+      var T = tangent(P); T.col = colP(P); T.grad = lineGrad(ctx, T, G.L, T.col, 0.2, 0.05); NET.push(T);
+      b.strokeStyle = lineGrad(b, T, G.L, T.col, 0.2, 0.05); strokeTangent(b, T, G.L);
+    }
+    drawArch(b, 1);
+
+    drops.length = 0; strings.length = 0; sparks.length = 0; flashes.length = 0; runners.length = 0;
+    dust = [];
+    var n = Math.round(clamp(W * H / 26000, 18, 54));
+    for (i = 0; i < n; i++) dust.push({ P: lerp(0.14, 0.86, Math.random()), f: Math.random(), ph: Math.random() * 6.28, sp: lerp(0.008, 0.03, Math.random()), r: lerp(0.5, 1.5, Math.random()), w: lerp(0.4, 1.2, Math.random()) });
+    skyTick = 0;
+  }
+
+  /* ---------- actors ---------- */
+  var drops = [], strings = [], sparks = [], flashes = [], dust = [], runners = [];
+  function spawnDrop() {
+    var x = lerp(-0.03 * W, 1.03 * W, Math.random()), P = clamp((x - G.xL) / G.dW, 0, 1);
+    var rain = Math.random() < P, z = 0.45 + 0.55 * Math.random(), base = clamp(H, 620, 980);
+    var v = (rain ? lerp(1.0, 1.5, Math.random()) : lerp(0.6, 0.92, Math.random())) * base * (0.5 + 0.5 * z);
+    var near = Math.random() < 0.035;
+    if (near) { z = 1.7 + Math.random() * 0.9; v *= 1.5; }
+    drops.push({ x: x, y: -20 - Math.random() * 60, v: v, z: z, rain: rain, near: near });
+  }
+  function impact(x, P, rain) {
+    var T = tangent(P), col = rain ? BLUE : GOLD, n = outward(T), i, cnt = rain ? 2 : 1;
+    if (sparks.length < 420) for (i = 0; i < cnt; i++) {
+      var a = lerp(-1, 1, Math.random()), sp = lerp(50, rain ? 230 : 130, Math.random());
+      sparks.push({ x: T.x, y: T.y - 1, vx: (n[0] * 0.75 + T.ux * a) * sp, vy: (n[1] * 0.75 + T.uy * a) * sp, t: 0, life: lerp(0.3, 0.7, Math.random()), rain: rain });
+    }
+    if (runners.length < G.maxRun && Math.random() < G.pRun && Math.abs(P - 0.5) > 0.015) runners.push({ P: T.P, v: lerp(20, 70, Math.random()), dir: P < 0.5 ? -1 : 1, rain: rain, t: 0, a: lerp(0.55, 1, Math.random()), sn: 1 });
+    if (strings.length < G.maxStr && Math.random() < G.pStr) {
+      var dir = Math.abs(T.uy) < 0.06 ? (Math.random() < 0.5 ? -1 : 1) : (T.uy > 0 ? 1 : -1), c2 = mix(col, CREAM, 0.18);
+      strings.push({ T: T, col: c2, rain: rain, t: 0, life: lerp(1.9, 3.3, Math.random()), dir: dir, v0: lerp(140, 320, Math.random()), acc: lerp(900, 1700, Math.random()), grad: lineGrad(ctx, T, G.L, c2, 1, 0.045), amp: lerp(0.5, 1, Math.random()) });
+      flashes.push({ x: T.x, y: T.y, t: 0, rain: rain });
+    }
+  }
+
+  /* ---------- pointer: the rolling tangent ---------- */
+  var rodP = 0.76, rodTarget = 0.5, lastPtr = -1e9, now = 0;
+  function onPtr(e) {
+    if (now < 2.4) return;
+    var r = cv.getBoundingClientRect();
+    rodTarget = clamp((e.clientX - r.left - G.xL) / G.dW, 0.03, 0.97); lastPtr = now;
+  }
+  hero.addEventListener('pointermove', onPtr, { passive: true });
+  hero.addEventListener('pointerdown', onPtr, { passive: true });
+
+  /* ---------- frame ---------- */
+  var t0 = 0, last = 0, acc = 0, flashT = 3.5, flashAt = [], visible = true, running = false, skyTick = 0, slow = 0;
+  function frame(ts) {
+    if (!running) return;
+    if (!last) last = ts;
+    var raw = (ts - last) / 1000, dt = Math.min(0.05, raw); last = ts; now += dt;
+    // if the device struggles, quietly lower the resolution and the amount of rain
+    if (!bot && now > 4 && quality > 0) { slow = raw > 0.03 ? slow + 1 : Math.max(0, slow - 0.4); if (slow > 50) { quality--; slow = 0; layout(); } }
+    step(dt); draw();
+    requestAnimationFrame(frame);
+  }
+  function step(dt) {
+    var i, d, s;
+    acc += dt * G.rate * smooth(0.5, 3.2, now);
+    while (acc >= 1) { acc -= 1; spawnDrop(); }
+    for (i = drops.length - 1; i >= 0; i--) {
+      d = drops[i]; d.y += d.v * dt;
+      if (d.x > G.xL && d.x < G.xR) {
+        var yd = domeY(d.x);
+        if (d.y >= yd) { if (yd < H + 4 && !d.near) impact(d.x, (d.x - G.xL) / G.dW, d.rain); drops[i] = drops[drops.length - 1]; drops.pop(); continue; }
+      }
+      if (d.y > H + 60) { drops[i] = drops[drops.length - 1]; drops.pop(); }
+    }
+    for (i = strings.length - 1; i >= 0; i--) { s = strings[i]; s.t += dt; if (s.t > s.life) strings.splice(i, 1); }
+    for (i = sparks.length - 1; i >= 0; i--) {
+      s = sparks[i]; s.t += dt; s.vy += 820 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      if (s.t > s.life || (s.x > G.xL && s.x < G.xR && s.y > domeY(s.x) + 1.5)) { sparks[i] = sparks[sparks.length - 1]; sparks.pop(); }
+    }
+    for (i = flashes.length - 1; i >= 0; i--) { flashes[i].t += dt; if (flashes[i].t > 0.32) flashes.splice(i, 1); }
+    for (i = runners.length - 1; i >= 0; i--) {
+      s = runners[i]; s.t += dt;
+      var sl = G.A * dhN(clamp(s.P, 0.002, 0.998)), sn = Math.sqrt(G.dW * G.dW + sl * sl);
+      s.v += (60 + 900 * Math.abs(sl) / sn) * dt; s.P += s.dir * s.v * dt / sn; s.sn = sn;
+      if (s.P < 0.003 || s.P > 0.997 || G.yB - G.A * hN(s.P) > H + 30) { runners[i] = runners[runners.length - 1]; runners.pop(); }
+    }
+    // the rolling tangent follows the pointer, otherwise it sways on its own
+    var auto = 0.5 + 0.34 * Math.sin(now * 0.23 + 0.6) + 0.08 * Math.sin(now * 0.61 + 2.1);
+    var target = lerp(rodTarget, auto, smooth(3.5, 6.5, now - lastPtr));
+    rodP += (target - rodP) * (1 - Math.exp(-dt * 3.2));
+    // distant lightning on the rainy side
+    flashT -= dt;
+    if (flashT <= 0) { flashAt = [now, now + lerp(0.09, 0.2, Math.random())]; flashT = lerp(6, 14, Math.random()); }
+    for (i = 0; i < dust.length; i++) { d = dust[i]; d.f += d.sp * dt; if (d.f > 1) d.f -= 1; }
+  }
+  function lightning() {
+    var e = 0, i, u;
+    for (i = 0; i < flashAt.length; i++) { u = now - flashAt[i]; if (u >= 0 && u < 0.5) e += Math.exp(-u * 11) * (i ? 0.7 : 1); }
+    return e;
+  }
+  function drawSky() {
+    var c = skyX, i, g, hs = sky.width / W;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.drawImage(bg, 0, 0);
+    c.setTransform(hs, 0, 0, hs, 0, 0); c.globalCompositeOperation = 'lighter';
+    var cw = Math.max(W * 1.25, 900), ch = H * 0.66, off;
+    c.globalAlpha = 0.5; off = (now * 7) % cw; c.drawImage(cloudA, -off, -H * 0.03, cw, ch); c.drawImage(cloudA, cw - off, -H * 0.03, cw, ch);
+    c.globalAlpha = 0.36; cw *= 1.7; off = (now * 15 + 300) % cw; c.drawImage(cloudB, -off, -H * 0.06, cw, ch * 1.15); c.drawImage(cloudB, cw - off, -H * 0.06, cw, ch * 1.15);
+    // shafts of sun on the clear side
+    c.globalAlpha = 1;
+    var ox = -W * 0.16, oy = -H * 0.3, RL = 1.7 * Math.max(W, H);
+    for (i = 0; i < 6; i++) {
+      var th = 0.34 + i * 0.125 + 0.03 * Math.sin(now * 0.11 + i * 1.9), hw = 0.012 + 0.012 * ((i * 7) % 3), al = (0.035 + 0.03 * Math.sin(now * 0.17 + i * 2.3)) * (1 - i * 0.09);
+      if (al <= 0.004) continue;
+      g = c.createLinearGradient(ox, oy, ox + Math.cos(th) * RL, oy + Math.sin(th) * RL);
+      g.addColorStop(0, 'rgba(240,196,120,' + al.toFixed(4) + ')'); g.addColorStop(0.3, 'rgba(240,196,120,' + (al * 0.8).toFixed(4) + ')'); g.addColorStop(0.72, 'rgba(240,196,120,0)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(ox, oy);
+      c.lineTo(ox + Math.cos(th - hw) * RL, oy + Math.sin(th - hw) * RL); c.lineTo(ox + Math.cos(th + hw) * RL, oy + Math.sin(th + hw) * RL); c.closePath(); c.fill();
+    }
+    var le = lightning();
+    if (le > 0.01) {
+      g = c.createRadialGradient(W * 0.86, H * 0.05, 0, W * 0.86, H * 0.05, Math.max(W, H) * 0.62);
+      g.addColorStop(0, 'rgba(150,186,255,' + (0.34 * le).toFixed(3) + ')'); g.addColorStop(1, 'rgba(150,186,255,0)');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+    }
+    return le;
+  }
+  function draw() {
+    var i, d, s, T, a, g, n, pass;
+    // sky: redrawn every other frame at half resolution (every frame while lightning flickers)
+    if ((skyTick++ & 1) === 0 || lightning() > 0.01) drawSky();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.drawImage(sky, 0, 0, W, H);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(room, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    var intro = now < 3.3 && !reduce;
+    if (!intro) { ctx.drawImage(netCv, 0, 0); }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (intro) {
+      // the net opens like an umbrella
+      ctx.lineWidth = 1;
+      for (i = 0; i < NET.length; i++) {
+        T = NET[i]; a = smooth(0, 0.7, now - 0.15 - 2.0 * Math.abs(T.P - 0.5) * 2);
+        if (a <= 0) continue; ctx.globalAlpha = a; ctx.strokeStyle = T.grad; strokeTangent(ctx, T, G.L);
+      }
+      drawArch(ctx, smooth(0.1, 2.6, now));
+    }
+
+    // dust in the light under the arch
+    for (i = 0; i < dust.length; i++) {
+      d = dust[i];
+      var dx = G.xL + d.P * G.dW + Math.sin(now * 0.3 * d.w + d.ph) * 14, dy = lerp(Math.min(H, G.yB), domeY(dx) + 14, d.f);
+      ctx.globalAlpha = (0.18 + 0.32 * (0.5 + 0.5 * Math.sin(now * d.w * 1.7 + d.ph))) * smooth(0, 0.12, d.f) * smooth(1, 0.8, d.f);
+      ctx.drawImage(glowG, dx - d.r * 5, dy - d.r * 5, d.r * 10, d.r * 10);
+    }
+
+    // falling weather: gold for clear days, blue for rain
+    ctx.save(); ctx.transform(1, 0, -0.035, 1, 0, 0);
+    for (i = 0; i < drops.length; i++) {
+      d = drops[i];
+      var len, wd;
+      if (d.near) { len = d.v * 0.11; wd = 5.5 * d.z; ctx.globalAlpha = 0.13; }
+      else { len = d.v * (d.rain ? 0.05 : 0.058) * (0.7 + 0.5 * d.z); wd = (d.rain ? 2.6 : 3.2) * (0.55 + 0.75 * d.z); ctx.globalAlpha = d.rain ? 0.2 + 0.62 * d.z * d.z : 0.26 + 0.7 * d.z * d.z; }
+      ctx.drawImage(d.rain ? strkB : strkG, d.x + 0.035 * d.y - wd / 2, d.y - len, wd, len);
+    }
+    ctx.restore();
+    for (i = 0; i < drops.length; i++) { d = drops[i]; if (d.z < 0.72 || d.near) continue; ctx.globalAlpha = (d.rain ? 0.28 : 0.6) * d.z; var gs = d.rain ? 7 : 11; ctx.drawImage(d.rain ? glowB : glowG, d.x - gs / 2, d.y - gs / 2 - 1, gs, gs); }
+
+    // beads of light trickling down the arch
+    ctx.lineCap = 'round';
+    for (pass = 0; pass < 4; pass++) {
+      var rn = pass < 2, head = (pass & 1) === 1;
+      ctx.beginPath();
+      for (i = 0; i < runners.length; i++) {
+        s = runners[i]; if (s.rain !== rn) continue;
+        var tl = (14 + s.v * 0.085) / s.sn, Pa = clamp(s.P - s.dir * tl * (head ? 0.45 : 1), 0.003, 0.997), Pb = head ? s.P : clamp(s.P - s.dir * tl * 0.45, 0.003, 0.997), Pm = (Pa + Pb) / 2;
+        var x1 = G.xL + Pa * G.dW, y1 = G.yB - G.A * hN(Pa), x2 = G.xL + Pm * G.dW, y2 = G.yB - G.A * hN(Pm), x3 = G.xL + Pb * G.dW, y3 = G.yB - G.A * hN(Pb);
+        ctx.moveTo(x1, y1); ctx.quadraticCurveTo(2 * x2 - (x1 + x3) / 2, 2 * y2 - (y1 + y3) / 2, x3, y3);
+      }
+      ctx.globalAlpha = head ? 0.92 : 0.32; ctx.lineWidth = head ? 1.9 : 1.5; ctx.strokeStyle = rgba(mix(rn ? BLUE : GOLD, CREAM, head ? 0.4 : 0.1), 1); ctx.stroke();
+    }
+    for (i = 0; i < runners.length; i++) { s = runners[i]; ctx.globalAlpha = 0.75 * smooth(0, 0.12, s.t) * s.a; ctx.drawImage(s.rain ? glowB : glowG, G.xL + s.P * G.dW - 6, G.yB - G.A * hN(s.P) - 6, 12, 12); }
+
+    // struck strings, and the light that runs off along them
+    for (i = 0; i < strings.length; i++) {
+      s = strings[i]; T = s.T;
+      var env = smooth(0, 0.07, s.t) * Math.exp(-s.t / (s.life * 0.36)) * s.amp;
+      ctx.globalAlpha = Math.min(1, env * 0.85); ctx.lineWidth = 1.1; ctx.strokeStyle = s.grad; strokeTangent(ctx, T, G.L);
+      var dist = s.v0 * s.t + 0.5 * s.acc * s.t * s.t, sp = s.v0 + s.acc * s.t, tail = Math.min(70 + sp * 0.16, dist);
+      var hx = T.x + T.ux * s.dir * dist, hy = T.y + T.uy * s.dir * dist;
+      if (hx > -80 && hx < W + 80 && hy > -80 && hy < H + 80) {
+        var tx = hx - T.ux * s.dir * tail, ty = hy - T.uy * s.dir * tail;
+        var cf = smooth(0, 0.06, s.t) * (1 - smooth(s.life * 0.55, s.life, s.t));
+        g = ctx.createLinearGradient(tx, ty, hx, hy); g.addColorStop(0, rgba(s.col, 0)); g.addColorStop(1, rgba(s.col, 0.95 * cf));
+        ctx.globalAlpha = 1; ctx.lineWidth = 1.7; ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+        ctx.globalAlpha = 0.9 * cf; ctx.drawImage(s.rain ? glowB : glowG, hx - 9, hy - 9, 18, 18);
+      }
+    }
+    for (i = 0; i < flashes.length; i++) { s = flashes[i]; a = 1 - s.t / 0.32; var r = 14 + 46 * (s.t / 0.32); ctx.globalAlpha = a * a * 0.9; ctx.drawImage(s.rain ? glowB : glowG, s.x - r, s.y - r, r * 2, r * 2); }
+    // splashes
+    for (pass = 0; pass < 2; pass++) {
+      ctx.beginPath();
+      for (i = 0; i < sparks.length; i++) { s = sparks[i]; if (s.rain !== (pass === 0)) continue; ctx.moveTo(s.x - s.vx * 0.022, s.y - s.vy * 0.022); ctx.lineTo(s.x, s.y); }
+      ctx.globalAlpha = 0.75; ctx.lineWidth = 1.15; ctx.strokeStyle = pass === 0 ? rgba(BLUE, 0.9) : rgba(GOLD, 0.95); ctx.stroke();
+    }
+
+    // the rolling tangent: one forecast, touching the arch at exactly one point
+    T = tangent(rodP); a = reduce ? 1 : smooth(1.6, 3.4, now);
+    if (a > 0) {
+      ctx.strokeStyle = lineGrad(ctx, T, G.L * 0.8, CREAM, 1, 0.09);
+      ctx.globalAlpha = 0.1 * a; ctx.lineWidth = 6; strokeTangent(ctx, T, G.L * 0.8);
+      ctx.globalAlpha = 0.9 * a; ctx.lineWidth = 1.25; strokeTangent(ctx, T, G.L * 0.8);
+      ctx.globalAlpha = 0.95 * a; ctx.drawImage(glowW, T.x - 17, T.y - 17, 34, 34);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = rgba(CREAM, 0.96 * a); ctx.beginPath(); ctx.arc(T.x, T.y, 2.6, 0, 6.2832); ctx.fill();
+      n = outward(T);
+      ctx.font = '500 11px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = rgba(CREAM, 0.82 * a);
+      ctx.fillText(Math.round(rodP * 100) + '%', clamp(T.x + n[0] * 24, 22, W - 22), Math.max(14, T.y + n[1] * 24));
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+
+  function start() { if (running || !visible || reduce) return; running = true; last = 0; requestAnimationFrame(frame); }
+  function init() {
+    glowW = makeGlow(CREAM); glowG = makeGlow(GOLD); glowB = makeGlow(BLUE); strkG = makeStreak(GOLD); strkB = makeStreak(BLUE);
+    cloudA = makeCloud(11, 384, 192, [112, 128, 178]); cloudB = makeCloud(29, 384, 192, [84, 100, 160]);
+    layout();
+    if (reduce) { now = 9; rodP = 0.64; draw(); }
+    else {
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) start(); else running = false; }, { threshold: 0.02 }).observe(hero);
+      document.addEventListener('visibilitychange', function () { if (document.hidden) running = false; else start(); });
+      start();
+    }
+    var rz;
+    window.addEventListener('resize', function () {
+      clearTimeout(rz);
+      rz = setTimeout(function () {
+        var r = hero.getBoundingClientRect();
+        // phones resize the viewport when the address bar hides: ignore small height changes
+        if (Math.abs(r.width - W) < 2 && Math.abs(r.height - H) < 120) return;
+        layout(); if (reduce) draw();
+      }, 180);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script>
+/* ============================================================
+   INTERACTIVES
+   ============================================================ */
+(function () {
+  'use strict';
+  var KO = 'ko' === 'ko';
+  function $(id) { return document.getElementById(id); }
+  var log10 = Math.log10 || function (x) { return Math.log(x) / Math.LN10; };
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+  /* ---------- numbers ---------- */
+  var MINUS = '−';
+  function fx(x, d) { var s = Math.abs(x).toFixed(d); return (x < 0 && Number(s) !== 0 ? MINUS : '') + s; }
+  function usd(x, d) {
+    if (!isFinite(x)) return (x < 0 ? MINUS : '') + '∞';
+    if (d == null) d = 2;
+    var s = Math.abs(x).toFixed(d), neg = x < 0 && Number(s) !== 0;
+    return KO ? (neg ? MINUS : '') + s + '달러' : (neg ? MINUS : '') + '$' + s;
+  }
+  function usdSigned(x, d) {
+    if (!isFinite(x)) return (x < 0 ? MINUS : '+') + '∞';
+    if (d == null) d = 2;
+    var s = Math.abs(x).toFixed(d), z = Number(s) === 0;
+    var sg = z ? '±' : (x < 0 ? MINUS : '+');
+    return KO ? sg + s + '달러' : sg + '$' + s;
+  }
+  function pctS(v) { return (Math.round(v * 10) / 10) + '%'; }
+  function digits(s) {
+    if (!isFinite(s)) return '∞';
+    if (Math.abs(s - Math.round(s)) < 1e-9) return String(Math.round(s));
+    return s < 1 ? s.toFixed(3) : s.toFixed(2);
+  }
+  var BITS = Math.log(10) / Math.LN2;
+  function unitDigits(s) { return digits(s) + (KO ? '자리' : (Math.abs(s - 1) < 1e-9 ? ' digit' : ' digits')); }
+  function unitBits(s) { return isFinite(s) ? (s * BITS).toFixed(2) + (KO ? '비트' : ' bits') : '∞'; }
+  function H10(P) { return (P <= 0 || P >= 1) ? 0 : -(P * log10(P) + (1 - P) * log10(1 - P)); }
+  function KL(P, Q) {
+    if (Q <= 0) return P > 0 ? Infinity : 0;
+    if (Q >= 1) return P < 1 ? Infinity : 0;
+    var a = P > 0 ? P * log10(P / Q) : 0, b = P < 1 ? (1 - P) * log10((1 - P) / (1 - Q)) : 0;
+    return a + b;
+  }
+  function G(P) { return 200 - 100 * H10(P); }                       // honest average pay
+  function fPay(P, Q) { // average pay believing P, announcing Q
+    var a = P > 0 ? (Q > 0 ? P * log10(Q) : -Infinity) : 0, b = P < 1 ? (Q < 1 ? (1 - P) * log10(1 - Q) : -Infinity) : 0;
+    return 200 + 100 * (a + b);
+  }
+  function josa(word, a, b) { // 은/는, 이/가 …
+    var c = word.charCodeAt(word.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return b;
+    return ((c - 0xAC00) % 28) ? a : b;
+  }
+
+  /* ---------- drawing ---------- */
+  var C = { gold: '#bf943d', blue: '#58a0e9', rose: '#e76f8a', green: '#2c8857', violet: '#a086f2', neutral: '#8a8fa6', cream: '#ece8e0', text: '#b8b4ac', muted: '#7b8096', grid: 'rgba(255,255,255,0.06)', axis: 'rgba(255,255,255,0.16)', surface: '#060814' };
+  var FONT = '"DM Sans","Noto Sans KR",sans-serif', MONO = '"JetBrains Mono","Noto Sans KR",monospace';
+  var plots = [];
+  function Plot(canvas, heightFn, draw) {
+    var ctx = canvas.getContext('2d'), self = { W: 0, H: 0, dpr: 1, ctx: ctx, canvas: canvas };
+    self.render = function () {
+      var w = canvas.clientWidth; if (!w) return;
+      var h = Math.round(heightFn(w)), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      if (w !== self.W || h !== self.H || dpr !== self.dpr) { self.W = w; self.H = h; self.dpr = dpr; canvas.style.height = h + 'px'; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); draw(ctx, w, h);
+    };
+    if ('ResizeObserver' in window) new ResizeObserver(function () { self.render(); }).observe(canvas.parentNode);
+    else window.addEventListener('resize', self.render);
+    plots.push(self); return self;
+  }
+  function pointer(canvas, cb) {
+    var down = false;
+    function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    canvas.addEventListener('pointerdown', function (e) { down = true; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} cb(pos(e), 'down'); });
+    canvas.addEventListener('pointermove', function (e) { if (down) cb(pos(e), 'drag'); else if (e.pointerType === 'mouse') cb(pos(e), 'hover'); });
+    function up(e) { if (down) { down = false; cb(pos(e), 'up'); } }
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('pointerleave', function () { if (!down) cb(null, 'leave'); });
+  }
+  function text(ctx, s, x, y, o) {
+    o = o || {};
+    ctx.font = (o.w || 400) + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : FONT);
+    ctx.textAlign = o.align || 'left'; ctx.textBaseline = o.base || 'alphabetic';
+    if (o.halo) { ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = C.surface; ctx.strokeText(s, x, y); }
+    ctx.fillStyle = o.color || C.text; ctx.fillText(s, x, y);
+    return ctx.measureText(s).width;
+  }
+  function dot(ctx, x, y, r, fill, ring) {
+    ctx.beginPath(); ctx.arc(x, y, r + (ring === false ? 0 : 2), 0, 6.2832); ctx.fillStyle = C.surface; if (ring !== false) ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = fill; ctx.fill();
+  }
+  function ringDot(ctx, x, y, r, stroke) {
+    ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 6.2832); ctx.fillStyle = C.surface; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke();
+  }
+  function showTip(tip, wrap, x, y, html) {
+    tip.innerHTML = html; tip.classList.add('on');
+    var w = tip.offsetWidth, h = tip.offsetHeight, W = wrap.clientWidth;
+    var left = x + 14; if (left + w > W - 4) left = x - w - 14; if (left < 4) left = 4;
+    var top = y - h - 10; if (top < 4) top = y + 14;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  function hideTip(tip) { tip.classList.remove('on'); }
+  function seg(el, attr, cb) {
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b || !el.contains(b)) return;
+      var all = el.querySelectorAll('button'); for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
+      cb(b.getAttribute(attr), b);
+    });
+  }
+  function niceStep(range, target) {
+    var raw = range / target, mag = Math.pow(10, Math.floor(log10(raw))), n = raw / mag;
+    return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * mag;
+  }
+
+  /* ============================================================
+     1 · the pay-table lab
+     ============================================================ */
+  (function () {
+    var cv = $('r1-plot'); if (!cv) return;
+    var wrap = cv.parentNode, tip = $('r1-tip');
+    var st = { rule: 'lin', p: 70, q: 70 }, NS = 200;
+    var RULES = {
+      hit: { lo: 0, hi: 100, ticks: [0, 25, 50, 75, 100], f: function (P, q) { return q > 50 ? 100 * P : (q < 50 ? 100 * (1 - P) : 50); } },
+      lin: { lo: 0, hi: 100, ticks: [0, 25, 50, 75, 100], f: function (P, q) { return P * q + (1 - P) * (100 - q); } },
+      log: { lo: 100, hi: 200, ticks: [100, 125, 150, 175, 200], f: function (P, q) { return fPay(P, q / 100); } }
+    };
+    var VERDICT = {
+      hit: '‘비’냐 ‘맑음’이냐만 고르면 된다. 51%라고 하든 99%라고 하든 받는 돈이 같으니, 확률은 예보에서 사라진다.',
+      lin: '믿는 쪽으로 끝까지 부풀려라. 51%를 믿으면 100%라고, 49%를 믿으면 0%라고 말하는 것이 최선이다.',
+      log: '믿는 그대로 말하라. 꼭대기는 언제나 정확히 믿음 위에 있고, 0%나 100%에 다가갈수록 곡선은 끝없이 떨어진다.'
+    };
+    function norm(rule, v) { var R = RULES[rule]; return clamp((v - R.lo) / (R.hi - R.lo), -0.2, 1.06); }
+    function curve(rule) { var a = new Float32Array(NS + 1), P = st.p / 100; for (var i = 0; i <= NS; i++) a[i] = norm(rule, RULES[rule].f(P, i * 100 / NS)); return a; }
+    var from = null, t = 1, raf = 0;
+    function current() { var to = curve(st.rule); if (!from || t >= 1) return to; var e = ease(t), a = new Float32Array(NS + 1); for (var i = 0; i <= NS; i++) a[i] = lerp(from[i], to[i], e); return a; }
+    var plot = Plot(cv, function (w) { return clamp(w * 0.56, 250, 380); }, function (ctx, W, H) {
+      var L = W < 480 ? 40 : 50, R = 16, T = 30, B = 40, pw = W - L - R, ph = H - T - B, Rr = RULES[st.rule], P = st.p / 100, i;
+      function X(q) { return L + q / 100 * pw; }
+      function Yn(n) { return T + (1 - n) * ph; }
+      var a = t < 1 ? ease(t) : 1;
+      // grid + axes
+      ctx.lineWidth = 1;
+      for (i = 0; i < Rr.ticks.length; i++) {
+        var yy = Math.round(Yn((Rr.ticks[i] - Rr.lo) / (Rr.hi - Rr.lo))) + 0.5;
+        ctx.strokeStyle = i === 0 ? C.axis : C.grid; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W - R, yy); ctx.stroke();
+        ctx.globalAlpha = a; text(ctx, String(Rr.ticks[i]), L - 8, yy, { mono: true, size: 10, align: 'right', base: 'middle', color: C.muted }); ctx.globalAlpha = 1;
+      }
+      for (i = 0; i <= 4; i++) text(ctx, (i * 25) + '%', X(i * 25), H - B + 16, { mono: true, size: 10, align: 'center', color: C.muted });
+      text(ctx, '발표한 확률 q', L + pw / 2, H - 8, { size: 11, align: 'center', color: C.muted });
+      text(ctx, '평균 수당 (달러)', L, 16, { size: 11, color: C.muted });
+      // curve
+      ctx.save(); ctx.beginPath(); ctx.rect(L - 2, T - 6, pw + 4, ph + 8); ctx.clip();
+      var cur = current();
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      if (st.rule === 'hit' && t >= 1) {
+        var yl = Yn(norm('hit', 100 * (1 - P))), yr = Yn(norm('hit', 100 * P));
+        ctx.beginPath(); ctx.moveTo(X(0), yl); ctx.lineTo(X(50) - 3, yl); ctx.moveTo(X(50) + 3, yr); ctx.lineTo(X(100), yr); ctx.stroke();
+        ctx.setLineDash([2, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(50), yl); ctx.lineTo(X(50), yr); ctx.stroke(); ctx.setLineDash([]);
+        // the winning half
+        if (st.p !== 50) { ctx.strokeStyle = C.rose; ctx.lineWidth = 5; ctx.globalAlpha = 0.5; ctx.beginPath(); if (st.p > 50) { ctx.moveTo(X(50) + 3, yr); ctx.lineTo(X(100), yr); } else { ctx.moveTo(X(0), yl); ctx.lineTo(X(50) - 3, yl); } ctx.stroke(); ctx.globalAlpha = 1; }
+      } else {
+        ctx.beginPath(); for (i = 0; i <= NS; i++) { var xx = X(i * 100 / NS), y2 = Yn(cur[i]); if (i === 0) ctx.moveTo(xx, y2); else ctx.lineTo(xx, y2); } ctx.stroke();
+      }
+      ctx.restore();
+      // your announcement
+      var fq = Rr.f(P, st.q), nq = norm(st.rule, fq), xq = X(st.q), yq = Yn(Math.max(nq, -0.02));
+      ctx.strokeStyle = 'rgba(236,232,224,0.28)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(xq + 0.5, T); ctx.lineTo(xq + 0.5, T + ph); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = a;
+      // best announcement (rose) for the linear rule
+      if (st.rule === 'lin' && st.p !== 50) {
+        var qb = st.p > 50 ? 100 : 0, yb = Yn(norm('lin', Rr.f(P, qb))), xb = X(qb);
+        ctx.save(); ctx.translate(xb, yb); ctx.rotate(Math.PI / 4); ctx.fillStyle = C.surface; ctx.fillRect(-7, -7, 14, 14); ctx.fillStyle = C.rose; ctx.fillRect(-5, -5, 10, 10); ctx.restore();
+        text(ctx, '최선 ' + fx(Rr.f(P, qb), 2), xb + (qb ? -10 : 10), yb - 12, { size: 11, w: 500, align: qb ? 'right' : 'left', color: C.cream, halo: true });
+      }
+      // honest point (gold)
+      var fh = Rr.f(P, st.p), xh = X(st.p), yh = Yn(norm(st.rule, fh));
+      dot(ctx, xh, yh, 5.5, C.gold);
+      var lab = (st.rule === 'log' ? '정직 = 최선 ' : '정직 ') + fx(fh, 2);
+      var below = st.rule === 'log' ? false : (st.rule === 'lin' ? st.p > 50 : true);
+      text(ctx, lab, clamp(xh, L + 60, W - R - 60), yh + (below ? 22 : -13), { size: 11, w: 500, align: 'center', color: C.cream, halo: true });
+      // announcement marker
+      if (st.q !== st.p) {
+        if (nq > -0.02) ringDot(ctx, xq, yq, 5, C.cream);
+        else { text(ctx, '↓ ' + (isFinite(fq) ? fx(fq, 1) : MINUS + '∞'), clamp(xq, L + 24, W - R - 24), T + ph - 8, { mono: true, size: 10, align: 'center', color: C.cream, halo: true }); }
+      }
+      ctx.globalAlpha = 1;
+      plot.geom = { L: L, pw: pw };
+    });
+    function stats() {
+      var Rr = RULES[st.rule], P = st.p / 100, fh = Rr.f(P, st.p), fq = Rr.f(P, st.q), d = fq - fh;
+      $('r1-pv').textContent = st.p + '%'; $('r1-qv').textContent = st.q + '%';
+      $('r1-s1').textContent = usd(fh); $('r1-s2').textContent = usd(fq);
+      $('r1-s3').textContent = st.q === st.p ? usdSigned(0) : usdSigned(d);
+      var best;
+      if (st.rule === 'log') best = st.p + '%' + ' · 믿는 그대로';
+      else if (st.p === 50) best = '아무 숫자나';
+      else if (st.rule === 'lin') best = st.p > 50 ? '100%' : '0%';
+      else best = st.p > 50 ? '50%보다 큰 아무 숫자' : '50%보다 작은 아무 숫자';
+      $('r1-s4').textContent = best;
+      $('r1-verdict').textContent = VERDICT[st.rule];
+    }
+    function tick(ts) { if (!tick.t0) tick.t0 = ts; t = Math.min(1, (ts - tick.t0) / 520); plot.render(); if (t < 1) raf = requestAnimationFrame(tick); else { raf = 0; from = null; } }
+    function setRule(r) { if (r === st.rule) return; from = current(); st.rule = r; t = 0; tick.t0 = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); stats(); }
+    function refresh() { stats(); if (!raf) plot.render(); }
+    seg($('r1-rule'), 'data-rule', setRule);
+    $('r1-p').addEventListener('input', function () { st.p = +this.value; refresh(); });
+    $('r1-q').addEventListener('input', function () { st.q = +this.value; refresh(); });
+    var tipTimer = 0;
+    pointer(cv, function (p, kind) {
+      clearTimeout(tipTimer);
+      if (!p || kind === 'leave') { hideTip(tip); return; }
+      if (kind === 'up') { tipTimer = setTimeout(function () { hideTip(tip); }, 1400); return; }
+      var g = plot.geom; if (!g) return;
+      var q = Math.round(clamp((p.x - g.L) / g.pw, 0, 1) * 100);
+      if (kind === 'down' || kind === 'drag') { st.q = q; $('r1-q').value = q; refresh(); }
+      var v = RULES[st.rule].f(st.p / 100, q);
+      showTip(tip, wrap, p.x, p.y, '<div class="tip-h">발표 q = ' + q + '%</div><div class="row"><span>평균 수당</span><span>' + usd(v) + '</span></div><div class="row"><span>정직 대비</span><span>' + usdSigned(v - RULES[st.rule].f(st.p / 100, st.p)) + '</span></div>');
+    });
+    stats();
+  })();
+
+  /* ============================================================
+     2 · the surprise meter
+     ============================================================ */
+  (function () {
+    var ruler = $('sm-ruler'); if (!ruler) return;
+    var VALS = [0, 0.1, 0.5], i; for (i = 1; i <= 99; i++) VALS.push(i); VALS.push(99.5, 99.9, 100);
+    var st = { idx: 92, rain: true }, SMAX = 3.3, SPAN = 88;
+    function leftOf(s) { return isFinite(s) ? Math.min(s, SMAX) / SMAX * SPAN : 100; }
+    var marks = [[0, '100%', '200'], [1, '10%', '100'], [2, '1%', '0'], [3, '0.1%', MINUS + '100']];
+    for (i = 0; i < marks.length; i++) {
+      var l = leftOf(marks[i][0]);
+      ruler.insertAdjacentHTML('beforeend', '<div class="ruler-tick" style="left:' + l + '%"></div><div class="ruler-top" style="left:' + l + '%">' + marks[i][1] + '</div><div class="ruler-bot" style="left:' + l + '%">' + (KO ? marks[i][2] : (marks[i][2].charAt(0) === MINUS ? MINUS + '$' + marks[i][2].slice(1) : '$' + marks[i][2])) + '</div>');
+    }
+    ruler.insertAdjacentHTML('beforeend', '<div class="ruler-gap" style="left:calc(94% - 7px)"></div><div class="ruler-top" style="left:100%;transform:translateX(-100%)">0%</div><div class="ruler-bot" style="left:100%;transform:translateX(-100%)">' + MINUS + '∞</div>');
+    function qLabel(q) { return (q % 1 ? q.toFixed(1) : q) + '%'; }
+    function payOf(prob) { return prob > 0 ? 200 + 100 * log10(prob / 100) : -Infinity; }
+    function update() {
+      var q = VALS[st.idx], given = st.rain ? q : Math.round((100 - q) * 10) / 10, s = given > 0 ? log10(100 / given) : Infinity, pay = 200 - 100 * s;
+      $('sm-qv').textContent = qLabel(q);
+      $('sm-sentence').innerHTML = KO
+        ? '‘비 올 확률 <b>' + qLabel(q) + '</b>’라고 발표했고, <b>' + (st.rain ? '비가 왔다' : '맑았다') + '</b>. 실제로 일어난 일에 준 확률은 <b>' + qLabel(given) + '</b>.'
+        : 'The announcement was “<b>' + qLabel(q) + '</b> chance of rain,” and <b>' + (st.rain ? 'it rained' : 'it stayed dry') + '</b>. Probability given to what actually happened: <b>' + qLabel(given) + '</b>.';
+      var l = leftOf(s); $('sm-knob').style.left = l + '%'; $('sm-fill').style.width = l + '%';
+      $('sm-rain').classList.toggle('on', st.rain); $('sm-clear').classList.toggle('on', !st.rain);
+      var sr = q > 0 ? log10(100 / q) : Infinity, sc = q < 100 ? log10(100 / (100 - q)) : Infinity;
+      $('sm-rain-pay').textContent = usd(200 - 100 * sr); $('sm-clear-pay').textContent = usd(200 - 100 * sc);
+      $('sm-rain-sub').textContent = '놀람 ' + unitDigits(sr); $('sm-clear-sub').textContent = '놀람 ' + unitDigits(sc);
+      $('sm-s1').textContent = qLabel(given);
+      $('sm-s2').textContent = unitDigits(s); $('sm-s2b').textContent = '= ' + unitBits(s);
+      $('sm-s3').textContent = usd(pay);
+      $('sm-s3b').textContent = !isFinite(pay) ? '끝없는 벌금 · 크롬웰의 규칙' : pay < 0 ? '예보관이 돈을 낸다' : '200 ' + MINUS + ' 100 × ' + digits(s);
+    }
+    $('sm-q').addEventListener('input', function () { st.idx = +this.value; update(); });
+    $('sm-rain').addEventListener('click', function () { st.rain = true; update(); });
+    $('sm-clear').addEventListener('click', function () { st.rain = false; update(); });
+    update();
+  })();
+
+  /* ============================================================
+     3 · the price of a lie
+     ============================================================ */
+  (function () {
+    var bar = $('lie-bar'); if (!bar) return;
+    var st = { p: 90, q: 51 };
+    function update() {
+      var P = st.p / 100, Q = st.q / 100, H = H10(P), D = KL(P, Q), inf = !isFinite(D), pay = inf ? -Infinity : 200 - 100 * H - 100 * D;
+      $('lie-pv').textContent = st.p + '%'; $('lie-qv').textContent = st.q + '%';
+      var b1 = $('lie-b1'), b2 = $('lie-b2'), b3 = $('lie-b3');
+      bar.classList.toggle('inf', inf);
+      var g1 = inf ? 0 : Math.max(pay, 0), g2 = inf ? 200 - 100 * H : 100 * D, g3 = 100 * H;
+      b1.style.flexGrow = g1; b2.style.flexGrow = g2; b3.style.flexGrow = g3;
+      var bw = bar.clientWidth || 600, fits = function (g) { return g / 200 * bw >= 56; };
+      b1.textContent = fits(g1) ? fx(pay, 2) : ''; b2.textContent = inf ? MINUS + '∞' : (fits(g2) ? fx(g2, 2) : ''); b3.textContent = fits(g3) ? fx(g3, 2) : '';
+      $('lie-formula').innerHTML = (KO ? '평균 수당' : 'average pay') + ' = 200 ' + MINUS + ' 100 × ( <span class="u" style="border-color:#8a8fa6">H ' + H.toFixed(3) + '</span> + <span class="u" style="border-color:#e76f8a">D ' + (inf ? '∞' : D.toFixed(3)) + '</span> ) = <span class="u" style="border-color:#bf943d">' + usd(pay) + '</span>';
+      $('lie-s1').textContent = usd(pay); $('lie-s2').textContent = usd(200 - 100 * H);
+      $('lie-s3').textContent = usd(inf ? Infinity : 100 * D); $('lie-s3b').textContent = 'D = ' + (inf ? '∞' : unitDigits(D));
+      $('lie-s4').textContent = usd(100 * H); $('lie-s4b').textContent = 'H = ' + unitDigits(H);
+      var bs = $('lie-presets').querySelectorAll('button');
+      for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', +bs[i].getAttribute('data-p') === st.p && +bs[i].getAttribute('data-q') === st.q);
+    }
+    $('lie-p').addEventListener('input', function () { st.p = +this.value; update(); });
+    $('lie-q').addEventListener('input', function () { st.q = +this.value; update(); });
+    $('lie-presets').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      st.p = +b.getAttribute('data-p'); st.q = +b.getAttribute('data-q'); $('lie-p').value = st.p; $('lie-q').value = st.q; update();
+    });
+    update();
+  })();
+
+  /* ============================================================
+     4 · what is the radar worth?
+     ============================================================ */
+  (function () {
+    var svg = $('rd-svg'); if (!svg) return;
+    var st = { b: 20, lo: 10, hi: 50 };
+    var NAME_A = '갑', NAME_B = '을';
+    function el(tag, attrs, txt) { var s = '<' + tag; for (var k in attrs) s += ' ' + k + '="' + attrs[k] + '"'; return s + (txt == null ? '/>' : '>' + txt + '</' + tag + '>'); }
+    function draw() {
+      var W = Math.round(svg.getBoundingClientRect().width) || 600, Hh = W < 480 ? 262 : 246, P = st.b / 100, lo = st.lo / 100, hi = st.hi / 100;
+      var w = (st.b - st.lo) / (st.hi - st.lo), a = G(P), gl = G(lo), gh = G(hi), avg = (1 - w) * gl + w * gh, gain = avg - a;
+      var mn = Math.min(a, gl, gh), mx = Math.max(a, gl, gh), step = niceStep(Math.max(mx - mn, 6), W < 480 ? 3 : 5);
+      var x0 = Math.floor((mn - step * 0.45) / step) * step, x1 = Math.ceil((mx + step * 0.45) / step) * step;
+      var L = 26, R = 26, pw = W - L - R;
+      function X(v) { return L + (v - x0) / (x1 - x0) * pw; }
+      var yA = 62, yB = 150, yAx = Hh - 30, h = '', v;
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh); svg.setAttribute('height', Hh);
+      for (v = x0; v <= x1 + 1e-9; v += step) {
+        h += el('line', { x1: X(v), y1: 24, x2: X(v), y2: yAx, stroke: C.grid, 'stroke-width': 1 });
+        h += el('text', { x: X(v), y: yAx + 17, 'text-anchor': 'middle', 'font-size': 10, fill: C.muted, 'class': 'num' }, Math.round(v));
+      }
+      h += el('line', { x1: L, y1: yAx, x2: W - R, y2: yAx, stroke: C.axis, 'stroke-width': 1 });
+      h += el('text', { x: W - R, y: 16, 'text-anchor': 'end', 'font-size': 11, fill: C.muted }, '하루 기대 수당 (달러)');
+      // gain bracket (green) between Al and Bea's average
+      var xa = X(a), xv = X(avg), yg = (yA + yB) / 2;
+      h += el('line', { x1: xa, y1: yA, x2: xa, y2: yg + 6, stroke: 'rgba(255,255,255,0.22)', 'stroke-width': 1, 'stroke-dasharray': '2 3' });
+      h += el('line', { x1: xv, y1: yg - 6, x2: xv, y2: yB, stroke: 'rgba(255,255,255,0.22)', 'stroke-width': 1, 'stroke-dasharray': '2 3' });
+      if (xv - xa > 1.5) {
+        h += el('line', { x1: xa, y1: yg, x2: xv, y2: yg, stroke: C.green, 'stroke-width': 4, 'stroke-linecap': 'butt' });
+        h += el('line', { x1: xa, y1: yg - 6, x2: xa, y2: yg + 6, stroke: C.green, 'stroke-width': 2 }) + el('line', { x1: xv, y1: yg - 6, x2: xv, y2: yg + 6, stroke: C.green, 'stroke-width': 2 });
+      }
+      var gx = (xa + xv) / 2, ganchor = gx > W - 120 ? 'end' : gx < 120 ? 'start' : 'middle';
+      h += el('text', { x: ganchor === 'middle' ? gx : (ganchor === 'end' ? xv + 4 : xa - 4), y: yg - 10, 'text-anchor': ganchor, 'font-size': 12, 'font-weight': 500, fill: C.cream }, '정보의 값 ' + usdSigned(gain));
+      // Al
+      h += el('circle', { cx: xa, cy: yA, r: 8, fill: C.surface }) + el('circle', { cx: xa, cy: yA, r: 6, fill: C.neutral });
+      var aa = xa > W - 150 ? 'end' : xa < 150 ? 'start' : 'middle';
+      h += el('text', { x: xa + (aa === 'end' ? 8 : aa === 'start' ? -8 : 0), y: yA - 14, 'text-anchor': aa, 'font-size': 12, fill: C.cream, 'font-weight': 500 }, NAME_A + ' · 늘 ' + st.b + '% · ' + fx(a, 2));
+      // Bea: dumbbell
+      var xl = X(gl), xh = X(gh);
+      h += el('line', { x1: xl, y1: yB, x2: xh, y2: yB, stroke: C.blue, 'stroke-width': 2, 'stroke-opacity': 0.55 });
+      h += el('circle', { cx: xl, cy: yB, r: 7, fill: C.surface }) + el('circle', { cx: xl, cy: yB, r: 5, fill: C.blue });
+      h += el('circle', { cx: xh, cy: yB, r: 7, fill: C.surface }) + el('circle', { cx: xh, cy: yB, r: 5, fill: C.blue });
+      h += el('rect', { x: xv - 7.5, y: yB - 7.5, width: 15, height: 15, fill: C.surface, transform: 'rotate(45 ' + xv + ' ' + yB + ')' });
+      h += el('rect', { x: xv - 5.5, y: yB - 5.5, width: 11, height: 11, fill: C.gold, transform: 'rotate(45 ' + xv + ' ' + yB + ')' });
+      // labels under the dumbbell: left one first line, right one second line if they would collide
+      var pts = [{ x: xl, t: '조용한 날 ' + st.lo + '% · ' + fx(gl, 2) }, { x: xh, t: '경보 ' + st.hi + '% · ' + fx(gh, 2) }];
+      pts.sort(function (p, q) { return p.x - q.x; });
+      var close = pts[1].x - pts[0].x < (W < 480 ? 250 : 210);
+      h += el('text', { x: clamp(pts[0].x, L, W - R), y: yB + 24, 'text-anchor': pts[0].x < 90 ? 'start' : (close ? 'end' : 'middle'), 'font-size': 11, fill: C.text }, pts[0].t);
+      h += el('text', { x: clamp(pts[1].x, L, W - R), y: yB + (close ? 41 : 24), 'text-anchor': pts[1].x > W - 90 ? 'end' : (close ? 'start' : 'middle'), 'font-size': 11, fill: C.text }, pts[1].t);
+      var va = xv > W - 150 ? 'end' : xv < 150 ? 'start' : 'middle';
+      h += el('text', { x: xv + (va === 'end' ? 9 : va === 'start' ? -9 : 0), y: yB - 15, 'text-anchor': va, 'font-size': 12, fill: C.cream, 'font-weight': 500 }, NAME_B + ' · 평균 ' + fx(avg, 2));
+      svg.innerHTML = h;
+      // read-outs
+      $('rd-bv').textContent = st.b + '%'; $('rd-lov').textContent = st.lo + '%'; $('rd-hiv').textContent = st.hi + '%';
+      $('rd-s1').textContent = usd(a);
+      $('rd-s2').textContent = usd(avg);
+      $('rd-s2b').textContent = KO ? '조용한 날 ' + fx(gl, 2) + ' · 경보 ' + fx(gh, 2) : 'quiet ' + fx(gl, 2) + ' · alert ' + fx(gh, 2);
+      $('rd-s3').textContent = usdSigned(gain);
+      $('rd-s3b').textContent = '100 × I, I = ' + unitDigits(gain / 100) + ' = ' + unitBits(gain / 100);
+      $('rd-s4').textContent = (w * 100).toFixed(1) + '%';
+      var worse = [];
+      if (gh < a - 0.005) worse.push('경보가 뜬'); if (gl < a - 0.005) worse.push('조용한');
+      $('rd-verdict').innerHTML = '<span class="v-tag">읽는 법</span>' + (worse.length
+        ? (KO ? worse.join('·') + ' 날, 을은 갑보다 더 모른다. 그날의 기대 수당도 갑보다 적다. 그래도 평균은 반드시 갑 이상이다.' : 'On ' + worse.join(' and ') + ' days Bea knows less than Al, and expects less pay that day. Her average still cannot fall below his.')
+        : '이 설정에서는 을이 어느 날에나 갑보다 많이 번다. 경보가 뜬 날의 확률을 50% 쪽으로 옮겨 보라.');
+    }
+    function fix(which) {
+      if (which === 'b') { st.lo = Math.min(st.lo, st.b - 1); st.hi = Math.max(st.hi, st.b + 1); }
+      if (which === 'lo') st.lo = clamp(st.lo, 1, st.b - 1);
+      if (which === 'hi') st.hi = clamp(st.hi, st.b + 1, 99);
+      $('rd-b').value = st.b; $('rd-lo').value = st.lo; $('rd-hi').value = st.hi; draw();
+    }
+    $('rd-b').addEventListener('input', function () { st.b = +this.value; fix('b'); });
+    $('rd-lo').addEventListener('input', function () { st.lo = +this.value; fix('lo'); });
+    $('rd-hi').addEventListener('input', function () { st.hi = +this.value; fix('hi'); });
+    if ('ResizeObserver' in window) new ResizeObserver(draw).observe(svg.parentNode); else window.addEventListener('resize', draw);
+    draw();
+  })();
+
+  /* ============================================================
+     5 · a season at the races
+     ============================================================ */
+  (function () {
+    var cv = $('ss-plot'); if (!cv) return;
+    var wrap = cv.parentNode, tip = $('ss-tip'), relCv = $('ss-rel'), relTip = $('ss-rel-tip');
+    var TYPES = [0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9], WTS = [0.22, 0.2, 0.18, 0.12, 0.1, 0.08, 0.1];
+    var FC = [
+      { id: 'hon', name: '정직', short: '정직', col: C.gold, f: function (P) { return P; } },
+      { id: 'hed', name: '소심', short: '소심', col: C.blue, f: function (P) { return 0.5 + 0.4 * (P - 0.5); } },
+      { id: 'brg', name: '허세', short: '허세', col: C.rose, f: function (P) { var a = P * P, b = (1 - P) * (1 - P); return a / (a + b); } },
+      { id: 'wet', name: '웻 바이어스', short: '웻', col: C.violet, f: function (P) { return P + 0.15 * (1 - P); } },
+      { id: 'laz', name: '게으름', short: '게으름', col: C.neutral, dash: true, f: function () { return 0.3; } }
+    ];
+    var st = { N: 365, seed: 1887, sel: 3, prog: 1 }, sim = null, wins = {}, raf = 0, hoverDay = -1;
+    function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    function simulate(N, seed) {
+      var r = rng(seed), i, j, k, cum = [], tally = [], rainTot = 0;
+      for (j = 0; j < FC.length; j++) { cum.push(new Float64Array(N + 1)); tally.push({}); }
+      for (i = 1; i <= N; i++) {
+        var u = r(), acc = 0; k = 0; for (; k < TYPES.length - 1; k++) { acc += WTS[k]; if (u < acc) break; }
+        var P = TYPES[k], o = r() < P; if (o) rainTot++;
+        for (j = 0; j < FC.length; j++) {
+          var q = FC[j].f(P); cum[j][i] = cum[j][i - 1] + 200 + 100 * log10(o ? q : 1 - q);
+          var key = q.toFixed(6), tl = tally[j][key] || (tally[j][key] = { q: q, n: 0, r: 0 }); tl.n++; if (o) tl.r++;
+        }
+      }
+      var ob = rainTot / N, UNC = H10(ob), rows = [];
+      for (j = 0; j < FC.length; j++) {
+        var RES = UNC, REL = 0, groups = [];
+        for (key in tally[j]) { tl = tally[j][key]; var w = tl.n / N, ok = tl.r / tl.n; RES -= w * H10(ok); REL += w * KL(ok, tl.q); groups.push({ q: tl.q, o: ok, n: tl.n }); }
+        groups.sort(function (a, b) { return a.q - b.q; });
+        rows.push({ avg: cum[j][N] / N, RES: RES, REL: REL, groups: groups, total: cum[j][N] });
+      }
+      var best = 0; for (j = 1; j < FC.length; j++) if (rows[j].total > rows[best].total) best = j;
+      return { N: N, cum: cum, rows: rows, UNC: UNC, ob: ob, winner: best };
+    }
+    function record(s) { var w = wins[s.N] || (wins[s.N] = { n: 0, k: 0 }); w.n++; if (s.winner === 0) w.k++; }
+
+    var plot = Plot(cv, function (w) { return clamp(w * 0.52, 250, 380); }, function (ctx, W, H) {
+      if (!sim) return;
+      var N = sim.N, L = W < 480 ? 46 : 54, R = W < 480 ? 58 : 76, T = 28, B = 36, pw = W - L - R, ph = H - T - B, j, i;
+      var n = Math.max(1, Math.round(st.prog * N)), mn = 0, mx = 0;
+      for (j = 1; j < FC.length; j++) for (i = 0; i <= N; i++) { var d = sim.cum[j][i] - sim.cum[0][i]; if (d < mn) mn = d; if (d > mx) mx = d; }
+      var step = niceStep(mx - mn, 5), y0 = Math.floor(mn / step) * step, y1 = Math.max(step, Math.ceil(mx / step) * step);
+      if (mx < step * 0.25) y1 = step * 0.5;
+      function X(d) { return L + d / N * pw; }
+      function Y(v) { return T + (y1 - v) / (y1 - y0) * ph; }
+      ctx.lineWidth = 1;
+      for (var v = y0; v <= y1 + 1e-9; v += step) {
+        var yy = Math.round(Y(v)) + 0.5; ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+        text(ctx, (v < 0 ? MINUS : '') + Math.abs(Math.round(v)).toLocaleString('en-US'), L - 8, yy, { mono: true, size: 10, align: 'right', base: 'middle', color: C.muted });
+      }
+      var xs = niceStep(N, W < 480 ? 3 : 6);
+      for (i = 0; i <= N; i += xs) text(ctx, String(i), X(i), H - B + 16, { mono: true, size: 10, align: 'center', color: C.muted });
+      text(ctx, '날', L + pw / 2, H - 6, { size: 11, align: 'center', color: C.muted });
+      text(ctx, '정직과의 누적 수당 차이 (달러)', L, 15, { size: 11, color: C.muted });
+      // lines (the selected forecaster on top)
+      var order = [4, 1, 2, 3, 0].filter(function (k) { return k !== st.sel; }); order.push(st.sel);
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      order.forEach(function (j) {
+        ctx.beginPath();
+        var stride = Math.max(1, Math.floor(n / (pw * 1.5)));
+        for (i = 0; i <= n; i += stride) { var x = X(i), y = Y(sim.cum[j][i] - sim.cum[0][i]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        if ((n % stride) !== 0) ctx.lineTo(X(n), Y(sim.cum[j][n] - sim.cum[0][n]));
+        ctx.strokeStyle = FC[j].col; ctx.lineWidth = j === st.sel ? 2.6 : (j === 0 ? 2 : 1.7); ctx.setLineDash(FC[j].dash ? [5, 4] : []); ctx.stroke(); ctx.setLineDash([]);
+      });
+      // direct labels at the line ends
+      var ends = FC.map(function (f, j) { return { j: j, y: Y(sim.cum[j][n] - sim.cum[0][n]) }; }).sort(function (a, b) { return a.y - b.y; });
+      for (i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+      var over = ends[ends.length - 1].y - (T + ph + 4); if (over > 0) for (i = 0; i < ends.length; i++) ends[i].y -= over;
+      for (i = ends.length - 2; i >= 0; i--) if (ends[i + 1].y - ends[i].y < 14) ends[i].y = ends[i + 1].y - 14;
+      var xe = X(n);
+      ends.forEach(function (e) {
+        var f = FC[e.j], yEnd = Y(sim.cum[e.j][n] - sim.cum[0][n]);
+        dot(ctx, xe, yEnd, 3, f.col);
+        ctx.strokeStyle = f.col; ctx.lineWidth = 2; ctx.setLineDash(f.dash ? [3, 2] : []); ctx.beginPath(); ctx.moveTo(xe + 8, e.y); ctx.lineTo(xe + 17, e.y); ctx.stroke(); ctx.setLineDash([]);
+        text(ctx, f.short, xe + 21, e.y, { size: 11, w: e.j === st.sel ? 600 : 400, base: 'middle', color: e.j === st.sel ? C.cream : C.text });
+      });
+      // crosshair
+      if (hoverDay >= 0 && hoverDay <= n) {
+        var xh = Math.round(X(hoverDay)) + 0.5; ctx.strokeStyle = 'rgba(236,232,224,0.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xh, T); ctx.lineTo(xh, T + ph); ctx.stroke();
+        for (j = 0; j < FC.length; j++) dot(ctx, X(hoverDay), Y(sim.cum[j][hoverDay] - sim.cum[0][hoverDay]), 3.5, FC[j].col);
+      }
+      plot.geom = { L: L, pw: pw, N: N, n: n };
+    });
+
+    var rel = Plot(relCv, function (w) { return Math.min(w, 290); }, function (ctx, W, H) {
+      if (!sim) return;
+      var L = 40, R = 14, T = 14, B = 38, pw = W - L - R, ph = H - T - B, i, f = FC[st.sel], gs = sim.rows[st.sel].groups;
+      function X(v) { return L + v * pw; } function Y(v) { return T + (1 - v) * ph; }
+      ctx.lineWidth = 1;
+      for (i = 0; i <= 4; i++) {
+        var gv = i / 4, yy = Math.round(Y(gv)) + 0.5, xx = Math.round(X(gv)) + 0.5;
+        ctx.strokeStyle = i === 0 ? C.axis : C.grid; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+        ctx.strokeStyle = i === 0 ? C.axis : C.grid; ctx.beginPath(); ctx.moveTo(xx, T); ctx.lineTo(xx, T + ph); ctx.stroke();
+        text(ctx, (i * 25) + '', L - 7, yy, { mono: true, size: 10, align: 'right', base: 'middle', color: C.muted });
+        text(ctx, (i * 25) + '', xx, T + ph + 15, { mono: true, size: 10, align: 'center', color: C.muted });
+      }
+      ctx.strokeStyle = 'rgba(236,232,224,0.4)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(1), Y(1)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.save(); ctx.translate(X(0.6), Y(0.6)); ctx.rotate(-Math.atan2(ph, pw)); text(ctx, '완벽한 보정', 0, -6, { size: 10, align: 'center', color: C.muted }); ctx.restore();
+      text(ctx, '발표한 확률 (%)', L + pw / 2, H - 6, { size: 11, align: 'center', color: C.muted });
+      ctx.save(); ctx.translate(11, T + ph / 2); ctx.rotate(-Math.PI / 2); text(ctx, '실제로 비가 온 비율 (%)', 0, 0, { size: 11, align: 'center', color: C.muted }); ctx.restore();
+      rel.pts = [];
+      for (i = 0; i < gs.length; i++) {
+        var g = gs[i], r = 3.5 + 7 * Math.sqrt(g.n / sim.N), x = X(g.q), y = Y(g.o);
+        ctx.strokeStyle = f.col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Y(g.q)); ctx.stroke(); ctx.globalAlpha = 1;
+        dot(ctx, x, y, r, f.col); rel.pts.push({ x: x, y: y, g: g });
+      }
+    });
+
+    function ledger() {
+      var h = '<thead><tr><th>예보관</th><th>하루 평균</th><th><span class="sw" style="background:' + C.green + '"></span>정보<br>+100·RES</th><th><span class="sw" style="background:' + C.rose + '"></span>보정 오차<br>' + MINUS + '100·REL</th></tr></thead><tbody>';
+      FC.forEach(function (f, j) {
+        var r = sim.rows[j];
+        h += '<tr data-j="' + j + '"' + (j === st.sel ? ' class="sel"' : '') + '><td><span class="sw sw-line" style="background:' + f.col + '"></span>' + f.name + '</td><td>' + fx(r.avg, 2) + '</td><td>+' + fx(100 * r.RES, 2) + '</td><td>' + MINUS + fx(100 * r.REL, 2) + '</td></tr>';
+      });
+      $('ss-ledger').innerHTML = h + '</tbody>';
+      $('ss-ledger-title').textContent = KO ? '장부 · ' + sim.N + '일 가운데 비 온 날 ' + (sim.ob * 100).toFixed(1) + '%' : 'The ledger · it rained on ' + (sim.ob * 100).toFixed(1) + '% of ' + sim.N + ' days';
+      $('ss-ledger-note').innerHTML = KO
+        ? '모두에게 공통: 기후의 불확실성 ' + MINUS + '100·UNC = ' + MINUS + fx(100 * sim.UNC, 2) + '. 어느 줄에서나 200 ' + MINUS + ' ' + fx(100 * sim.UNC, 2) + ' + 정보 ' + MINUS + ' 보정 오차 = 하루 평균. 줄을 누르면 왼쪽 그림이 바뀐다.'
+        : 'Common to everyone: the climate’s uncertainty, ' + MINUS + '100·UNC = ' + MINUS + fx(100 * sim.UNC, 2) + '. In every row, 200 ' + MINUS + ' ' + fx(100 * sim.UNC, 2) + ' + information ' + MINUS + ' calibration error = the daily average. Tap a row to change the diagram.';
+      $('ss-rel-title').textContent = (KO ? '신뢰도 그림 · ' : 'Reliability diagram · ') + FC[st.sel].name;
+      var lg = '';
+      FC.forEach(function (f, j) { lg += '<span class="lg" data-j="' + j + '" style="cursor:pointer' + (j === st.sel ? ';color:#ece8e0' : '') + '"><span class="sw sw-line" style="background:' + (f.dash ? 'repeating-linear-gradient(90deg,' + f.col + ' 0 4px,transparent 4px 6px)' : f.col) + '"></span>' + f.name + '</span>'; });
+      $('ss-legend').innerHTML = lg;
+      // the season in one sentence (Section 7)
+      var cmp = st.sel === 0 ? 2 : st.sel, o = FC[cmp].name, d = sim.rows[0].total - sim.rows[cmp].total, ev = $('ss-evidence');
+      function times(x) { // 10^x, readable (two significant figures)
+        if (x >= 7) return '10<sup>' + x.toFixed(1) + '</sup>';
+        var val = Math.pow(10, x); if (val < 100) return val.toFixed(1);
+        var m = Math.pow(10, Math.floor(log10(val)) - 1); return (KO ? '약 ' : 'about ') + (Math.round(val / m) * m).toLocaleString('en-US');
+      }
+      if (d >= 0) ev.innerHTML = KO
+        ? '이번 시즌에 정직은 ' + o + '보다 <b>' + usd(d, 0) + '</b>를 더 받았다. 실제로 일어난 날씨는 정직의 예보 아래에서 ' + o + '의 예보 아래보다 <b>' + times(d / 100) + '배</b> 더 그럴듯했다는 뜻이다. 튜링의 단위로 ' + (d / 10).toFixed(0) + '데시반의 증거.'
+        : 'This season Honest earned <b>' + usd(d, 0) + '</b> more than ' + o + '. The weather that actually happened was <b>' + times(d / 100) + ' times</b> more probable under Honest’s forecasts than under ' + o + '’s: ' + (d / 10).toFixed(0) + ' decibans of evidence, in Turing’s units.';
+      else ev.innerHTML = KO
+        ? '이번 시즌에는 ' + o + josa(o, '이', '가') + ' 정직보다 <b>' + usd(-d, 0) + '</b>를 더 받았다. 실제 날씨가 우연히 ' + o + ' 편을 든 것이다. 시즌을 더 길게 잡아 보라.'
+        : 'This season ' + o + ' actually earned <b>' + usd(-d, 0) + '</b> more than Honest. The weather happened to side with ' + o + '. Try a longer season.';
+      var w = wins[sim.N] || { n: 0, k: 0 }, win = FC[sim.winner].name;
+      $('ss-wins').innerHTML = KO
+        ? '이번 시즌의 1등은 <b>' + win + '</b>. 지금까지 돌린 ' + sim.N + '일짜리 시즌 ' + w.n + '번 가운데 정직이 1등으로 끝난 것은 <b>' + w.k + '번</b>.'
+        : 'This season’s winner: <b>' + win + '</b>. Of the ' + w.n + ' season' + (w.n === 1 ? '' : 's') + ' of ' + sim.N + ' days run so far, Honest finished first in <b>' + w.k + '</b>.';
+    }
+    function select(j) { st.sel = j; ledger(); plot.render(); rel.render(); }
+    function animate(ts) {
+      if (!animate.t0) animate.t0 = ts;
+      var dur = sim.N >= 1000 ? 3600 : sim.N >= 365 ? 2800 : 1800;
+      st.prog = Math.min(1, (ts - animate.t0) / dur); st.prog = st.prog < 1 ? 1 - Math.pow(1 - st.prog, 1.6) : 1;
+      plot.render(); if (st.prog < 1) raf = requestAnimationFrame(animate); else raf = 0;
+    }
+    function run(seed, anim) {
+      st.seed = seed; sim = simulate(st.N, seed); record(sim); ledger(); rel.render();
+      cancelAnimationFrame(raf); raf = 0; hoverDay = -1; hideTip(tip);
+      if (anim && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) { st.prog = 0; animate.t0 = 0; raf = requestAnimationFrame(animate); } else { st.prog = 1; plot.render(); }
+    }
+    seg($('ss-n'), 'data-n', function (n) { st.N = +n; run((Math.random() * 1e9) | 0, true); });
+    $('ss-run').addEventListener('click', function () { run((Math.random() * 1e9) | 0, true); });
+    $('ss-ledger').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-j]'); if (tr) select(+tr.getAttribute('data-j')); });
+    $('ss-legend').addEventListener('click', function (e) { var s = e.target.closest('[data-j]'); if (s) select(+s.getAttribute('data-j')); });
+    pointer(cv, function (p, kind) {
+      var g = plot.geom;
+      if (!p || kind === 'leave' || !g) { hoverDay = -1; hideTip(tip); if (!raf) plot.render(); return; }
+      var d = Math.round(clamp((p.x - g.L) / g.pw, 0, 1) * g.N); if (d > g.n) d = g.n; hoverDay = d;
+      var h = '<div class="tip-h">' + (KO ? d + '일째' : 'day ' + d) + '</div>';
+      FC.forEach(function (f, j) { h += '<div class="row"><span><span class="sw sw-line" style="background:' + f.col + '"></span>' + f.short + '</span><span>' + (j === 0 ? '0' : usdSigned(sim.cum[j][d] - sim.cum[0][d], 0)) + '</span></div>'; });
+      showTip(tip, wrap, p.x, p.y, h); if (!raf) plot.render();
+      if (kind === 'up') setTimeout(function () { hoverDay = -1; hideTip(tip); if (!raf) plot.render(); }, 1600);
+    });
+    pointer(relCv, function (p, kind) {
+      if (!p || kind === 'leave' || !rel.pts) { hideTip(relTip); return; }
+      var best = null, bd = 1e9; rel.pts.forEach(function (q) { var d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = q; } });
+      if (!best || bd > 34) { hideTip(relTip); return; }
+      showTip(relTip, relCv.parentNode, best.x, best.y, '<div class="row"><span>발표</span><span>' + pctS(best.g.q * 100) + '</span></div><div class="row"><span>실제</span><span>' + pctS(best.g.o * 100) + '</span></div><div class="row"><span>날 수</span><span>' + best.g.n + '</span></div>');
+      if (kind === 'up') setTimeout(function () { hideTip(relTip); }, 1600);
+    });
+    // start when the box scrolls into view
+    var started = false, box = $('ibox-season');
+    function begin() { if (started) return; started = true; run(st.seed, true); }
+    sim = simulate(st.N, st.seed); ledger();
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e, io) { if (e[0].isIntersecting) { begin(); io.disconnect(); } }, { threshold: 0.25 }).observe(box); else begin();
+    st.prog = 0;
+  })();
+
+  /* ============================================================
+     6 · bowl, tangent, chord
+     ============================================================ */
+  (function () {
+    var cv = $('bw-plot'); if (!cv) return;
+    var st = { mode: 'tan', p: 90, q: 51, lo: 10, hi: 50, b: 20, flip: 0, flipTo: 0, rod: 0.62, rodPtr: -1e9, rodShown: -1 };
+    var YHI = 205, dragging = null, raf = 0, tStart = 0, visible = false, nowT = 0;
+    var GOLD = [246, 200, 108], CREAM = [238, 233, 222], BLUE = [108, 180, 255];
+    function mixc(a, b, t) { return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * t) + ',' + Math.round(a[1] + (b[1] - a[1]) * t) + ',' + Math.round(a[2] + (b[2] - a[2]) * t) + ')'; }
+    function colQ(Q) { if (Q < 0.5) { var t = Q / 0.5; return mixc(GOLD, CREAM, t * t * t); } var u = (1 - Q) / 0.5; return mixc(BLUE, CREAM, u * u * u); }
+    function tanAt(Q, P) { return 200 + 100 * (P * log10(Q) + (1 - P) * log10(1 - Q)); }
+    var DESC = {
+      tan: '파란 곡선이 그릇이다. 발표값 Q에서 그은 접선의 양 끝이 곧 그날의 수당표다(왼쪽 끝은 맑을 때, 오른쪽 끝은 비 올 때). 믿음 P 자리에서 접선과 그릇 사이의 틈을 보라. 점을 끌어서 옮길 수 있다.',
+      chord: '레이더가 날들을 두 종류로 가른다. 두 점을 잇는 현 위의 높이가 을의 평균 수당이고, 그 바로 아래 그릇의 높이가 갑의 수당이다.',
+      all: '가능한 발표값마다 접선을 하나씩, 모두 그렸다. 어느 접선도 그릇 위로 올라오지 못한다. 이제 ‘뒤집기’를 눌러 보라.'
+    };
+    function boxesHit(a, b) { return a.x0 < b.x1 + 4 && b.x0 < a.x1 + 4 && a.y0 < b.y1 + 2 && b.y0 < a.y1 + 2; }
+    function placeLabels(ctx, labs, x0, x1, y1) {
+      var done = [];
+      labs.forEach(function (l) {
+        var o = l.o || {}; ctx.font = (o.w || 400) + ' ' + (o.size || 11) + 'px ' + FONT;
+        var w = ctx.measureText(l.t).width, al = o.align || 'center', lx = al === 'center' ? l.x - w / 2 : al === 'right' ? l.x - w : l.x;
+        lx = clamp(lx, x0 + 3, x1 - w - 3);
+        var y = Math.min(l.y, y1 - 5), b, k, hit;
+        for (k = 0; k < 5; k++) {
+          b = { x0: lx, x1: lx + w, y0: y - 11, y1: y + 3 }; hit = false;
+          for (var j = 0; j < done.length; j++) if (boxesHit(b, done[j])) { hit = true; break; }
+          if (!hit) break; y += (l.up ? -15 : 15);
+        }
+        done.push(b); o.align = 'left'; o.halo = true; text(ctx, l.t, lx, y, o);
+      });
+    }
+    function pill(ctx, word, val, x, y, alignRight, T, yMax, off) {
+      var s = (off ? '↓' : '') + val; ctx.font = '500 10px ' + MONO; var w = ctx.measureText(s).width + 10, h = 17;
+      var py = clamp(y, T + 9, yMax - 9), px = alignRight ? x - w : x;
+      ctx.fillStyle = C.surface; ctx.strokeStyle = 'rgba(236,232,224,0.45)'; ctx.lineWidth = 1;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(px, py - h / 2, w, h, 4); else ctx.rect(px, py - h / 2, w, h); ctx.fill(); ctx.stroke();
+      text(ctx, s, px + w / 2, py + 0.5, { mono: true, size: 10, w: 500, align: 'center', base: 'middle', color: C.cream });
+      text(ctx, word, px + w / 2, py - h / 2 - 5 < T + 4 ? py + h / 2 + 12 : py - h / 2 - 5, { size: 10, align: 'center', color: C.text, halo: true });
+    }
+    var plot = Plot(cv, function (w) { return clamp(w * 0.6, 290, 430); }, function (ctx, W, H) {
+      var L = W < 480 ? 46 : 54, R = W < 480 ? 50 : 58, T = 28, B = 40, pw = W - L - R, ph = H - T - B, i, cy = T + ph / 2;
+      var sc = st.mode === 'all' ? Math.cos(Math.PI * st.flip) : 1;
+      // the vertical range follows what is being shown, so the bowl fills the picture
+      var YLO = 95;
+      if (st.mode === 'tan') YLO = clamp(Math.min(tanAt(st.q / 100, 0), tanAt(st.q / 100, 1), tanAt(st.q / 100, st.p / 100)) - 7, 40, 162);
+      else if (st.mode === 'chord') YLO = clamp(Math.min(G(st.lo / 100), G(st.hi / 100), G(st.b / 100)) - 9, 40, 162);
+      var tstep = YHI - YLO > 110 ? 50 : YHI - YLO > 55 ? 25 : 10;
+      function X(P) { return L + P * pw; }
+      function Y0(v) { return T + (YHI - v) / (YHI - YLO) * ph; }
+      function Y(v) { return cy + (Y0(v) - cy) * sc; }
+      var flipped = st.mode === 'all' && st.flip > 0.5, axA = st.mode === 'all' ? Math.abs(sc) : 1;
+      ctx.lineWidth = 1;
+      var pillY = st.mode === 'tan' ? clamp(Y0(tanAt(st.q / 100, 0)), T + 9, T + ph - 9) : -99;
+      for (var gv = Math.ceil(YLO / tstep) * tstep; gv <= 200; gv += tstep) {
+        var yy = Math.round(Y(gv)) + 0.5;
+        ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+        if (yy > pillY - 32 && yy < pillY + 16) continue;
+        ctx.globalAlpha = axA; text(ctx, flipped ? fx((200 - gv) / 100, 2) : String(gv), L - 8, yy, { mono: true, size: 10, align: 'right', base: 'middle', color: C.muted }); ctx.globalAlpha = 1;
+      }
+      for (i = 0; i <= 4; i++) text(ctx, (i * 25) + '%', X(i / 4), H - B + 16, { mono: true, size: 10, align: 'center', color: C.muted });
+      ctx.strokeStyle = C.axis; ctx.beginPath(); ctx.moveTo(L + 0.5, T); ctx.lineTo(L + 0.5, T + ph); ctx.moveTo(L + pw - 0.5, T); ctx.lineTo(L + pw - 0.5, T + ph); ctx.stroke();
+      text(ctx, '믿음 P (비 올 확률)', L + pw / 2, H - 8, { size: 11, align: 'center', color: C.muted });
+      ctx.globalAlpha = axA; text(ctx, flipped ? '평균 놀람 (자리)' : '평균 수당 (달러)', L, 16, { size: 11, color: C.muted }); ctx.globalAlpha = 1;
+
+      ctx.save(); ctx.beginPath(); ctx.rect(L, T - 4, pw, ph + 8); ctx.clip();
+      function bowl(w, col) {
+        ctx.beginPath();
+        for (i = 0; i <= 160; i++) { var P = clamp(0.5 - 0.5 * Math.cos(Math.PI * i / 160), 1e-6, 1 - 1e-6), x = X(P), y = Y(G(P)); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.stroke();
+      }
+      function line(Q, col, w, alpha) { ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(X(0), Y(tanAt(Q, 0))); ctx.lineTo(X(1), Y(tanAt(Q, 1))); ctx.stroke(); ctx.globalAlpha = 1; }
+      function guide(P) { ctx.strokeStyle = 'rgba(236,232,224,0.22)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(Math.round(X(P)) + 0.5, T); ctx.lineTo(Math.round(X(P)) + 0.5, T + ph); ctx.stroke(); ctx.setLineDash([]); }
+
+      if (st.mode === 'all') {
+        ctx.globalCompositeOperation = 'lighter';
+        var NT = W < 480 ? 44 : 60;
+        for (i = 0; i < NT; i++) { var Qi = 0.5 - 0.5 * Math.cos(Math.PI * (0.03 + 0.94 * (i + 0.5) / NT)); line(Qi, colQ(Qi), 1, 0.36); }
+        ctx.globalCompositeOperation = 'source-over';
+        bowl(2.2, C.blue); line(st.rod, C.cream, 1.6, 0.95);
+        ctx.restore();
+        var xr = X(st.rod), yr = Y(G(st.rod)); dot(ctx, xr, yr, 4.5, C.cream);
+        text(ctx, Math.round(st.rod * 100) + '%', clamp(xr, L + 16, L + pw - 16), yr + (sc >= 0 ? -12 : 20), { mono: true, size: 11, align: 'center', color: C.cream, halo: true });
+        var cap = flipped ? '우산 H(P) · 접선은 모두 우산 위에' : '그릇 G(P) · 접선은 모두 그릇 아래에';
+        ctx.globalAlpha = axA * axA; text(ctx, cap, L + pw / 2, flipped ? T + ph - 12 : T + ph - 12, { size: 12, w: 500, align: 'center', color: C.cream, halo: true }); ctx.globalAlpha = 1;
+        plot.geom = { L: L, pw: pw };
+        return;
+      }
+
+      bowl(2.2, C.blue);
+      if (st.mode === 'tan') {
+        var P = st.p / 100, Q = st.q / 100, vL = tanAt(Q, 0), vR = tanAt(Q, 1), gP = G(P), tP = tanAt(Q, P), gap = gP - tP;
+        line(Q, C.cream, 1.6, 0.9); guide(P);
+        if (gap > 0.02) { ctx.strokeStyle = C.rose; ctx.lineWidth = 4; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(X(P), Y(gP) + 2); ctx.lineTo(X(P), Math.min(Y(tP), T + ph + 4) - 2); ctx.stroke(); }
+        ctx.restore();
+        dot(ctx, X(Q), Y(G(Q)), 5.5, C.blue);
+        if (tP >= YLO - 1 && gap > 0.02) dot(ctx, X(P), Y(tP), 4, C.cream);
+        dot(ctx, X(P), Y(gP), 5.5, C.gold);
+        pill(ctx, '맑으면', fx(vL, 1), L - 5, Y0(vL), true, T, T + ph, vL < YLO);
+        pill(ctx, '비 오면', fx(vR, 1), L + pw + 5, Y0(vR), false, T, T + ph, vR < YLO);
+        var dir = Q <= P ? 1 : -1, labs = [];
+        labs.push({ t: '정직하면 ' + fx(gP, 2), x: X(P), y: Y(gP) - 12, up: true, o: { size: 11, color: C.text } });
+        if (gap > 0.02) labs.push({ t: '거짓말의 값 ' + fx(gap, 2), x: X(P) + dir * 5, y: Math.min(Y(tP), T + ph - 20) + 21, o: { size: 12, w: 500, color: C.cream, align: dir > 0 ? 'left' : 'right' } });
+        labs.push({ t: '발표 ' + st.q + '%', x: X(Q) - dir * 5, y: Y(G(Q)) + 21, o: { size: 11, color: C.text, align: dir > 0 ? 'right' : 'left' } });
+        placeLabels(ctx, labs, L, L + pw, T + ph);
+        plot.handles = [{ k: 'p', x: X(P), y: Y(gP) }, { k: 'q', x: X(Q), y: Y(G(Q)) }];
+      } else {
+        var lo = st.lo / 100, hi = st.hi / 100, b = st.b / 100, w = (b - lo) / (hi - lo), gl = G(lo), gh = G(hi), cb = (1 - w) * gl + w * gh, gb = G(b);
+        ctx.strokeStyle = C.cream; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.moveTo(X(lo), Y(gl)); ctx.lineTo(X(hi), Y(gh)); ctx.stroke(); ctx.globalAlpha = 1;
+        guide(b);
+        if (cb - gb > 0.02) { ctx.strokeStyle = C.green; ctx.lineWidth = 4; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(X(b), Y(cb) + 2); ctx.lineTo(X(b), Y(gb) - 2); ctx.stroke(); }
+        ctx.restore();
+        dot(ctx, X(lo), Y(gl), 5.5, C.blue); dot(ctx, X(hi), Y(gh), 5.5, C.blue);
+        dot(ctx, X(b), Y(cb), 4, C.cream); dot(ctx, X(b), Y(gb), 5.5, C.gold);
+        var l2 = [];
+        l2.push({ t: '정보의 값 ' + fx(cb - gb, 2), x: X(b), y: Y(cb) - 13, up: true, o: { size: 12, w: 500, color: C.cream } });
+        l2.push({ t: '갑 ' + fx(gb, 2), x: X(b), y: Y(gb) + 21, o: { size: 11, color: C.text } });
+        l2.push({ t: '조용한 날 ' + st.lo + '%', x: X(lo) - 6, y: Y(gl) + 21, o: { size: 11, color: C.text, align: 'right' } });
+        l2.push({ t: '경보 ' + st.hi + '%', x: X(hi) + 6, y: Y(gh) + 21, o: { size: 11, color: C.text, align: 'left' } });
+        placeLabels(ctx, l2, L, L + pw, T + ph);
+        plot.handles = [{ k: 'b', x: X(b), y: Y(gb) }, { k: 'lo', x: X(lo), y: Y(gl) }, { k: 'hi', x: X(hi), y: Y(gh) }];
+      }
+      plot.geom = { L: L, pw: pw };
+    });
+
+    function card(sw, label, val, sub) { return '<div class="stat"><div class="stat-label">' + (sw ? '<span class="sw" style="background:' + sw + '"></span>' : '') + label + '</div><div class="stat-value">' + val + '</div>' + (sub ? '<div class="stat-sub">' + sub + '</div>' : '') + '</div>'; }
+    function stats() {
+      var h = '';
+      if (st.mode === 'tan') {
+        var P = st.p / 100, Q = st.q / 100, gP = G(P), tP = tanAt(Q, P), gap = Math.max(0, gP - tP);
+        $('bw-pv').textContent = st.p + '%'; $('bw-qv').textContent = st.q + '%';
+        h = card(C.gold, '정직하면', usd(gP)) + card(C.cream, '발표대로면', usd(tP))
+          + card(C.rose, '거짓말의 값', usd(gap), '100 × D, D = ' + unitDigits(gap / 100))
+          + card(null, '이 접선의 수당표', '<span style="font-size:.84rem">' + (KO ? '비 ' + fx(tanAt(Q, 1), 2) + ' · 맑음 ' + fx(tanAt(Q, 0), 2) : 'rain ' + fx(tanAt(Q, 1), 2) + ' · dry ' + fx(tanAt(Q, 0), 2)) + '</span>');
+      } else if (st.mode === 'chord') {
+        var lo = st.lo / 100, hi = st.hi / 100, b = st.b / 100, w = (b - lo) / (hi - lo), cb = (1 - w) * G(lo) + w * G(hi), gb = G(b);
+        $('bw-lov').textContent = st.lo + '%'; $('bw-hiv').textContent = st.hi + '%'; $('bw-bv').textContent = st.b + '%';
+        h = card(C.gold, '갑 (안 본다)', usd(gb)) + card(C.cream, '을의 평균', usd(cb))
+          + card(C.green, '정보의 값', usdSigned(cb - gb), '100 × I, I = ' + unitBits((cb - gb) / 100))
+          + card(null, '경보가 뜨는 날의 비율', (w * 100).toFixed(1) + '%');
+      } else {
+        h = card(C.cream, '흰 접선의 발표값', Math.round(st.rod * 100) + '%') + card(null, '왼쪽 끝 · 맑으면', usd(tanAt(st.rod, 0))) + card(null, '오른쪽 끝 · 비 오면', usd(tanAt(st.rod, 1)));
+        st.rodShown = Math.round(st.rod * 100);
+      }
+      $('bw-stats').innerHTML = h;
+    }
+    function fixChord(which) {
+      if (which === 'b') { st.b = clamp(st.b, 2, 98); st.lo = Math.min(st.lo, st.b - 1); st.hi = Math.max(st.hi, st.b + 1); }
+      if (which === 'lo') st.lo = clamp(st.lo, 1, st.b - 1);
+      if (which === 'hi') st.hi = clamp(st.hi, st.b + 1, 99);
+      $('bw-lo').value = st.lo; $('bw-hi').value = st.hi; $('bw-b').value = st.b;
+    }
+    function refresh() { stats(); plot.render(); }
+    function loop(ts) {
+      raf = 0; if (st.mode !== 'all' || !visible) return;
+      if (!tStart) tStart = ts; nowT = (ts - tStart) / 1000;
+      if (nowT - st.rodPtr > 3) { var target = 0.5 + 0.36 * Math.sin(nowT * 0.5); st.rod += (target - st.rod) * 0.04; }
+      st.flip += (st.flipTo - st.flip) * 0.085; if (Math.abs(st.flipTo - st.flip) < 0.002) st.flip = st.flipTo;
+      if (Math.round(st.rod * 100) !== st.rodShown) stats();
+      plot.render(); raf = requestAnimationFrame(loop);
+    }
+    function kick() { if (!raf && st.mode === 'all' && visible) raf = requestAnimationFrame(loop); }
+    function setMode(m) {
+      st.mode = m; $('bw-desc').textContent = DESC[m];
+      $('bw-ctl-tan').style.display = m === 'tan' ? '' : 'none'; $('bw-ctl-chord').style.display = m === 'chord' ? '' : 'none'; $('bw-flip').style.display = m === 'all' ? '' : 'none';
+      if (m !== 'all') { st.flip = 0; st.flipTo = 0; }
+      refresh(); kick();
+    }
+    seg($('bw-mode'), 'data-mode', setMode);
+    $('bw-flip').addEventListener('click', function () { st.flipTo = st.flipTo ? 0 : 1; kick(); });
+    $('bw-p').addEventListener('input', function () { st.p = +this.value; refresh(); });
+    $('bw-q').addEventListener('input', function () { st.q = +this.value; refresh(); });
+    $('bw-lo').addEventListener('input', function () { st.lo = +this.value; fixChord('lo'); refresh(); });
+    $('bw-hi').addEventListener('input', function () { st.hi = +this.value; fixChord('hi'); refresh(); });
+    $('bw-b').addEventListener('input', function () { st.b = +this.value; fixChord('b'); refresh(); });
+    pointer(cv, function (p, kind) {
+      var g = plot.geom; if (!g || !p) { if (kind !== 'drag') dragging = null; return; }
+      var val = Math.round(clamp((p.x - g.L) / g.pw, 0.01, 0.99) * 100);
+      if (st.mode === 'all') { if (kind !== 'leave' && kind !== 'up') { st.rod = val / 100; st.rodPtr = nowT; if (!raf) refresh(); } return; }
+      if (kind === 'down') {
+        var best = null, bd = 1e9; (plot.handles || []).forEach(function (h) { var d = Math.abs(h.x - p.x) + 0.35 * Math.abs(h.y - p.y); if (d < bd) { bd = d; best = h.k; } });
+        dragging = best;
+      }
+      if (kind === 'up') { dragging = null; return; }
+      if ((kind === 'down' || kind === 'drag') && dragging) {
+        if (dragging === 'p') { st.p = val; $('bw-p').value = val; }
+        else if (dragging === 'q') { st.q = val; $('bw-q').value = val; }
+        else { st[dragging] = val; fixChord(dragging); }
+        refresh();
+      }
+    });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; kick(); }, { threshold: 0.05 }).observe(cv); else visible = true;
+    setMode('tan');
+  })();
+
+  /* ============================================================
+     7 · on things that did not happen
+     ============================================================ */
+  (function () {
+    var ta = $('tri-a'); if (!ta) return;
+    var st = { x: 10, o: 0 }, NAMES = ['비', '맑음', '눈'], CLS = ['t-rain', 't-clear', 't-snow'];
+    function bar(el, v) {
+      if (!el.firstChild) el.innerHTML = '<div class="t-rain"></div><div class="t-clear"></div><div class="t-snow"></div>';
+      for (var i = 0; i < 3; i++) { var d = el.children[i]; d.style.flexGrow = v[i]; d.textContent = v[i] / 100 * (el.clientWidth || 500) >= 38 ? v[i] + '%' : ''; d.classList.toggle('hit', i === st.o); }
+    }
+    function logPay(p) { return p > 0 ? 200 + 100 * log10(p / 100) : -Infinity; }
+    function brier(v) { var s = 0; for (var i = 0; i < 3; i++) { var d = v[i] / 100 - (i === st.o ? 1 : 0); s += d * d; } return s; }
+    function update() {
+      var A = [50, 25, 25], B = [50, st.x, 50 - st.x], la = logPay(A[st.o]), lb = logPay(B[st.o]), same = Math.abs(la - lb) < 1e-9 || (la === lb);
+      $('tri-xv').textContent = st.x + '%';
+      bar(ta, A); bar($('tri-b'), B);
+      $('tri-table').innerHTML = '<tr><th></th><th>실제 날씨에 준 확률</th><th>로그 수당</th><th>브라이어 벌점</th></tr>'
+        + '<tr><td>A</td><td>' + A[st.o] + '%</td><td' + (same ? ' class="same"' : '') + '>' + usd(la) + '</td><td>' + brier(A).toFixed(3) + '</td></tr>'
+        + '<tr><td>B</td><td>' + B[st.o] + '%</td><td' + (same ? ' class="same"' : '') + '>' + usd(lb) + '</td><td>' + brier(B).toFixed(3) + '</td></tr>';
+      var v;
+      if (st.x === 25) v = '지금은 두 예보가 완전히 같다. B의 나눔을 바꿔 보라.';
+      else if (st.o === 0) v = '둘 다 비에 50%를 주었으므로 로그 수당은 한 푼도 다르지 않다. 브라이어 벌점은 일어나지도 않은 맑음과 눈에 대해 어떻게 말했느냐에 따라 달라진다.';
+      else v = KO ? '이번에는 실제로 일어난 일에 준 확률부터 다르다(A ' + A[st.o] + '%, B ' + B[st.o] + '%). 로그 수당은 오직 이 숫자 하나로 정해진다.' : 'This time the probabilities given to what happened differ (A ' + A[st.o] + '%, B ' + B[st.o] + '%). The log pay is fixed by that one number and nothing else.';
+      $('tri-verdict').innerHTML = '<span class="v-tag">읽는 법</span>' + v;
+    }
+    $('tri-x').addEventListener('input', function () { st.x = +this.value; update(); });
+    $('tri-out').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; st.o = +b.getAttribute('data-o');
+      var all = this.querySelectorAll('button'); for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
+      update();
+    });
+    update();
+  })();
+
+  /* ============================================================
+     8 · forecasting the next word
+     ============================================================ */
+  (function () {
+    var list = $('lm-list'); if (!list) return;
+    var PRE = '하늘이 잔뜩 흐려지더니, 이내 ', POST = ' 내리기 시작했다.';
+    var WORDS = KO ? [['비가', 62], ['눈이', 20], ['소나기가', 9], ['우박이', 4], ['어둠이', 2]] : [['rain', 64], ['snow', 13], ['pour', 9], ['drizzle', 7], ['hail', 3]];
+    var OTHER = KO ? ['그 밖의 단어', 3] : ['all other words', 4], sel = 0, h = '';
+    WORDS.forEach(function (w, i) { h += '<button type="button" class="lm-item" data-i="' + i + '"><span class="lm-word">' + w[0] + '</span><span class="lm-track"><span class="lm-fill" style="display:block;width:' + w[1] + '%"></span></span><span class="lm-pct">' + w[1] + '%</span></button>'; });
+    h += '<div class="lm-item" style="cursor:default;color:#7b8096"><span class="lm-word">' + OTHER[0] + '</span><span class="lm-track"><span class="lm-fill" style="display:block;width:' + OTHER[1] + '%;background:#8a8fa6"></span></span><span class="lm-pct" style="color:#7b8096">' + OTHER[1] + '%</span></div>';
+    list.innerHTML = h;
+    function update() {
+      var w = WORDS[sel], s = log10(100 / w[1]);
+      $('lm-sentence').innerHTML = PRE + '<span class="lm-blank">' + w[0] + '</span>' + POST;
+      var its = list.querySelectorAll('button'); for (var i = 0; i < its.length; i++) its[i].classList.toggle('on', i === sel);
+      $('lm-s1').textContent = w[1] + '%';
+      $('lm-s2').textContent = unitDigits(s); $('lm-s2b').textContent = '= ' + unitBits(s);
+      $('lm-s3').textContent = usd(200 - 100 * s); $('lm-s3b').textContent = '200 ' + MINUS + ' 100 × ' + digits(s);
+    }
+    list.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; sel = +b.getAttribute('data-i'); update(); });
+    update();
+  })();
+
+  /* ============================================================
+     page plumbing
+     ============================================================ */
+  function renderAll() { for (var i = 0; i < plots.length; i++) plots[i].render(); }
+  renderAll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderAll);
+  if ('IntersectionObserver' in window) {
+    var ro = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('visible'); ro.unobserve(e.target); } }); }, { threshold: 0.08, rootMargin: '0px 0px -4% 0px' });
+    document.querySelectorAll('.reveal').forEach(function (el) { ro.observe(el); });
+  } else document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('visible'); });
+  function math() {
+    if (!window.renderMathInElement) return;
+    window.renderMathInElement(document.body, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '\\(', right: '\\)', display: false }], throwOnError: false, strict: 'ignore' });
+  }
+  if (document.readyState === 'complete') math(); else window.addEventListener('DOMContentLoaded', math);
+})();
+</script>
+
+<div class="giscus-wrap" style="max-width:900px;margin:4rem auto 2rem;padding:0 2rem;">
+  <script src="https://giscus.app/client.js"
+    data-repo="kimshmath/edu"
+    data-repo-id="R_kgDORrE8sw"
+    data-category="Comments"
+    data-category-id="DIC_kwDORrE8s84C45oL"
+    data-mapping="pathname"
+    data-strict="0"
+    data-reactions-enabled="1"
+    data-emit-metadata="0"
+    data-input-position="top"
+    data-theme="dark"
+    data-lang="ko"
+    crossorigin="anonymous"
+    async>
+  </script>
+</div>
+
+<footer>
+  <div class="footer-rule"></div>
+  <div class="footer-attr">
+    <div class="footer-name">Sang-hyun Kim</div>
+    <div class="footer-inst">Korea Institute for Advanced Study<br>AI4Math, KAIST</div>
+    <a href="https://kimsh.kr" class="footer-url">kimsh.kr</a>
+  </div>
+</footer>
+
+<a class="floating-badge" href="https://edu.kimsh.kr">edu.kimsh.kr</a>
+
+</body>
+</html>
