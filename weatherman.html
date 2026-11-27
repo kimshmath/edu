@@ -12,7 +12,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Honest Weatherman — the pay table that makes every lie a loss</title>
-<meta name="description" content="A 70% chance of rain. How could anyone tell whether that number is honest? Under a pay table written in logarithms, honesty becomes a theorem. A hands-on tour of proper scoring rules, surprise and entropy.">
+<meta name="description" content="A 70% chance of rain. How could anyone tell whether that number is honest? Under a pay table written in logarithms, honesty becomes a theorem. A hands-on tour of proper scoring rules, surprise and entropy, Bayes' rule, and language models.">
 <meta name="theme-color" content="#04050c">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="article">
@@ -259,21 +259,68 @@ input[type=range].blue::-moz-range-thumb{background:radial-gradient(circle at 40
 .tri-table td:first-child{font-family:var(--font-body)}
 .tri-table .same{color:var(--gold2)}
 
-/* language model */
+/* language model: sentence + temperature rows */
 .lm-sentence{font-family:var(--font-display);font-size:1.25rem;color:var(--cream);line-height:1.6;margin-bottom:1.3rem}
 html[lang=ko] .lm-sentence{font-weight:500;font-size:1.15rem}
-.lm-blank{display:inline-block;min-width:4.2em;text-align:center;border-bottom:2px solid var(--gold);color:var(--gold2);padding:0 .3em;transition:all .2s}
-.lm-list{display:grid;gap:.4rem;margin-bottom:1rem}
-.lm-item{display:grid;grid-template-columns:7.2rem 1fr 3.2rem;gap:.7rem;align-items:center;background:transparent;border:1px solid transparent;border-radius:9px;padding:.4rem .6rem;cursor:pointer;font:inherit;color:var(--text);text-align:left;transition:all .18s;-webkit-tap-highlight-color:transparent}
-.lm-item:hover{background:rgba(255,255,255,.03)}
-.lm-item.on{border-color:rgba(201,168,76,.55);background:var(--gold-dim);color:var(--cream)}
-.lm-word{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lm-track{height:10px;border-radius:4px;background:rgba(255,255,255,.05);overflow:hidden}
-.lm-fill{height:100%;border-radius:4px;background:var(--c-blue)}
-.lm-pct{font-family:var(--font-mono);font-size:.78rem;text-align:right;color:var(--cream)}
+.lm-blank{display:inline-block;min-width:4.2em;text-align:center;border-bottom:2px solid var(--gold);color:var(--gold2);padding:0 .3em;transition:color .2s,border-color .2s}
+.lm-blank.miss{border-bottom-color:var(--c-rose);color:var(--cream)}
+.lm-list{display:grid;gap:.15rem;margin-bottom:1.1rem}
+.lm-row{display:grid;grid-template-columns:6rem 3.2rem 1fr 3.9rem;gap:.75rem;align-items:center;padding:.36rem .1rem;color:var(--text)}
+.lm-head{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.06em;color:var(--muted);padding-bottom:.1rem}
+.lm-head span:nth-child(2),.lm-head span:nth-child(4){text-align:right}
+.lm-word{font-size:.94rem;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-bel{font-family:var(--font-mono);font-size:.74rem;text-align:right;color:var(--muted)}
+.lm-track{position:relative;height:12px;border-radius:4px;background:rgba(255,255,255,.05)}
+.lm-fill{position:absolute;left:0;top:0;bottom:0;min-width:2px;border-radius:4px;background:var(--c-blue)}
+.lm-tick{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:var(--cream);box-shadow:0 0 0 1.5px #0e1129}
+.lm-pct{font-family:var(--font-mono);font-size:.8rem;text-align:right;color:var(--cream);font-variant-numeric:tabular-nums}
+.lm-samples{display:flex;flex-wrap:wrap;gap:.35rem;min-height:1.9rem;margin-bottom:1.1rem}
+.lm-chip{font-size:.8rem;line-height:1.5;padding:.12rem .6rem;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid transparent;color:var(--text);white-space:nowrap}
+.lm-chip.rare{border-color:rgba(236,232,224,.45);color:var(--cream)}
+
+/* sub-heading inside a section */
+.subhead{max-width:680px;margin:3.4rem auto 1.2rem;font-family:var(--font-display);font-weight:600;font-size:1.3rem;color:var(--cream);line-height:1.35;letter-spacing:-.01em}
+html[lang=ko] .subhead{font-size:1.2rem}
+.subhead::before{content:'';display:block;width:28px;height:1px;background:var(--gold);opacity:.7;margin-bottom:.95rem}
+
+/* the evidence scale */
+.clues{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.8rem}
+.clue{display:inline-flex;align-items:center;gap:.6rem;min-height:40px;font-family:var(--font-body);font-size:.86rem;padding:.45rem .85rem;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--text);cursor:pointer;transition:all .2s;-webkit-tap-highlight-color:transparent}
+.clue:hover{border-color:rgba(255,255,255,.32);color:var(--cream)}
+.clue .clue-w{font-family:var(--font-mono);font-size:.76rem;color:var(--muted)}
+.clue.on{border-color:rgba(74,178,122,.75);background:rgba(44,136,87,.24);color:var(--cream)}
+.clue.on .clue-w{color:var(--cream)}
+.clue-note{font-size:.8rem;color:var(--muted);line-height:1.65;margin-bottom:1rem;min-height:2.7em;max-width:640px}
+.sw.sw-ring{background:transparent;border:2px solid var(--c-neutral);border-radius:50%;box-sizing:border-box}
+.sw.sw-dash{background:repeating-linear-gradient(90deg,var(--cream) 0 4px,transparent 4px 7px);opacity:.7}
+.verdict b{font-weight:600}
+
+/* the next-word game */
+.game-progress{display:flex;align-items:center;gap:.4rem;font-family:var(--font-mono);font-size:.68rem;letter-spacing:.06em;color:var(--muted);margin-bottom:1rem}
+.game-progress .gp-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.12)}
+.game-progress .gp-dot.cur{background:var(--cream)}
+.game-progress .gp-dot.ok{background:var(--c-gold)}
+.game-progress .gp-dot.no{background:transparent;border:2px solid var(--c-rose);box-sizing:border-box}
+.game-progress .gp-text{margin-left:.4rem}
+.game-words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin-bottom:1.3rem}
+.game-word{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;min-height:66px;padding:.6rem .3rem;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--text);font:inherit;font-size:1rem;line-height:1.3;cursor:pointer;transition:all .18s;-webkit-tap-highlight-color:transparent}
+.game-word .gw-p{font-family:var(--font-mono);font-size:.72rem;color:var(--muted)}
+.game-word:not([disabled]):hover{border-color:rgba(255,255,255,.32);color:var(--cream)}
+.game-word.on{border-color:var(--gold);background:var(--gold-dim);color:var(--cream)}
+.game-word.on .gw-p{color:var(--gold2)}
+.game-word[disabled]{cursor:default}
+.game-word.right{border-color:var(--c-gold);background:rgba(191,148,61,.2);color:var(--cream)}
+.game-word.wrong{border-color:var(--c-rose);background:rgba(231,111,138,.13);color:var(--cream)}
+.game-word.right .gw-p,.game-word.wrong .gw-p{color:var(--cream)}
+.stakes{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-bottom:1.1rem}
+.stake{background:rgba(255,255,255,.028);border-radius:11px;padding:.7rem .9rem;min-width:0}
+.btn[disabled]{opacity:.4;cursor:default;pointer-events:none}
+input[type=range]:disabled{opacity:.45;cursor:default}
 
 /* Korean: labels read better in the text face than in the monospace fallback */
-html[lang=ko] .stat-label,html[lang=ko] .ctl-label,html[lang=ko] .ibox-label,html[lang=ko] .v-tag,html[lang=ko] .thm-label,html[lang=ko] .btn,html[lang=ko] .season-sub,html[lang=ko] .ledger th,html[lang=ko] .tri-table th,html[lang=ko] .ruler-cap,html[lang=ko] .btn-row .row-label,html[lang=ko] details.proof summary,html[lang=ko] .hero-scroll,html[lang=ko] .tip .tip-h{font-family:var(--font-body);letter-spacing:.02em;font-weight:400}
+html[lang=ko] .stat-label,html[lang=ko] .ctl-label,html[lang=ko] .ibox-label,html[lang=ko] .v-tag,html[lang=ko] .thm-label,html[lang=ko] .btn,html[lang=ko] .season-sub,html[lang=ko] .ledger th,html[lang=ko] .tri-table th,html[lang=ko] .ruler-cap,html[lang=ko] .btn-row .row-label,html[lang=ko] details.proof summary,html[lang=ko] .hero-scroll,html[lang=ko] .tip .tip-h,html[lang=ko] .lm-head,html[lang=ko] .game-progress{font-family:var(--font-body);letter-spacing:.02em;font-weight:400}
+html[lang=ko] .lm-head{font-size:.68rem}
+html[lang=ko] .game-progress{font-size:.76rem}
 html[lang=ko] .stat-label{font-size:.72rem}
 html[lang=ko] .ctl-label{font-size:.78rem}
 html[lang=ko] .ibox-label{font-size:.72rem;letter-spacing:.12em}
@@ -287,8 +334,8 @@ html[lang=ko] .btn-row .row-label{font-size:.74rem}
 html[lang=ko] details.proof summary{font-size:.82rem}
 html[lang=ko] .hero-scroll{font-size:.74rem;letter-spacing:.3em}
 html[lang=ko] .section-number{letter-spacing:.16em}
-.pull-quote,.principle,.hero-title,.section-title,.ibox-title{text-wrap:balance}
-.prose,.ibox-desc,.thm{text-wrap:pretty}
+.pull-quote,.principle,.hero-title,.section-title,.ibox-title,.subhead{text-wrap:balance}
+.prose,.ibox-desc,.thm,.clue-note{text-wrap:pretty}
 
 /* ===== SCROLL REVEAL ===== */
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.23,1,.32,1),transform .8s cubic-bezier(.23,1,.32,1)}
@@ -312,7 +359,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .season-grid{grid-template-columns:1fr}
   .hero-content{margin-top:7vh}
-  .lm-item{grid-template-columns:5.6rem 1fr 3rem;gap:.5rem}
+  .lm-row{grid-template-columns:4.9rem 2.6rem 1fr 3.5rem;gap:.5rem}
 }
 @media(max-width:480px){
   .eq .katex{font-size:.88em}
@@ -329,6 +376,9 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   .ledger{font-size:.74rem}
   .ledger td,.ledger th{padding-left:.25rem;padding-right:.25rem}
   .lang-toggle{top:1rem;right:1rem}
+  .game-words{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .clue{font-size:.82rem;padding:.4rem .7rem}
+  .subhead{font-size:1.14rem}
 }
 </style>
 <link rel="stylesheet" href="brand.css">
@@ -368,7 +418,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
     <div class="virtue"><div class="virtue-tag">(B)</div><div class="virtue-name">Honesty</div><div class="virtue-desc">Announce the probability you arrived at, exactly as it is.</div></div>
   </div>
 
-  <p class="prose reveal">Can we pay forecasters so that keeping both virtues is always the most profitable thing to do? <span class="ac">We can, and the pay table is written in logarithms.</span> The physicist Edwin Jaynes presented the idea under the name “the honest weatherman” in his book <em>Probability Theory: The Logic of Science</em>. In this chapter you can put that pay table through its paces: why honesty is optimal, exactly how much diligence is rewarded, and why it has to be a logarithm.</p>
+  <p class="prose reveal">Can we pay forecasters so that keeping both virtues is always the most profitable thing to do? <span class="ac">We can, and the pay table is written in logarithms.</span> The physicist Edwin Jaynes presented the idea under the name “the honest weatherman” in his book <em>Probability Theory: The Logic of Science</em>. In this chapter you can put that pay table through its paces: why honesty is optimal, exactly how much diligence is rewarded, and why it has to be a logarithm. Further on, we follow the same ledger as it turns into Bayes' rule and then into the training of machines that forecast words.</p>
   <p class="prose reveal">Carry one more question with you. What was the arch at the top of this page, shrugging off gold and rain alike? The answer is waiting in Section 8.</p>
   <p class="small-note reveal">This chapter is a more careful retelling of a section of the author's Korean book 『수학은 상상』.</p>
 </section>
@@ -383,7 +433,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   <p class="prose reveal">Let \(p\) be the probability of rain the forecaster privately believes after studying the data, and \(q\) the probability actually announced (both in percent). What we want is simple: whatever \(p\) is, <span class="hi">announcing \(q = p\) should be the way to earn the most on average.</span> That turns out to be a demanding condition. Let us test two plausible pay tables first.</p>
   <ul class="prose-list reveal">
     <li><strong>The hit rule.</strong> “$100 if the side you called more likely than not actually happens.”</li>
-    <li><strong>The linear rule.</strong> “You are paid, in dollars, the percentage you gave to what actually happened.” If it rains you get \(q\) dollars; if it stays dry, \(100-q\).</li>
+    <li><strong>The linear rule.</strong> “You are paid, in dollars, the percentage you gave to what actually happened.” If it rains you get \(q\) dollars; if it stays dry, \(100-q\)⁠.</li>
     <li><strong>The log rule.</strong> The hero of this chapter: \(100\log q\) dollars if it rains and \(100\log(100-q)\) if it does not, with logarithms to base 10. Its meaning comes in the next section. First, an experiment.</li>
   </ul>
 
@@ -410,7 +460,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
     <div class="verdict"><span class="v-tag">What this table teaches</span><span id="r1-verdict"></span></div>
   </div>
 
-  <p class="prose reveal">A forecaster who believes 70% earns the same $70 on average under the hit rule whether the announcement is 51% or 99%. The rule does not care how large the probability is, so the probability vanishes from the forecast and one word is left: rain, or shine. Under the linear rule the average is \(30+0.4\,q\), a straight line in \(q\): an honest 70% earns $58, an inflated 100% earns $70. This rule <span class="hi">teaches exaggeration.</span> Only under the log rule does the summit sit exactly on top of the belief.</p>
+  <p class="prose reveal">A forecaster who believes 70% earns the same $70 on average under the hit rule whether the announcement is 51% or 99%. The rule does not care how large the probability is, so the probability vanishes from the forecast and one word is left: rain, or shine. Under the linear rule the average is \(30+0.4\,q\)⁠, a straight line in \(q\)⁠: an honest 70% earns $58, an inflated 100% earns $70. This rule <span class="hi">teaches exaggeration.</span> Only under the log rule does the summit sit exactly on top of the belief.</p>
   <p class="prose reveal">In real life the pay table is the audience's reaction. According to Nate Silver's <em>The Signal and the Noise</em>, when the Weather Channel in the United States said “20% chance of rain,” it actually rained on only about 5% of those days, and this went on for years. Viewers soaked by rain nobody forecast complain far louder than viewers who carried an umbrella for nothing, so the numbers were nudged toward rain on purpose. The trade calls it <em>wet bias</em>. The probabilities of the U.S. National Weather Service, by contrast, are well calibrated: on days it said 20%, it rained about 20% of the time.</p>
 
   <div class="pull-quote reveal">What a forecaster says depends on the pay table as much as on what the forecaster believes.</div>
@@ -430,7 +480,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
     <tr><th>Weather</th><th>Rain</th><th>No rain</th></tr>
     <tr><td>Pay ($)</td><td>\(100\log q\)</td><td>\(100\log(100-q)\)</td></tr>
   </table>
-  <p class="prose reveal">Since \(\log 100 = 2\), the pay on a rainy day can be rewritten like this (and likewise on a dry day).</p>
+  <p class="prose reveal">Since \(\log 100 = 2\)⁠, the pay on a rainy day can be rewritten like this (and likewise on a dry day).</p>
   <div class="eq reveal">$$100\log q \;=\; 200 \;-\; 100\log\frac{100}{q}$$</div>
   <p class="prose reveal">The quantity \(\log(100/q)\) on the right has a meaning. If the forecaster gave what actually happened a probability of one in ten, it equals 1; one in a hundred, 2; one in a thousand, 3. It counts how many powers of ten small that probability was. Call it the <strong>size of the surprise</strong>, and call its unit a <em>digit</em>.</p>
 
@@ -472,20 +522,20 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   
   <div class="section-sep reveal"></div>
 
-  <p class="prose reveal">From here on the calculations use fractions between 0 and 1 instead of percentages: belief \(P = p/100\), announcement \(Q = q/100\). By the forecaster's own belief, it rains with probability \(P\) and pays \(200+100\log Q\); it stays dry with probability \(1-P\) and pays \(200+100\log(1-Q)\). So the average pay the forecaster expects is</p>
+  <p class="prose reveal">From here on the calculations use fractions between 0 and 1 instead of percentages: belief \(P = p/100\)⁠, announcement \(Q = q/100\)⁠. By the forecaster's own belief, it rains with probability \(P\) and pays \(200+100\log Q\)⁠; it stays dry with probability \(1-P\) and pays \(200+100\log(1-Q)\)⁠. So the average pay the forecaster expects is</p>
   <div class="eq reveal">$$f(P,Q) \;=\; 200 + 100\big[\,P\log Q + (1-P)\log(1-Q)\,\big]$$</div>
   <p class="prose reveal">For example, believing 70% and announcing 60% is worth $172.53, while an honest 70% is worth $173.47. A difference of 94 cents a day, and not by accident.</p>
 
-  <div class="thm reveal"><span class="thm-label">Theorem 1 · Honesty is optimal</span>For every belief \(P\) with \(0&lt;P&lt;1\), the average pay \(f(P,Q)\) is largest when \(Q=P\), and only then.</div>
+  <div class="thm reveal"><span class="thm-label">Theorem 1 · Honesty is optimal</span>For every belief \(P\) with \(0&lt;P&lt;1\)⁠, the average pay \(f(P,Q)\) is largest when \(Q=P\)⁠, and only then.</div>
 
   <details class="proof reveal">
     <summary>Proof — one inequality is enough</summary>
     <div class="proof-body">
       <p>No calculus is needed. The gap between honesty and anything else works out to</p>
       <div class="eq">$$f(P,P) - f(P,Q) \;=\; 100\Big[\,P\log\frac{P}{Q} + (1-P)\log\frac{1-P}{1-Q}\,\Big] \;=:\; 100\,D(P\,\|\,Q).$$</div>
-      <p>Now use the fact that the logarithm curve lies below its tangent line at \(x=1\), that is, \(\ln x \le x-1\) with equality only at \(x=1\). Since \(\log x = \ln x/\ln 10\),</p>
+      <p>Now use the fact that the logarithm curve lies below its tangent line at \(x=1\)⁠, that is, \(\ln x \le x-1\) with equality only at \(x=1\)⁠. Since \(\log x = \ln x/\ln 10\)⁠,</p>
       <div class="eq">$$\begin{aligned} -D(P\,\|\,Q) &= P\log\frac{Q}{P} + (1-P)\log\frac{1-Q}{1-P} \\[4pt] &\le \frac{1}{\ln 10}\Big[P\Big(\frac{Q}{P}-1\Big) + (1-P)\Big(\frac{1-Q}{1-P}-1\Big)\Big] \\[4pt] &= \frac{(Q-P)+(P-Q)}{\ln 10} \;=\; 0. \end{aligned}$$</div>
-      <p>Equality holds only when \(Q/P=1\). Hence \(D(P\|Q)\ge 0\), and it is zero only when \(Q=P\). ∎</p>
+      <p>Equality holds only when \(Q/P=1\)⁠. Hence \(D(P\|Q)\ge 0\)⁠, and it is zero only when \(Q=P\)⁠. ∎</p>
     </div>
   </details>
 
@@ -496,7 +546,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
     <span class="tok tok-unc">\(H(P)\) · uncertainty</span> +
     <span class="tok tok-lie">\(D(P\|Q)\) · the lie</span> )
   </div>
-  <p class="small-note reveal" style="text-align:center">Here \(H(P) = -P\log P-(1-P)\log(1-P)\).</p>
+  <p class="small-note reveal" style="text-align:center">Here \(H(P) = -P\log P-(1-P)\log(1-P)\)⁠.</p>
 
   <div class="ibox reveal" id="ibox-lie">
     <div class="ibox-label"><span class="dot"></span> Interactive</div>
@@ -531,11 +581,11 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   </div>
 
   <ul class="prose-list reveal">
-    <li><strong>Small lies are cheap, big lies are expensive.</strong> Believe 70% and say 65%, and you lose 24 cents a day on average; say 60% and you lose 94. Double the distortion and the cost roughly quadruples, because for \(Q\) near \(P\) the divergence \(D(P\|Q)\) is roughly proportional to \((P-Q)^2\). A forecaster who believes 90% but says 51% to stay out of trouble gives up $15.30 a day; one who brags 99% gives up $6.27. Say 100% and you accept a 10% chance of a bottomless fine, so the average is \(-\infty\).</li>
-    <li><strong>No “true probability” was needed.</strong> Nowhere in the proof does any probability appear other than the forecaster's own belief \(P\). That settles the worry we began with, that an event which has not happened yet has no truth to be checked against. What this pay table demands is not truth but <span class="hi">honesty about one's own belief.</span></li>
+    <li><strong>Small lies are cheap, big lies are expensive.</strong> Believe 70% and say 65%, and you lose 24 cents a day on average; say 60% and you lose 94. Double the distortion and the cost roughly quadruples, because for \(Q\) near \(P\) the divergence \(D(P\|Q)\) is roughly proportional to \((P-Q)^2\)⁠. A forecaster who believes 90% but says 51% to stay out of trouble gives up $15.30 a day; one who brags 99% gives up $6.27. Say 100% and you accept a 10% chance of a bottomless fine, so the average is \(-\infty\)⁠.</li>
+    <li><strong>No “true probability” was needed.</strong> Nowhere in the proof does any probability appear other than the forecaster's own belief \(P\)⁠. That settles the worry we began with, that an event which has not happened yet has no truth to be checked against. What this pay table demands is not truth but <span class="hi">honesty about one's own belief.</span></li>
     <li><strong>The fine print: “on average.”</strong> Theorem 1 assumes the forecaster wants the largest average pay. Jaynes made the same point: the argument works when a day's pay is small change, so that only the average matters. A forecaster whose livelihood hangs on each day's pay will shade toward 50% to avoid risk, and in a contest where only first place wins big, extreme probabilities can become the better bet.</li>
   </ul>
-  <p class="prose reveal">The two terms in the bracket match the two virtues we began with. \(D(P\|Q)\) is the mismatch between belief and announcement; keep virtue (B), <strong>honesty</strong>, and it vanishes. Then what is \(H(P)\)?</p>
+  <p class="prose reveal">The two terms in the bracket match the two virtues we began with. \(D(P\|Q)\) is the mismatch between belief and announcement; keep virtue (B), <strong>honesty</strong>, and it vanishes. Then what is \(H(P)\)⁠?</p>
 </section>
 
 <!-- ===== 05 ===== -->
@@ -545,7 +595,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   
   <div class="section-sep reveal"></div>
 
-  <p class="prose reveal">An honest forecaster expects \(f(P,P) = 200-100\,H(P)\). \(H(P)\) is Claude Shannon's <strong>information entropy</strong>, measured in base 10, that is, in digits. It is 0 when the forecaster is certain (\(P=0\) or \(1\)) and largest at fifty-fifty, where it equals \(\log 2\approx 0.301\) digits, exactly one bit. So an honest forecaster's average pay lies between $200 at certainty and $169.90 at a coin flip.</p>
+  <p class="prose reveal">An honest forecaster expects \(f(P,P) = 200-100\,H(P)\)⁠. \(H(P)\) is Claude Shannon's <strong>information entropy</strong>, measured in base 10, that is, in digits. It is 0 when the forecaster is certain (⁠\(P=0\) or \(1\)⁠) and largest at fifty-fifty, where it equals \(\log 2\approx 0.301\) digits, exactly one bit. So an honest forecaster's average pay lies between $200 at certainty and $169.90 at a coin flip.</p>
   <p class="prose reveal">Does one then earn more by always sounding sure? No. Unfounded confidence goes straight into the fine of Theorem 1. There is only one legitimate way to lower the entropy: <span class="hi">find out more.</span> But there is a catch. “More data means less uncertainty” is simply not true day by day.</p>
   <p class="prose reveal">Around this time of year, decades of records say it rains here 20% of the time. Forecaster <strong>Al</strong> looks at nothing and honestly says “20%” every day. Forecaster <strong>Bea</strong> reads the radar, which shows two kinds of day: three days in four the chance of rain drops to 10%, and one day in four it rises to 50%. (The average is 20% again, and that is no coincidence: average the probabilities after seeing the data, weighted by how often each case occurs, and you always recover the probability before.) Suppose the radar's numbers are right.</p>
 
@@ -570,7 +620,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
 
   <p class="prose reveal">On a “50%” day Bea knows <strong>less</strong> than Al does: her entropy is 0.301 against his 0.217, and her expected pay that day, $169.90, is lower than his $178.27. Diligence does not hand out confidence every day; some days it makes you step back and honestly say it could go either way. Yet on average she earns $181.89, which is <strong>$3.62</strong> a day more than Al.</p>
 
-  <div class="thm reveal"><span class="thm-label">Theorem 2 · The value of information</span>If an honest forecaster looks at data \(Y\) before forecasting, the average pay rises by exactly \(100\times I(\text{weather};Y)\) dollars. Here \(I\) is the <strong>mutual information</strong> between the weather and \(Y\): the entropy before seeing the data minus the average entropy after. It is never negative, and it is zero only when the data have nothing to do with the weather.</div>
+  <div class="thm reveal"><span class="thm-label">Theorem 2 · The value of information</span>If an honest forecaster looks at data \(Y\) before forecasting, the average pay rises by exactly \(100\times I(\text{weather};Y)\) dollars. Here \(I\) is the <strong>mutual information</strong> between the weather and \(Y\)⁠: the entropy before seeing the data minus the average entropy after. It is never negative, and it is zero only when the data have nothing to do with the weather.</div>
 
   <p class="prose reveal">In the example \(I = 0.217 - (\tfrac34\times 0.141 + \tfrac14\times 0.301) \approx 0.036\) digits, about 0.12 bits; multiply by 100 and you get $3.62. This is a special case of a more general theorem Good proved in 1967: free information never lowers expected utility. So here is the precise sense in which virtue (A), <strong>diligence</strong>, is rewarded: <span class="hi">not every day but on average, and by exactly the mutual information.</span></p>
   <p class="prose reveal">One more thing. What if Bea reads the radar and then, out of laziness, just says “20%” every day? That forecast is still calibrated: on the days she says 20%, it does rain 20% of the time. But her average pay falls back to Al's $178.27. Hiding what you know is also a lie in the sense of Theorem 1, and its cost, $3.62 a day, is exactly the amount of information hidden.</p>
@@ -620,7 +670,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   </div>
 
   <p class="prose reveal">Run it a few times and something shows. In a 30-day season, Honest finishes first only about six times in ten. Over 100 days it is nine times in ten, and over 365 days nearly always. The “on average” of Theorem 1 turns into “almost surely” as the days pile up. Watch, too, how Braggart can pull ahead early and then collapse on a single confident miss.</p>
-  <p class="prose reveal">Here is how to read the table. Group a year of forecasts by the announced value. Let \(w_k\) be the share of days on which the announcement was \(q_k\), \(\bar o_k\) the fraction of those days on which it actually rained, and \(\bar o\) the fraction of rainy days in the whole year. Then for any record whatsoever,</p>
+  <p class="prose reveal">Here is how to read the table. Group a year of forecasts by the announced value. Let \(w_k\) be the share of days on which the announcement was \(q_k\)⁠, \(\bar o_k\) the fraction of those days on which it actually rained, and \(\bar o\) the fraction of rainy days in the whole year. Then for any record whatsoever,</p>
   <div class="identity reveal">
     <span class="tok tok-pay">average daily pay</span> = 200 −
     <span class="tok tok-unc">100·UNC</span> +
@@ -628,9 +678,9 @@ html[lang=ko] .section-number{letter-spacing:.16em}
     <span class="tok tok-lie">100·REL</span>
   </div>
   <ul class="prose-list reveal">
-    <li>\(\mathrm{UNC} = H(\bar o)\): <strong>the uncertainty of the climate.</strong> It is set by how fickle the year's weather was, and it is not the forecaster's doing.</li>
-    <li>\(\mathrm{RES} = H(\bar o) - \sum_k w_k H(\bar o_k)\): <strong>the information in the forecasts</strong> (meteorologists say <em>resolution</em>). It measures how well “the days I said \(q_k\)” sort the actual weather. Diligence (A) is entered here.</li>
-    <li>\(\mathrm{REL} = \sum_k w_k\, D(\bar o_k \,\|\, q_k)\): <strong>the calibration error</strong> (<em>reliability</em>). It measures how far the observed frequency on “\(q_k\) days” strayed from \(q_k\). Inflating and hedging are entered here. This is the column of honesty (B).</li>
+    <li>\(\mathrm{UNC} = H(\bar o)\)⁠: <strong>the uncertainty of the climate.</strong> It is set by how fickle the year's weather was, and it is not the forecaster's doing.</li>
+    <li>\(\mathrm{RES} = H(\bar o) - \sum_k w_k H(\bar o_k)\)⁠: <strong>the information in the forecasts</strong> (meteorologists say <em>resolution</em>). It measures how well “the days I said \(q_k\)⁠” sort the actual weather. Diligence (A) is entered here.</li>
+    <li>\(\mathrm{REL} = \sum_k w_k\, D(\bar o_k \,\|\, q_k)\)⁠: <strong>the calibration error</strong> (<em>reliability</em>). It measures how far the observed frequency on “⁠\(q_k\) days” strayed from \(q_k\)⁠. Inflating and hedging are entered here. This is the column of honesty (B).</li>
   </ul>
   <p class="prose reveal">Now look at the table again. Hedger, Braggart and Wet-bias have <span class="hi">exactly the same</span> entry as Honest in the information column, because they all know the same thing. Every dollar they lose is entered under calibration error. Lazy is the opposite: his calibration error is nearly zero (on the days he says 30%, it rains about 30% of the time), but his information column is empty. The two virtues are entered in two different columns of the ledger. This is the logarithmic version of the uncertainty − resolution + reliability decomposition meteorologists have long used for the Brier score, worked out by Weijs and co-authors in 2010.</p>
 </section>
@@ -642,7 +692,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   
   <div class="section-sep reveal"></div>
 
-  <p class="prose reveal">Why a logarithm, of all things? The first answer: the logarithm turns products into sums, \(\log(ab) = \log a+\log b\). Add up a year of pay. If \(Q_i\) is the probability the forecaster gave to what actually happened on day \(i\), then</p>
+  <p class="prose reveal">Why a logarithm, of all things? The first answer: the logarithm turns products into sums, \(\log(ab) = \log a+\log b\)⁠. Add up a year of pay. If \(Q_i\) is the probability the forecaster gave to what actually happened on day \(i\)⁠, then</p>
   <div class="eq reveal">$$\begin{aligned}\text{a year's pay} \;&=\; 200N - 100\sum_{i=1}^{N}\log\frac{1}{Q_i} \\[2pt] &=\; 200N - 100\log\frac{1}{Q_1Q_2\cdots Q_N}.\end{aligned}$$</div>
   <p class="prose reveal">If each day's forecast took into account everything that had happened up to then, the product \(Q_1Q_2\cdots Q_N\) is, by the multiplication rule for probabilities, <span class="hi">the probability the forecaster gave to the entire year of weather that actually occurred.</span> A year's pay comes down to that single number. Compare two forecasters A and B, and the base pay cancels:</p>
   <div class="eq reveal">$$\text{A's pay} - \text{B's pay} \;=\; 100\log\frac{\text{chance A gave the actual weather}}{\text{chance B gave the actual weather}}.$$</div>
@@ -658,7 +708,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   <div class="section-sep reveal"></div>
 
   <p class="prose reveal">Is the log rule the only honest pay table? No. With only two outcomes, rain or no rain, infinitely many pay tables make honesty optimal. Brier's quadratic score, which docks pay in proportion to \((o-Q)^2\) where \(o=1\) for rain and \(0\) otherwise, is one of them, and in the verification of weather forecasts it is actually the more widely used.</p>
-  <p class="prose reveal">All of these tables fit in one picture. Put the belief \(P\) on the horizontal axis and the honest forecaster's average pay \(G(P)\) on the vertical axis, and you get a <strong>bowl</strong>, a curve that bulges downward. The log rule's bowl is \(G(P) = 200-100H(P)\); Brier's is a parabola.</p>
+  <p class="prose reveal">All of these tables fit in one picture. Put the belief \(P\) on the horizontal axis and the honest forecaster's average pay \(G(P)\) on the vertical axis, and you get a <strong>bowl</strong>, a curve that bulges downward. The log rule's bowl is \(G(P) = 200-100H(P)\)⁠; Brier's is a parabola.</p>
 
   <div class="ibox reveal" id="ibox-bowl">
     <div class="ibox-label"><span class="dot"></span> Interactive</div>
@@ -684,12 +734,12 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   </div>
 
   <ul class="prose-list reveal">
-    <li><strong>Making a pay table.</strong> Draw the tangent line to the bowl at the announced value \(Q\). Pay the height of its right end (\(P=1\)) if it rains, and the height of its left end (\(P=0\)) if it does not. Do this to the log bowl and you get exactly the table of Section 3.</li>
-    <li><strong>Honesty (Theorem 1).</strong> A forecaster who believes \(P\) expects the right-end height times \(P\) plus the left-end height times \(1-P\), which is simply the height of that same tangent line at \(P\). A convex bowl lies above every one of its tangent lines, so this can never exceed \(G(P)\), and equals it only when the point of tangency is \(P\) itself. <span class="hi">The gap between the tangent and the bowl is the price of the lie.</span> For the log bowl it is exactly \(100\times D(P\|Q)\).</li>
+    <li><strong>Making a pay table.</strong> Draw the tangent line to the bowl at the announced value \(Q\)⁠. Pay the height of its right end (⁠\(P=1\)⁠) if it rains, and the height of its left end (⁠\(P=0\)⁠) if it does not. Do this to the log bowl and you get exactly the table of Section 3.</li>
+    <li><strong>Honesty (Theorem 1).</strong> A forecaster who believes \(P\) expects the right-end height times \(P\) plus the left-end height times \(1-P\)⁠, which is simply the height of that same tangent line at \(P\)⁠. A convex bowl lies above every one of its tangent lines, so this can never exceed \(G(P)\)⁠, and equals it only when the point of tangency is \(P\) itself. <span class="hi">The gap between the tangent and the bowl is the price of the lie.</span> For the log bowl it is exactly \(100\times D(P\|Q)\)⁠.</li>
     <li><strong>Diligence (Theorem 2).</strong> Beliefs after seeing data average out to the belief before. A chord joining two points of a convex bowl lies above the bowl (Jensen's inequality), so the average pay after looking can never be less than before. <span class="hi">The gap between the chord and the bowl is the value of the information.</span></li>
   </ul>
   <p class="prose reveal">Conversely, every honest pay table arises from some convex bowl in just this way (McCarthy 1956, Savage 1971). The two virtues, honesty and diligence, are two faces of a single fact: <span class="ac">the bowl is convex.</span></p>
-  <p class="prose reveal">Now open the third tab, draw every tangent at once, and flip the picture. The bowl becomes an <strong>umbrella</strong>. It is the same diagram with surprise on the vertical axis instead of pay, and the curve of the umbrella is the entropy \(H(P)\). It is also the picture at the top of this page. The left foot of the arch is a 0% chance of rain and the right foot is 100%; among everything that falls, the share of blue is the probability at that spot. Whatever lands on the umbrella is thrown off along a tangent line, and no tangent line ever gets inside. No announcement can push the average surprise below the entropy. It is Theorem 1, painted as weather.</p>
+  <p class="prose reveal">Now open the third tab, draw every tangent at once, and flip the picture. The bowl becomes an <strong>umbrella</strong>. It is the same diagram with surprise on the vertical axis instead of pay, and the curve of the umbrella is the entropy \(H(P)\)⁠. It is also the picture at the top of this page. The left foot of the arch is a 0% chance of rain and the right foot is 100%; among everything that falls, the share of blue is the probability at that spot. Whatever lands on the umbrella is thrown off along a tangent line, and no tangent line ever gets inside. No announcement can push the average surprise below the entropy. It is Theorem 1, painted as weather.</p>
 
   <p class="prose reveal">So what is special about the logarithm? Its pay depends <span class="hi">only on the probability given to what actually happened.</span> It never asks how the rest of the probability was shared out among things that did not happen. With two outcomes this is no restriction at all, since the probability given to rain fixes the probability given to no rain. With three or more, it is a real demand.</p>
 
@@ -714,7 +764,7 @@ html[lang=ko] .section-number{letter-spacing:.16em}
     <div class="verdict" id="tri-verdict"></div>
   </div>
 
-  <div class="thm reveal"><span class="thm-label">Theorem 3 · The logarithm is the only one</span>With three or more outcomes, a pay table that depends only on which outcome occurred and on the probability given to it, and under which honesty is optimal, must (given mild smoothness) have the form \(a\log(\text{probability})+b\), where \(a&gt;0\) and \(b\) may depend on the outcome.<span class="thm-attr">— Bernardo (1979)</span></div>
+  <div class="thm reveal"><span class="thm-label">Theorem 3 · The logarithm is the only one</span>With three or more outcomes, a pay table that depends only on which outcome occurred and on the probability given to it, and under which honesty is optimal, must (given mild smoothness) have the form \(a\log(\text{probability})+b\)⁠, where \(a&gt;0\) and \(b\) may depend on the outcome.<span class="thm-attr">— Bernardo (1979)</span></div>
 
   <p class="prose reveal">Accept the principle “judge only by what happened,” and the logarithm is no longer a choice but a conclusion. And the logarithm reached this way is the very one Shannon used to measure information and Turing used to weigh evidence.</p>
 </section>
@@ -722,27 +772,230 @@ html[lang=ko] .section-number{letter-spacing:.16em}
 <!-- ===== 09 ===== -->
 <section class="chapter-section" id="s9">
   <div class="section-number reveal">09</div>
-  <h2 class="section-title reveal">Today's Forecasters</h2>
+  <h2 class="section-title reveal">Turing's Scale</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">In Section 7 the difference in log pay turned out to be a weight of evidence. The rule for rewriting beliefs with that evidence is <strong>Bayes' rule</strong>, and it is what a diligent forecaster (virtue A) does every day. Written in odds, the rule takes one line. The odds are the chance of rain divided by the chance of no rain; at 20% they are 1 to 4.</p>
+  <div class="identity reveal">
+    <span class="tok tok-pay">new odds</span> =
+    <span class="tok tok-unc">old odds</span> ×
+    <span class="tok tok-info">ratio of the clue's probabilities</span>
+  </div>
+  <p class="small-note reveal" style="text-align:center">The ratio is the probability of seeing the clue when rain is on the way, divided by the probability of seeing it when it is not (the likelihood ratio).</p>
+  <p class="prose reveal">Multiplying is a chore. At Bletchley Park, Turing took logarithms and turned it into addition. Evidence that multiplies the odds by ten weighs one ban, and a tenth of that is a deciban (the ban is named after Banbury, the town where the sheets used in the codebreaking were printed). Belief is measured on the same scale: even odds are 0 decibans, odds of 10 to 1 (about 91%) are +10, and 1 to 100 (about 1%) is −20.</p>
+  <div class="identity reveal">
+    <span class="tok tok-pay">new belief</span> =
+    <span class="tok tok-unc">old belief</span> +
+    <span class="tok tok-info">evidence</span>
+    <span style="font-family:var(--font-body);font-size:.8rem;color:var(--muted);margin-left:.5rem">(all in decibans)</span>
+  </div>
+  <p class="prose reveal">In a worked example in Turing's wartime notes on codebreaking, the starting odds were also 1 to 4, that is, −6 decibans. And as his assistant Good later recalled, one deciban (odds of about 5 to 4) is roughly the smallest change in the weight of evidence that human intuition can directly perceive. On the scale below, that is exactly what Grandma's knee is worth.</p>
+
+  <div class="ibox reveal" id="ibox-scale">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">The evidence scale</div>
+    <div class="ibox-desc">Start from the long-run rate and tap the clues you notice. Each one adds or subtracts its weight in decibans. The old sayings are real; the weights are made up for illustration, and the clues are treated as independent of one another.</div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>Long-run rate (the old belief)</span> <b id="sc-pv">20%</b></span><input type="range" id="sc-p" min="5" max="95" value="20" step="1"></label>
+    </div>
+    <div class="clues" id="sc-clues"></div>
+    <div class="clue-note" id="sc-note"></div>
+    <svg class="svgplot" id="sc-svg" role="img" aria-label="Old belief plus evidence equals new belief, drawn on a scale of decibans"></svg>
+    <div class="stats">
+      <div class="stat"><div class="stat-label"><span class="sw sw-ring"></span>Old belief</div><div class="stat-value" id="sc-s1"></div><div class="stat-sub" id="sc-s1b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw sw-line" style="background:var(--c-green)"></span>Evidence, in total</div><div class="stat-value" id="sc-s2"></div><div class="stat-sub" id="sc-s2b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold);border-radius:50%"></span>New belief</div><div class="stat-value" id="sc-s3"></div><div class="stat-sub" id="sc-s3b"></div></div>
+    </div>
+    <div class="verdict" id="sc-verdict"></div>
+  </div>
+
+  <ul class="prose-list reveal">
+    <li><strong>Order does not matter</strong>, since it is addition. Evidence pointing the other way is simply subtracted.</li>
+    <li><strong>Certainty is expensive.</strong> From 50% to 91% takes 10 decibans; from 91% to 99%, another 10; from 99% to 99.9%, another 10. Intervals that shrink on the probability scale are equally long on the evidence scale. Like the surprise meter of Section 3, this ruler is marked off in logarithms.</li>
+    <li><strong>Count the same evidence twice and you turn into Braggart.</strong> Dark clouds and a falling barometer are two letters from the same low-pressure system. Add them as if they were independent and your belief travels further than it should, and the cost is entered in the ledger of Section 6 under calibration error.</li>
+    <li><strong>Belief moves only in directions it cannot foresee.</strong> Averaged over what you might learn tonight, tomorrow's forecast is exactly today's (the parenthesis in Section 5). So if you can foresee today that your forecast will go up tomorrow, today's forecast is already wrong.</li>
+  </ul>
+  <p class="prose reveal">This scale has a modern name: log-odds, or <strong>logits</strong>. The numbers that come out of the last layer of a language model are logits, and the difference between two words' logits is the log-odds between them (in a different unit, the base-\(e\) <em>nat</em>). <span class="ac">Neural networks do their sums on Turing's scale.</span></p>
+</section>
+
+<!-- ===== 10 ===== -->
+<section class="chapter-section" id="s10">
+  <div class="section-number reveal">10</div>
+  <h2 class="section-title reveal">The Bayesian Referee</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">Back to the worry we started with. Of our five forecasters, we do not know which one is honest, and a day or two of watching cannot tell us. There is still a way. Start by trusting all five equally, 20% each, and after each day's weather rewrite that trust by Bayes' rule. The evidence to put on the scale of Section 9 is the probability each one gave to what actually happened that day. The logarithm of that same probability is what set the day's pay, so the evidence is already written in the ledger.</p>
+  <div class="identity reveal">
+    <span class="tok tok-pay">trust in forecaster k</span> ∝
+    <span class="tok tok-unc">starting trust</span> ×
+    <span class="tok tok-info">10<sup>k's total pay ÷ 100</sup></span>
+  </div>
+  <p class="prose reveal">Every $100 of lead in pay multiplies the odds of trust by ten. <span class="hi">The log pay table was a ledger for Bayes' rule all along.</span> Now let the referee forecast too: each day “Bayes” announces the average of the five forecasts, weighted by its current trust.</p>
+
+  <div class="ibox reveal" id="ibox-referee">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">No need to know who is honest</div>
+    <div class="ibox-desc">Top: how much the referee trusts each of the five. Bottom: the gap between the referee's own running pay and Honest's. Try different starting beliefs. The first season here has the same weather as the first season of the race in Section 6.</div>
+    <div class="controls" style="align-items:center">
+      <div class="seg" id="rf-n">
+        <button type="button" data-n="100">100 days</button><button type="button" data-n="365" class="on">365</button><button type="button" data-n="1000">1000</button>
+      </div>
+      <button type="button" class="btn primary" id="rf-run">New season ↻</button>
+    </div>
+    <div class="btn-row" id="rf-prior" style="margin-bottom:1.1rem"><span class="row-label">Starting trust in Honest</span>
+      <button type="button" class="btn" data-w="0.001">0.1%</button><button type="button" class="btn" data-w="0.01">1%</button><button type="button" class="btn on" data-w="0.2">20% (equal)</button><button type="button" class="btn" data-w="0.6">60%</button>
+    </div>
+    <div class="legend" id="rf-legend"></div>
+    <div class="plot-wrap"><canvas class="plot" id="rf-plot" role="img" aria-label="How the referee's trust and tuition evolve day by day"></canvas><div class="tip" id="rf-tip"></div></div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label"><span class="sw sw-line" style="background:var(--cream)"></span>The referee's tuition</div><div class="stat-value" id="rf-s1"></div><div class="stat-sub" id="rf-s1b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw sw-line sw-dash"></span>The limit it cannot pass</div><div class="stat-value" id="rf-s2"></div><div class="stat-sub" id="rf-s2b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>Trust in Honest on the last day</div><div class="stat-value" id="rf-s3"></div></div>
+      <div class="stat"><div class="stat-label">Day trust in Honest passed one half for good</div><div class="stat-value" id="rf-s4"></div></div>
+    </div>
+    <div class="verdict" id="rf-verdict"></div>
+  </div>
+
+  <div class="thm reveal"><span class="thm-label">Theorem 4 · The referee's tuition</span>A referee who mixes \(K\) forecasters with starting beliefs \(w_1,\dots,w_K\) and updates them by Bayes' rule never trails any forecaster \(k\) by more than \(100\log(1/w_k)\) dollars of total pay, on any day, whatever the weather does. With equal starting beliefs that is \(100\log K\) dollars: $69.90 for five.</div>
+
+  <details class="proof reveal">
+    <summary>Proof — a sum is at least any one of its terms</summary>
+    <div class="proof-body">
+      <p>The probability \(P_{\text{ref}}\) that the referee gave to the whole run of weather that actually happened is the average of the forecasters' probabilities \(P_j\)⁠, weighted by the starting beliefs. Multiply the day-by-day weighted forecasts together and this is exactly what you get; that is what updating by Bayes' rule means. A sum is at least any one of its terms, so</p>
+      <div class="eq">$$P_{\text{ref}} \;=\; \sum_j w_j P_j \;\ge\; w_k P_k \quad\Longrightarrow\quad 100\log P_{\text{ref}} \;\ge\; 100\log P_k \;-\; 100\log\frac{1}{w_k}.$$</div>
+      <p>As Section 7 showed, total pay is \(200N + 100\log P\)⁠, so this is the inequality of the theorem. ∎</p>
+    </div>
+  </details>
+
+  <ul class="prose-list reveal">
+    <li><strong>The tuition is a surprise.</strong> The bound \(100\log(1/w_k)\) is the surprise at learning that \(k\) was the best one, priced on the pay table of Section 3. In the chart the referee's curve approaches that line and never crosses it.</li>
+    <li><strong>Being fooled is fine.</strong> As the race in Section 6 showed, over a short stretch Braggart can run ahead of Honest. While that lasts the referee trusts Braggart more, and earns along with him. On the day the luck runs out the referee falls with him, but never below the line.</li>
+    <li><strong>A bad prior costs only its logarithm.</strong> Start out trusting Honest a mere 0.1% and the tuition still cannot exceed $300. Over the same year Hedger loses about $1,800.</li>
+    <li><strong>The fine print.</strong> There has to be a good forecaster among the candidates; the referee only does as well as the best of them. And a candidate who gave 0% to something that then happened loses the referee's trust for good. Cromwell's rule applies to the referee as well: never start anyone at zero.</li>
+  </ul>
+
+  <div class="subhead reveal">With infinitely many candidates</div>
+  <p class="prose reveal">Suppose you take over the forecasting in a town you have never seen. You have no idea how often it rains there. Line up one lazy forecaster for each \(\theta\) from 0% to 100%, each of whom only ever says “⁠\(\theta\)⁠,” trust them all equally, and let the Bayesian referee do its work. The referee's forecast turns out to be astonishingly simple.</p>
+  <div class="principle reveal">If it has rained on \(k\) of \(n\) days, the chance of rain tomorrow is <b>\(\dfrac{k+1}{n+2}\)</b></div>
+  <p class="prose reveal">This is Laplace's <strong>rule of succession</strong>. On the first day, with nothing seen, it says 1/2. After one dry day it does not say 0%; it says 1/3.</p>
+
+  <div class="ibox reveal" id="ibox-laplace">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">A new town</div>
+    <div class="ibox-desc">The curve is the forecaster's belief about how rainy this town is. It narrows as the days go by. The “frequency forecaster” reports only what has been seen: after ten dry days in a row it says 0%. Touch the picture to read off the probability that the town's rain rate lies below that point.</div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>Days watched, n</span> <b id="lp-nv">10</b></span><input type="range" id="lp-n" min="0" max="60" value="10" step="1"></label>
+      <label class="ctl"><span class="ctl-label"><span>Of which rainy, k</span> <b id="lp-kv">0</b></span><input type="range" id="lp-k" class="blue" min="0" max="10" value="0" step="1"></label>
+    </div>
+    <div class="btn-row" style="margin-bottom:.6rem"><span class="row-label">Watch one more day</span>
+      <button type="button" class="btn primary" id="lp-add-dry">+ a dry day</button>
+      <button type="button" class="btn primary" id="lp-add-rain">+ a rainy day</button>
+    </div>
+    <div class="btn-row" style="margin-bottom:1.1rem" id="lp-presets"><span class="row-label">Try</span>
+      <button type="button" class="btn" data-n="0" data-k="0">Day one</button>
+      <button type="button" class="btn" data-n="1" data-k="0">One dry day</button>
+      <button type="button" class="btn" data-n="10" data-k="0">Ten dry days</button>
+      <button type="button" class="btn" data-n="30" data-k="9">9 rainy in 30</button>
+    </div>
+    <div class="plot-wrap"><canvas class="plot" id="lp-plot" role="img" aria-label="Curve of belief about the town's rain frequency"></canvas><div class="tip" id="lp-tip"></div></div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>Laplace's forecast</div><div class="stat-value" id="lp-s1"></div><div class="stat-sub" id="lp-s1b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>Frequency forecaster</div><div class="stat-value" id="lp-s2"></div><div class="stat-sub" id="lp-s2b"></div></div>
+      <div class="stat"><div class="stat-label">If it rains tomorrow</div><div class="stat-value" id="lp-s3"></div><div class="stat-sub" id="lp-s3b"></div></div>
+      <div class="stat"><div class="stat-label">If it stays dry</div><div class="stat-value" id="lp-s4"></div><div class="stat-sub" id="lp-s4b"></div></div>
+    </div>
+    <div class="verdict" id="lp-verdict"></div>
+  </div>
+
+  <p class="prose reveal">Laplace used the rule to work out the chance that the sun will rise tomorrow. Taking recorded history as 5,000 years, or 1,826,213 days, with a sunrise on every one of them, he said one could bet 1,826,214 to 1 that it will rise again. Not 100%: Cromwell's rule applies even to the sun. And Laplace added at once that for someone who understands the principle governing the days and the seasons, the number is incomparably larger. A forecaster who knows more forecasts differently. Diligence keeps its value even here.</p>
+  <p class="prose reveal">The tuition is bounded here too. Compared with the “always \(\theta\)⁠” forecaster who turns out, in hindsight, to have been the best over \(n\) days, the referee trails by no more than \(100\log(n+1)\) dollars. That is $256 after one year and still only $304 after three, and typically about half as much. <span class="hi">The price of learning grows only like a logarithm.</span></p>
+  <p class="prose reveal">People who work with language have long called this rule <em>add-one smoothing</em>: the oldest way of leaving a nonzero probability for a word that has never been seen. And if the candidates are widened from “always \(\theta\)⁠” to every forecaster that can be written as a computer program, the referee becomes Ray Solomonoff's universal predictor (1964). Give shorter programs more trust to start with and Theorem 4 still holds: this referee trails no program-forecaster by more than about $30 for each bit of that program's length. It cannot actually be computed, but it shows what the ideal forecaster looks like. Keep that ideal in mind. We meet it again in Section 12.</p>
+</section>
+
+<!-- ===== 11 ===== -->
+<section class="chapter-section" id="s11">
+  <div class="section-number reveal">11</div>
+  <h2 class="section-title reveal">Machines That Forecast Words</h2>
   
   <div class="section-sep reveal"></div>
 
   <p class="prose reveal">The hardest-working forecasters today are probably large language models. Such a model forecasts the probability of the next word (strictly, the next <em>token</em>, a piece of a word), and pre-training pushes up, on average, the logarithm of the probability it gave to the word that actually came. This training objective, usually called cross-entropy loss, is <span class="hi">the log pay table</span> written out over tens of thousands of possible outcomes. That is more than three, so it is precisely the setting of Theorem 3.</p>
+  <p class="prose reveal">The best way to see what that job is like is to do it. Below, you are the next-word forecaster. You are paid, of course, by the log rule.</p>
 
-  <div class="ibox reveal" id="ibox-lm">
-    <div class="ibox-label"><span class="dot"></span> Interactive</div>
-    <div class="ibox-title">Forecasting the next word</div>
-    <div class="ibox-desc">Suppose the model's forecast is as below (the probabilities are made up for illustration). Pick the word that actually came next. The loss the model pays on that word is its surprise.</div>
-    <div class="lm-sentence" id="lm-sentence"></div>
-    <div class="lm-list" id="lm-list"></div>
-    <div class="stats">
-      <div class="stat"><div class="stat-label">Given to the actual word</div><div class="stat-value" id="lm-s1"></div></div>
-      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>Surprise = loss</div><div class="stat-value" id="lm-s2"></div><div class="stat-sub" id="lm-s2b"></div></div>
-      <div class="stat"><div class="stat-label">On the pay table</div><div class="stat-value" id="lm-s3"></div><div class="stat-sub" id="lm-s3b"></div></div>
+  <div class="ibox reveal" id="ibox-game">
+    <div class="ibox-label"><span class="dot"></span> Game</div>
+    <div class="ibox-title">Be the next-word forecaster</div>
+    <div class="ibox-desc">Pick the word for the blank, then decide how much probability to put on it. The other three words share the rest equally. 25% means “no idea”; 100% means “certain.” Six questions.</div>
+    <div class="game-progress" id="gm-progress"></div>
+    <div class="lm-sentence" id="gm-sentence"></div>
+    <div class="game-words" id="gm-words"></div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>Probability on your pick</span> <b id="gm-cv">70%</b></span><input type="range" id="gm-c" min="25" max="100" value="70" step="5"></label>
+    </div>
+    <div class="stakes">
+      <div class="stake"><div class="stat-label">If you are right</div><div class="stat-value" id="gm-win"></div></div>
+      <div class="stake"><div class="stat-label">If you are wrong</div><div class="stat-value" id="gm-lose"></div></div>
+    </div>
+    <div class="btn-row" style="margin-bottom:1rem">
+      <button type="button" class="btn primary" id="gm-go">Reveal</button>
+      <button type="button" class="btn primary" id="gm-next" style="display:none">Next question →</button>
+      <button type="button" class="btn" id="gm-reset" style="display:none">Start over</button>
+    </div>
+    <div class="verdict" id="gm-feedback" style="display:none"></div>
+    <div class="stats" style="margin-top:.9rem">
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>Pay so far</div><div class="stat-value" id="gm-s1"></div><div class="stat-sub" id="gm-s1b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>Average surprise</div><div class="stat-value" id="gm-s2"></div><div class="stat-sub" id="gm-s2b"></div></div>
+      <div class="stat"><div class="stat-label">Perplexity</div><div class="stat-value" id="gm-s3"></div><div class="stat-sub" id="gm-s3b"></div></div>
     </div>
   </div>
 
-  <p class="prose reveal">There is a telling record. According to the GPT-4 Technical Report (2023), the model fresh from pre-training was well calibrated on multiple-choice questions: the confidence it placed in its answers matched how often they were right. After further training to match human preferences (RLHF), that calibration became markedly worse. Much as television forecasts, paid in audience reactions, drifted away from calibration.</p>
-  <p class="prose reveal">How do we find an honest forecaster? We do not have to. We can make one. Hand out a pay table that docks pay for every digit of surprise, and saying exactly what you believe becomes the best strategy, while finding out more pays, on average, exactly the amount of information gained.</p>
+  <p class="prose reveal">What you just did, a language model does trillions of times during training. Every word costs it a loss equal to its surprise, and it nudges itself in whatever direction makes that loss smaller. It is also built so that it cannot say “certain”: the softmax function that produces its probabilities can never give any word exactly zero. <span class="ac">Cromwell's rule is wired into the circuit.</span></p>
+  <p class="prose reveal">The <strong>perplexity</strong> shown at the end of the game is the number on a language model's report card. If the average surprise is \(s\) digits, the perplexity is \(10^{s}\)⁠: it is as though, each time, you were equally unsure among that many choices. A forecaster who gives four words 25% each has a perplexity of exactly 4.</p>
+  <p class="prose reveal">The ancestor of this game is Claude Shannon's. In 1951 he had a person guess the next letter of English sentences (his wife Mary and his colleague Bernard Oliver helped with the experiments). From the number of tries each letter took, he estimated the entropy of English at 0.6 to 1.3 bits per letter. Against the 4.75 bits of picking at random among 27 symbols, the letters and the space, that means roughly three quarters of the letters in English are redundant.</p>
+  <p class="prose reveal">In 1978 Thomas Cover and Roger King had their subjects bet actual stakes. You spread your whole bankroll over the candidates for the next letter and get back 27 times whatever you put on the letter that comes. The logarithm of a bankroll rolled over this way is, base pay aside, exactly a sum of log pay. <span class="hi">Pay adds; wealth multiplies.</span> That splitting your money exactly as your beliefs dictate is the way to make it grow fastest was shown by John Kelly in 1956: Theorem 1 in a gambler's clothes. Put everything on one letter and miss, and you are ruined, and the logarithm of ruin is \(-\infty\)⁠. Their estimate came out at about 1.3 bits per letter.</p>
+  <p class="prose reveal">A good forecaster is a good compressor (Section 7). In 2023 a team led from Google DeepMind took a language model trained mainly on text and used it as a compressor. Patches of photographs shrank to 43.4% of their raw size (PNG, built for images, manages 58.5%), and recordings of speech to 16.4% (FLAC, built for audio: 30.3%). A machine raised to forecast the next piece of text beat the specialised compressors on pictures and on sound.</p>
+</section>
+
+<!-- ===== 12 ===== -->
+<section class="chapter-section" id="s12">
+  <div class="section-number reveal">12</div>
+  <h2 class="section-title reveal">Today's Forecasters</h2>
+  
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">A language model has a dial it turns when it announces: the <strong>temperature</strong>. At temperature 1 it says what it believes. Below 1 it inflates its confidence toward the likeliest word; above 1 it flattens everything out. Braggart, in Section 6, was exactly temperature 0.5: doubling the log-odds is the same as halving the temperature.</p>
+
+  <div class="ibox reveal" id="ibox-lm">
+    <div class="ibox-label"><span class="dot"></span> Interactive</div>
+    <div class="ibox-title">The temperature dial</div>
+    <div class="ibox-desc">A toy model that knows only six words (the probabilities are made up for illustration). The white tick is what the model believes; the blue bar is what it announces once the temperature is applied. Watch what happens to the average pay, taking the belief to be right. “Sample” draws words with the announced probabilities and fills the blank.</div>
+    <div class="lm-sentence" id="lm-sentence"></div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>Temperature T</span> <b id="lm-tv">1.00</b></span><input type="range" id="lm-t" min="-20" max="20" value="0" step="1"></label>
+    </div>
+    <div class="lm-list" id="lm-list"></div>
+    <div class="btn-row" style="margin-bottom:.7rem">
+      <button type="button" class="btn primary" id="lm-sample">Sample ×12</button>
+      <span class="row-label" id="lm-sample-note"></span>
+    </div>
+    <div class="lm-samples" id="lm-samples" aria-live="polite"></div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>Average pay</div><div class="stat-value" id="lm-s1"></div><div class="stat-sub" id="lm-s1b"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-rose)"></span>Price of the lie</div><div class="stat-value" id="lm-s2"></div><div class="stat-sub" id="lm-s2b"></div></div>
+      <div class="stat"><div class="stat-label">Perplexity</div><div class="stat-value" id="lm-s3"></div><div class="stat-sub" id="lm-s3b"></div></div>
+    </div>
+    <div class="verdict" id="lm-verdict"></div>
+  </div>
+
+  <p class="prose reveal">The average pay peaks at temperature 1, just as Theorem 1 says. The same dial is the most widely used remedy when a neural network's confidence needs correcting. In 2017 Guo and colleagues showed that modern deep networks, unlike those of a decade earlier, are poorly calibrated, and reported that <em>temperature scaling</em>, which tunes this one number, works surprisingly well. In effect it presses a bragging forecaster's log-odds down by a fixed ratio.</p>
+  <p class="prose reveal">But why should pre-training alone produce calibration? Under the log pay table, the forecast with the highest average pay is, by the same argument as Theorem 1, the conditional probability of the next word given the context so far. For a reader who does not know who wrote the text, on what subject or in what voice, that conditional probability is an average over the possible sources, weighted by beliefs that the context has updated. That is precisely what the Bayesian referee of Section 10 was doing. <span class="hi">So in the ideal limit, pre-training raises a Bayesian referee.</span> Research explaining <em>in-context learning</em>, a model's knack for picking up a new task from a few examples in its prompt, as implicit Bayesian inference (Xie et al., 2022) made this idea precise.</p>
+  <p class="prose reveal">How close real models come to that ideal is a separate question. In 2024 Falck and colleagues reported cases in which actual language models violate a property any Bayesian must satisfy: the martingale property we met in Section 9, that belief moves only in directions it cannot foresee.</p>
+  <p class="prose reveal">Change the pay table and the forecasts change. According to the GPT-4 Technical Report (2023), the model fresh from pre-training was well calibrated on multiple-choice questions: the confidence it placed in its answers matched how often they were right. After further training to match human preferences (RLHF), that calibration became markedly worse. Much as television forecasts, paid in audience reactions, drifted away from calibration.</p>
+  <p class="prose reveal">The hit rule of Section 2 turns up again as well. In 2025 Kalai and colleagues, at OpenAI and Georgia Tech, traced the stubbornness of language-model “hallucinations” to the scoring. Most evaluations give one point for a right answer and zero for anything else, whether a wrong answer or “I don't know.” Under that table it pays to guess even when you have no idea: name a random date for a stranger's birthday and you score with probability 1 in 365, while admitting ignorance scores zero for certain. Their remedy will sound familiar to readers of this chapter: do not add yet another hallucination test, but change how the existing evaluations that dominate the leaderboards are scored. <span class="ac">A pay table that erases probability teaches bluffing, to people and to machines alike.</span></p>
+  <p class="prose reveal">Language models now also serve as forecasters in the literal sense. ForecastBench, run by the Forecasting Research Institute, puts not-yet-resolved questions about the future to language models and to people, and scores them on the basis of the Brier score. In its first results in 2024, the people known as superforecasters (0.096) were comfortably ahead of the best language model (0.122; lower is better). In July 2026 the institute reported that the top AI entries equipped with search and tools had become statistically indistinguishable from the superforecaster median, and the leaderboard of November 2026 says the same. On the board for models run on their own, without tools, people are still ahead. How to read the comparison is under dispute: Good Judgment, the company that works with superforecasters, points out that it is an extrapolated comparison, not a head-to-head contest on the same questions. Whoever is ahead, the ruler that measures a forecaster is still Brier's ruler of 1950.</p>
+  <p class="prose reveal">How do we find an honest forecaster? We do not have to. We can make one. Hand out a pay table that docks pay for every digit of surprise, and saying exactly what you believe becomes the best strategy, while finding out more pays, on average, exactly the amount of information gained. And the same ledger does the work of telling who is honest.</p>
 
   <div class="pull-quote reveal">Under a well-designed pay table, honesty is a theorem before it is a virtue.</div>
 </section>
@@ -765,6 +1018,19 @@ html[lang=ko] .section-number{letter-spacing:.16em}
     <li><span class="ref-author">S. V. Weijs, R. van Nooijen, N. van de Giesen</span>, “Kullback–Leibler divergence as a forecast skill score with classic reliability–resolution–uncertainty decomposition”, <span class="ref-title">Monthly Weather Review</span> 138 (2010), 3387–3399.</li>
     <li><span class="ref-author">N. Silver</span>, <span class="ref-title">The Signal and the Noise</span> (2012), ch. 4.</li>
     <li><span class="ref-author">OpenAI</span>, <span class="ref-title">GPT-4 Technical Report</span> (2023), Fig. 8.</li>
+    <li><span class="ref-author">A. M. Turing</span>, “The applications of probability to cryptography” (c. 1941), arXiv:1505.04714.</li>
+    <li><span class="ref-author">P.-S. Laplace</span>, <span class="ref-title">Essai philosophique sur les probabilités</span> (1814).</li>
+    <li><span class="ref-author">R. J. Solomonoff</span>, “A formal theory of inductive inference, Part I”, <span class="ref-title">Information and Control</span> 7 (1964), 1–22.</li>
+    <li><span class="ref-author">N. Cesa-Bianchi, G. Lugosi</span>, <span class="ref-title">Prediction, Learning, and Games</span>, Cambridge University Press (2006).</li>
+    <li><span class="ref-author">C. E. Shannon</span>, “Prediction and entropy of printed English”, <span class="ref-title">Bell System Technical Journal</span> 30 (1951), 50–64.</li>
+    <li><span class="ref-author">J. L. Kelly Jr.</span>, “A new interpretation of information rate”, <span class="ref-title">Bell System Technical Journal</span> 35 (1956), 917–926.</li>
+    <li><span class="ref-author">T. M. Cover, R. C. King</span>, “A convergent gambling estimate of the entropy of English”, <span class="ref-title">IEEE Transactions on Information Theory</span> 24 (1978), 413–421.</li>
+    <li><span class="ref-author">G. Delétang et al.</span>, “Language modeling is compression”, <span class="ref-title">ICLR</span> (2024).</li>
+    <li><span class="ref-author">C. Guo, G. Pleiss, Y. Sun, K. Q. Weinberger</span>, “On calibration of modern neural networks”, <span class="ref-title">ICML</span> (2017).</li>
+    <li><span class="ref-author">S. M. Xie, A. Raghunathan, P. Liang, T. Ma</span>, “An explanation of in-context learning as implicit Bayesian inference”, <span class="ref-title">ICLR</span> (2022).</li>
+    <li><span class="ref-author">F. Falck, Z. Wang, C. Holmes</span>, “Is in-context learning in large language models Bayesian? A martingale perspective”, <span class="ref-title">ICML</span> (2024).</li>
+    <li><span class="ref-author">A. T. Kalai, O. Nachum, S. S. Vempala, E. Zhang</span>, “Why language models hallucinate”, arXiv:2509.04664 (2025).</li>
+    <li><span class="ref-author">E. Karger et al.</span>, “ForecastBench: a dynamic benchmark of AI forecasting capabilities”, <span class="ref-title">ICLR</span> (2025); forecastbench.org.</li>
     <li><span class="ref-author">Sang-hyun Kim</span>, <span class="ref-title" style="font-style:normal">수학은 상상</span>, ch. 7 (in Korean).</li>
   </ul>
 </div>
@@ -1551,42 +1817,46 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   })();
 
   /* ============================================================
+     the five forecasters and their weather (shared by sections 6 and 10)
+     ============================================================ */
+  var TYPES = [0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9], WTS = [0.22, 0.2, 0.18, 0.12, 0.1, 0.08, 0.1];
+  var FC = [
+    { id: 'hon', name: 'Honest', short: 'Honest', col: C.gold, f: function (P) { return P; } },
+    { id: 'hed', name: 'Hedger', short: 'Hedger', col: C.blue, f: function (P) { return 0.5 + 0.4 * (P - 0.5); } },
+    { id: 'brg', name: 'Braggart', short: 'Brag', col: C.rose, f: function (P) { var a = P * P, b = (1 - P) * (1 - P); return a / (a + b); } },
+    { id: 'wet', name: 'Wet-bias', short: 'Wet', col: C.violet, f: function (P) { return P + 0.15 * (1 - P); } },
+    { id: 'laz', name: 'Lazy', short: 'Lazy', col: C.neutral, dash: true, f: function () { return 0.3; } }
+  ];
+  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function simulate(N, seed) {
+    var r = rng(seed), i, j, k, cum = [], tally = [], rainTot = 0;
+    for (j = 0; j < FC.length; j++) { cum.push(new Float64Array(N + 1)); tally.push({}); }
+    for (i = 1; i <= N; i++) {
+      var u = r(), acc = 0; k = 0; for (; k < TYPES.length - 1; k++) { acc += WTS[k]; if (u < acc) break; }
+      var P = TYPES[k], o = r() < P; if (o) rainTot++;
+      for (j = 0; j < FC.length; j++) {
+        var q = FC[j].f(P); cum[j][i] = cum[j][i - 1] + 200 + 100 * log10(o ? q : 1 - q);
+        var key = q.toFixed(6), tl = tally[j][key] || (tally[j][key] = { q: q, n: 0, r: 0 }); tl.n++; if (o) tl.r++;
+      }
+    }
+    var ob = rainTot / N, UNC = H10(ob), rows = [];
+    for (j = 0; j < FC.length; j++) {
+      var RES = UNC, REL = 0, groups = [];
+      for (key in tally[j]) { tl = tally[j][key]; var w = tl.n / N, ok = tl.r / tl.n; RES -= w * H10(ok); REL += w * KL(ok, tl.q); groups.push({ q: tl.q, o: ok, n: tl.n }); }
+      groups.sort(function (a, b) { return a.q - b.q; });
+      rows.push({ avg: cum[j][N] / N, RES: RES, REL: REL, groups: groups, total: cum[j][N] });
+    }
+    var best = 0; for (j = 1; j < FC.length; j++) if (rows[j].total > rows[best].total) best = j;
+    return { N: N, cum: cum, rows: rows, UNC: UNC, ob: ob, winner: best };
+  }
+
+  /* ============================================================
      5 · a season at the races
      ============================================================ */
   (function () {
     var cv = $('ss-plot'); if (!cv) return;
     var wrap = cv.parentNode, tip = $('ss-tip'), relCv = $('ss-rel'), relTip = $('ss-rel-tip');
-    var TYPES = [0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9], WTS = [0.22, 0.2, 0.18, 0.12, 0.1, 0.08, 0.1];
-    var FC = [
-      { id: 'hon', name: 'Honest', short: 'Honest', col: C.gold, f: function (P) { return P; } },
-      { id: 'hed', name: 'Hedger', short: 'Hedger', col: C.blue, f: function (P) { return 0.5 + 0.4 * (P - 0.5); } },
-      { id: 'brg', name: 'Braggart', short: 'Brag', col: C.rose, f: function (P) { var a = P * P, b = (1 - P) * (1 - P); return a / (a + b); } },
-      { id: 'wet', name: 'Wet-bias', short: 'Wet', col: C.violet, f: function (P) { return P + 0.15 * (1 - P); } },
-      { id: 'laz', name: 'Lazy', short: 'Lazy', col: C.neutral, dash: true, f: function () { return 0.3; } }
-    ];
     var st = { N: 365, seed: 1887, sel: 3, prog: 1 }, sim = null, wins = {}, raf = 0, hoverDay = -1;
-    function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-    function simulate(N, seed) {
-      var r = rng(seed), i, j, k, cum = [], tally = [], rainTot = 0;
-      for (j = 0; j < FC.length; j++) { cum.push(new Float64Array(N + 1)); tally.push({}); }
-      for (i = 1; i <= N; i++) {
-        var u = r(), acc = 0; k = 0; for (; k < TYPES.length - 1; k++) { acc += WTS[k]; if (u < acc) break; }
-        var P = TYPES[k], o = r() < P; if (o) rainTot++;
-        for (j = 0; j < FC.length; j++) {
-          var q = FC[j].f(P); cum[j][i] = cum[j][i - 1] + 200 + 100 * log10(o ? q : 1 - q);
-          var key = q.toFixed(6), tl = tally[j][key] || (tally[j][key] = { q: q, n: 0, r: 0 }); tl.n++; if (o) tl.r++;
-        }
-      }
-      var ob = rainTot / N, UNC = H10(ob), rows = [];
-      for (j = 0; j < FC.length; j++) {
-        var RES = UNC, REL = 0, groups = [];
-        for (key in tally[j]) { tl = tally[j][key]; var w = tl.n / N, ok = tl.r / tl.n; RES -= w * H10(ok); REL += w * KL(ok, tl.q); groups.push({ q: tl.q, o: ok, n: tl.n }); }
-        groups.sort(function (a, b) { return a.q - b.q; });
-        rows.push({ avg: cum[j][N] / N, RES: RES, REL: REL, groups: groups, total: cum[j][N] });
-      }
-      var best = 0; for (j = 1; j < FC.length; j++) if (rows[j].total > rows[best].total) best = j;
-      return { N: N, cum: cum, rows: rows, UNC: UNC, ob: ob, winner: best };
-    }
     function record(s) { var w = wins[s.N] || (wins[s.N] = { n: 0, k: 0 }); w.n++; if (s.winner === 0) w.k++; }
 
     var plot = Plot(cv, function (w) { return clamp(w * 0.52, 250, 380); }, function (ctx, W, H) {
@@ -1964,26 +2234,522 @@ html[lang=ko] .section-number{letter-spacing:.16em}
   })();
 
   /* ============================================================
-     8 · forecasting the next word
+     shared helpers for the Bayesian sections
+     ============================================================ */
+  function svgEl(tag, attrs, txt) { var s = '<' + tag; for (var k in attrs) s += ' ' + k + '="' + attrs[k] + '"'; return s + (txt == null ? '/>' : '>' + txt + '</' + tag + '>'); }
+  function dbOf(p) { return 10 * log10(p / (1 - p)); }                  // belief in decibans
+  function probOf(d) { return 1 / (1 + Math.pow(10, -d / 10)); }
+  function sdb(x, d) { var s = Math.abs(x).toFixed(d == null ? 1 : d); return (Number(s) === 0 ? '±' : (x < 0 ? MINUS : '+')) + s; }
+  function pct1(v) { // a probability as a percentage, honest at the extremes
+    if (v > 0.9995) return '>99.9%'; if (v < 0.0005) return '<0.1%';   // never exactly 0% or 100%: Cromwell's rule
+    return (v * 100).toFixed(1) + '%';
+  }
+  function oddsStr(o) {
+    function f(x) { if (x >= 99.5) return Math.round(x).toLocaleString('en-US'); if (x >= 9.95) return String(Math.round(x)); var s = x.toFixed(1); return s.slice(-2) === '.0' ? s.slice(0, -2) : s; }
+    return o >= 1 ? f(o) + ' to 1' : '1 to ' + f(1 / o);
+  }
+  function money0(x) { return (x < 0 ? MINUS : '+') + Math.abs(Math.round(x)).toLocaleString('en-US'); }
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ============================================================
+     9 · the evidence scale
+     ============================================================ */
+  (function () {
+    var svg = $('sc-svg'); if (!svg) return;
+    // weights in decibans are the made-up data; a and b are the (rounded) chances of seeing the clue before rain / before dry weather
+    var CLUES = [
+      { n: 'The barometer is falling fast', s: 'barometer', w: 7, a: 70, b: 14, r: '5' },
+      { n: 'Dark clouds in the west', s: 'dark clouds', w: 6, a: 60, b: 15, r: '4' },
+      { n: 'A halo around the moon', s: 'moon halo', w: 4, a: 50, b: 20, r: '2.5' },
+      { n: 'Swallows are flying low', s: 'low swallows', w: 3, a: 40, b: 20, r: '2' },
+      { n: 'Grandma’s knee aches', s: 'Grandma’s knee', w: 1, a: 50, b: 40, r: '1.25' },
+      { n: 'A red sky at sunset', s: 'red sunset', w: -3, a: 20, b: 40, r: '0.5' },
+      { n: 'Thick morning fog', s: 'morning fog', w: -4, a: 10, b: 25, r: '0.4' }
+    ];
+    var st = { p: 20, on: [0, 1], last: 0 }, box = $('sc-clues'), h = '';
+    CLUES.forEach(function (c, i) { h += '<button type="button" class="clue" data-i="' + i + '" aria-pressed="false"><span>' + c.n + '</span><span class="clue-w">' + sdb(c.w, 0) + '</span></button>'; });
+    box.innerHTML = h;
+    var UNIT = ' decibans';
+    function factor(x) { return x >= 10 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toFixed(2); }
+    function draw() {
+      var W = Math.round(svg.getBoundingClientRect().width) || 600, small = W < 480;
+      var L = small ? 18 : 30, R = L, pw = W - L - R, D = 35, rowH = 24, i;
+      function X(d) { return L + (clamp(d, -D, D) + D) / (2 * D) * pw; }
+      function side(x) { return x > W / 2 ? 'end' : 'start'; }
+      var prior = dbOf(st.p / 100), run = prior, rows = st.on.length;
+      var y0 = 48, yR = y0 + 20, yE = yR + rows * rowH + 14, yA = yE + 32, H = yA + 62, s = '';
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', H);
+      s += svgEl('text', { x: L, y: 19, 'font-size': 11, fill: C.muted }, '← toward dry');
+      s += svgEl('text', { x: W - R, y: 19, 'text-anchor': 'end', 'font-size': 11, fill: C.muted }, 'toward rain →');
+      for (i = -30; i <= 30; i += 10) s += svgEl('line', { x1: X(i), y1: 30, x2: X(i), y2: yA, stroke: i === 0 ? C.axis : C.grid, 'stroke-width': 1 });
+      // where we start
+      var xp = X(prior), a0 = side(xp);
+      s += svgEl('circle', { cx: xp, cy: y0, r: 5, fill: C.surface, stroke: C.neutral, 'stroke-width': 2 });
+      s += svgEl('text', { x: xp + (a0 === 'end' ? -12 : 12), y: y0 + 4, 'text-anchor': a0, 'font-size': 12, fill: C.text }, 'old belief <tspan class="num" fill="' + C.cream + '">' + st.p + '%</tspan>');
+      // the walk: one row per clue, in the order they were put on the scale
+      var py = y0 + 7;
+      st.on.forEach(function (ci, r) {
+        var c = CLUES[ci], x1 = X(run), x2 = X(run + c.w), y = yR + r * rowH + 12, dir = c.w > 0 ? 1 : -1, hx = x2 - dir * 8;
+        s += svgEl('line', { x1: x1, y1: py, x2: x1, y2: y, stroke: 'rgba(236,232,224,0.32)', 'stroke-width': 1, 'stroke-dasharray': '2 3' });
+        if ((hx - x1) * dir > 0) s += svgEl('line', { x1: x1, y1: y, x2: hx + dir, y2: y, stroke: C.green, 'stroke-width': 3 });
+        s += svgEl('path', { d: 'M' + x2.toFixed(1) + ' ' + y + 'L' + hx.toFixed(1) + ' ' + (y - 5.5) + 'L' + hx.toFixed(1) + ' ' + (y + 5.5) + 'Z', fill: C.green });
+        var est = (KO ? c.s.length * 11.5 : c.s.length * 6.4) + 30, lx, anc, lo = Math.min(x1, hx), hi = Math.max(x1, hx);
+        if (dir > 0) { if (x2 + 9 + est <= W - 4) { lx = x2 + 9; anc = 'start'; } else { lx = lo - 9; anc = 'end'; } }
+        else { if (x2 - 9 - est >= 4) { lx = x2 - 9; anc = 'end'; } else { lx = hi + 9; anc = 'start'; } }
+        s += svgEl('text', { x: lx.toFixed(1), y: y + 4, 'text-anchor': anc, 'font-size': 11.5, fill: C.text }, c.s + ' <tspan class="num" fill="' + C.cream + '">' + sdb(c.w, 0) + '</tspan>');
+        run += c.w; py = y;
+      });
+      // where we land
+      var xq = X(run), a1 = side(xq), post = probOf(run);
+      s += svgEl('line', { x1: xq, y1: py, x2: xq, y2: yA, stroke: 'rgba(236,232,224,0.32)', 'stroke-width': 1, 'stroke-dasharray': '2 3' });
+      s += svgEl('circle', { cx: xq, cy: yE, r: 7.5, fill: C.surface }) + svgEl('circle', { cx: xq, cy: yE, r: 5.5, fill: C.gold });
+      s += svgEl('text', { x: xq + (a1 === 'end' ? -13 : 13), y: yE + 4.5, 'text-anchor': a1, 'font-size': 13, 'font-weight': 600, fill: C.cream }, 'new belief <tspan class="num">' + pct1(post) + '</tspan>');
+      // the scale itself: decibans above, probability below
+      s += svgEl('line', { x1: X(-D), y1: yA, x2: X(D), y2: yA, stroke: 'rgba(255,255,255,0.3)', 'stroke-width': 1 });
+      var PL = ['0.1%', '1%', '9%', '50%', '91%', '99%', '99.9%'];
+      for (i = -30; i <= 30; i += 10) {
+        s += svgEl('line', { x1: X(i), y1: yA, x2: X(i), y2: yA + 5, stroke: 'rgba(255,255,255,0.3)', 'stroke-width': 1 });
+        s += svgEl('text', { x: X(i), y: yA + 19, 'text-anchor': 'middle', 'font-size': 10, fill: C.muted, 'class': 'num' }, (i > 0 ? '+' : i < 0 ? MINUS : '') + Math.abs(i));
+        s += svgEl('text', { x: X(i), y: yA + 34, 'text-anchor': 'middle', 'font-size': 10.5, fill: C.text, 'class': 'num' }, PL[(i + 30) / 10]);
+      }
+      s += svgEl('circle', { cx: xp, cy: yA, r: 4, fill: C.surface, stroke: C.neutral, 'stroke-width': 2 });
+      s += svgEl('circle', { cx: xq, cy: yA, r: 6.5, fill: C.surface }) + svgEl('circle', { cx: xq, cy: yA, r: 4.5, fill: C.gold });
+      s += svgEl('text', { x: L, y: yA + 52, 'font-size': 10, fill: C.muted }, 'scale: decibans on the upper line, probability on the lower');
+      svg.innerHTML = s;
+      // read-outs
+      var ev = run - prior, o0 = Math.pow(10, prior / 10), o1 = Math.pow(10, run / 10);
+      $('sc-pv').textContent = st.p + '%';
+      $('sc-s1').textContent = st.p + '%';
+      $('sc-s1b').textContent = sdb(prior) + UNIT + ' · odds ' + oddsStr(o0);
+      $('sc-s2').textContent = sdb(ev, 0) + (KO ? '데시반' : (Math.abs(ev) === 1 ? ' deciban' : ' decibans'));
+      $('sc-s2b').textContent = ev === 0 ? 'odds unchanged' : 'odds × ' + factor(Math.pow(10, ev / 10)) + ', roughly';
+      $('sc-s3').textContent = pct1(post);
+      $('sc-s3b').textContent = sdb(run) + UNIT + ' · odds ' + oddsStr(o1);
+      var v;
+      if (!rows) v = 'With no clues the belief stays at the long-run rate. Tap a clue to put it on the scale.';
+      else {
+        v = '<b>' + sdb(prior) + ' ' + st.on.map(function (ci) { return sdb(CLUES[ci].w, 0); }).join(' ') + ' = ' + sdb(run) + '</b>' + UNIT + '. Odds: ' + oddsStr(o0) + ' → ' + oddsStr(o1) + '.';
+        if (st.p < 50 && post > 0.5) v += ' “Probably dry” has flipped to “probably rain.”';
+        else if (st.p > 50 && post < 0.5) v += ' “Probably rain” has flipped to “probably dry.”';
+        if (st.on.indexOf(0) >= 0 && st.on.indexOf(1) >= 0) v += ' (Clouds and barometer are really news of the same low; see the third point below.)';
+      }
+      $('sc-verdict').innerHTML = '<span class="v-tag">The sum</span>' + v;
+      var c = CLUES[st.last];
+      $('sc-note').innerHTML = KO
+        ? '‘' + c.n + '’: 비가 오려 할 때는 ' + c.a + '%, 맑으려 할 때는 ' + c.b + '%쯤 눈에 띄는 단서라고 하자. 두 확률의 비가 약 ' + c.r + '이므로 무게는 ' + sdb(c.w, 0) + '데시반.'
+        : '“' + c.n + '”: say this clue turns up about ' + c.a + '% of the time before rain and ' + c.b + '% of the time before dry weather. The ratio is about ' + c.r + ', so it weighs ' + sdb(c.w, 0) + (Math.abs(c.w) === 1 ? ' deciban.' : ' decibans.');
+      var bs = box.querySelectorAll('.clue');
+      for (i = 0; i < bs.length; i++) { var on = st.on.indexOf(i) >= 0; bs[i].classList.toggle('on', on); bs[i].setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    }
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('.clue'); if (!b) return;
+      var i = +b.getAttribute('data-i'), k = st.on.indexOf(i);
+      if (k >= 0) st.on.splice(k, 1); else st.on.push(i);
+      st.last = i; draw();
+    });
+    $('sc-p').addEventListener('input', function () { st.p = +this.value; draw(); });
+    if ('ResizeObserver' in window) new ResizeObserver(draw).observe(svg.parentNode); else window.addEventListener('resize', draw);
+    draw();
+  })();
+
+  /* ============================================================
+     10a · the Bayesian referee
+     ============================================================ */
+  (function () {
+    var cv = $('rf-plot'); if (!cv) return;
+    var wrap = cv.parentNode, tip = $('rf-tip');
+    var st = { N: 365, seed: 1887, w0: 0.2, prog: 1 }, sim = null, B = null, raf = 0, hoverDay = -1;
+    var ORDER = [0, 3, 2, 1, 4], LAZY = '#5d6178';   // stacking order, bottom to top (no two look-alike neighbours)
+    function band(j) { return j === 4 ? LAZY : FC[j].col; }
+    function compute() {
+      var N = sim.N, K = FC.length, w = [], i, j, post = [], gap = new Float64Array(N + 1), half = 0, fooled = 0, by = 0;
+      for (j = 0; j < K; j++) { w.push(j === 0 ? st.w0 : (1 - st.w0) / (K - 1)); post.push(new Float64Array(N + 1)); }
+      for (i = 0; i <= N; i++) {
+        var a = [], m = -Infinity, s = 0;
+        for (j = 0; j < K; j++) { a[j] = log10(w[j]) + (sim.cum[j][i] - 200 * i) / 100; if (a[j] > m) m = a[j]; }
+        for (j = 0; j < K; j++) s += Math.pow(10, a[j] - m);
+        var lp = m + log10(s);                        // log of the probability the referee gave to the weather so far
+        for (j = 0; j < K; j++) post[j][i] = Math.pow(10, a[j] - lp);
+        gap[i] = 100 * lp - (sim.cum[0][i] - 200 * i); // referee's total pay minus Honest's
+        if (post[0][i] <= 0.5) half = i + 1;          // the day from which trust in Honest stays above one half
+        var top = 0; for (j = 1; j < K; j++) if (post[j][i] > post[top][i]) top = j;
+        if (top !== 0 && i > 0) { fooled = i; by = top; }
+      }
+      B = { w: w, post: post, gap: gap, bound: 100 * log10(st.w0), half: half, fooled: fooled, by: by };
+    }
+    var lg = ''; ORDER.forEach(function (j) { lg += '<span class="lg"><span class="sw" style="background:' + band(j) + '"></span>' + FC[j].name + '</span>'; });
+    $('rf-legend').innerHTML = lg;
+
+    var plot = Plot(cv, function (w) { return clamp(w * 0.74, 390, 500); }, function (ctx, W, H) {
+      if (!sim || !B) return;
+      var N = sim.N, small = W < 480, L = small ? 44 : 54, R = small ? 54 : 72, pw = W - L - R, i, x, y, yy;
+      var T1 = 30, h1 = Math.round((H - 30 - 48 - 40) * 0.42), T2 = T1 + h1 + 48, h2 = H - T2 - 40;
+      var n = Math.max(1, Math.round(st.prog * N));
+      function X(d) { return L + d / N * pw; }
+      function Y1(v) { return T1 + (1 - v) * h1; }
+      // ---------- top panel: whom the referee trusts ----------
+      text(ctx, 'how much the referee trusts each forecaster', L, 17, { size: 11, color: C.muted });
+      ctx.lineWidth = 1;
+      [0, 0.5, 1].forEach(function (v) {
+        yy = Math.round(Y1(v)) + 0.5; ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+        text(ctx, (v * 100) + '%', L - 8, yy, { mono: true, size: 10, align: 'right', base: 'middle', color: C.muted });
+      });
+      var stride = Math.max(1, Math.floor(n / (pw * 1.5))), days = [];
+      for (i = 0; i <= n; i += stride) days.push(i);
+      if (days[days.length - 1] !== n) days.push(n);
+      var M = days.length, lower = new Float64Array(M), upper = new Float64Array(M);
+      ORDER.forEach(function (j, b) {
+        for (i = 0; i < M; i++) upper[i] = Math.min(1, lower[i] + B.post[j][days[i]]);
+        ctx.beginPath();
+        for (i = 0; i < M; i++) { x = X(days[i]); y = Y1(upper[i]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        for (i = M - 1; i >= 0; i--) ctx.lineTo(X(days[i]), Y1(lower[i]));
+        ctx.closePath(); ctx.fillStyle = band(j); ctx.fill();
+        if (b < ORDER.length - 1) { // a 2px gap of surface between neighbouring bands
+          ctx.beginPath();
+          for (i = 0; i < M; i++) { x = X(days[i]); y = Y1(upper[i]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+          ctx.strokeStyle = C.surface; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+        }
+        for (i = 0; i < M; i++) lower[i] = upper[i];
+      });
+      var dl = Math.round(n * 0.86), hb = B.post[0][dl] * h1;   // direct label inside Honest's band, when there is room
+      if (hb > 20 && X(n) - L > 130) text(ctx, FC[0].name + ' ' + pct1(B.post[0][dl]), X(n) - 12, Y1(B.post[0][dl] / 2), { size: 11, w: 600, align: 'right', base: 'middle', color: C.surface });
+      // ---------- bottom panel: the referee's pay against Honest's ----------
+      text(ctx, 'the referee’s total pay minus Honest’s ($)', L, T2 - 13, { size: 11, color: C.muted });
+      var mn = B.bound, mx = 0;
+      for (i = 0; i <= N; i++) { if (B.gap[i] < mn) mn = B.gap[i]; if (B.gap[i] > mx) mx = B.gap[i]; }
+      var span = mx - mn, lo = mn - span * 0.16, hi = mx + span * 0.12, step = niceStep(hi - lo, 4);
+      function Y2(v) { return T2 + (hi - v) / (hi - lo) * h2; }
+      ctx.lineWidth = 1;
+      for (var v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) {
+        yy = Math.round(Y2(v)) + 0.5; ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+        text(ctx, (v < -1e-9 ? MINUS : '') + Math.abs(Math.round(v)), L - 8, yy, { mono: true, size: 10, align: 'right', base: 'middle', color: C.muted });
+      }
+      var xs = niceStep(N, small ? 3 : 6);
+      for (i = 0; i <= N; i += xs) text(ctx, String(i), X(i), T2 + h2 + 16, { mono: true, size: 10, align: 'center', color: C.muted });
+      text(ctx, 'day', L + pw / 2, H - 6, { size: 11, align: 'center', color: C.muted });
+      // Honest's own level (zero) and the limit of Theorem 4
+      yy = Math.round(Y2(0)) + 0.5; ctx.strokeStyle = C.gold; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+      var yb = Math.round(Y2(B.bound)) + 0.5, yBot = T2 + h2;
+      ctx.fillStyle = 'rgba(236,232,224,0.06)'; ctx.fillRect(L, yb, pw, yBot - yb);        // the zone Theorem 4 forbids
+      ctx.strokeStyle = 'rgba(236,232,224,0.62)'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(L, yb); ctx.lineTo(L + pw, yb); ctx.stroke(); ctx.setLineDash([]);
+      var zl = 'Theorem 4: never below this line  ' + fx(B.bound, 2);
+      ctx.font = '400 10.5px ' + FONT; if (ctx.measureText(zl).width > pw - 16) zl = 'never below  ' + fx(B.bound, 2);
+      text(ctx, zl, L + 8, (yb + yBot) / 2 + 0.5, { size: 10.5, base: 'middle', color: C.text });
+      // the referee
+      ctx.beginPath();
+      for (i = 0; i < M; i++) { x = X(days[i]); y = Y2(B.gap[days[i]]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.strokeStyle = C.cream; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+      dot(ctx, X(n), Y2(B.gap[n]), 3.5, C.cream);
+      // direct labels in the right margin
+      var ends = [{ y: Y2(0), t: FC[0].name, c: C.text, w: 400 }, { y: Y2(B.gap[n]), t: 'referee', c: C.cream, w: 600 }, { y: yb, t: 'limit', c: C.muted, w: 400 }];
+      ends.sort(function (p, q) { return p.y - q.y; });
+      for (i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+      var over = ends[ends.length - 1].y - (T2 + h2 + 2); if (over > 0) for (i = 0; i < ends.length; i++) ends[i].y -= over;
+      for (i = ends.length - 2; i >= 0; i--) if (ends[i + 1].y - ends[i].y < 14) ends[i].y = ends[i + 1].y - 14;
+      ends.forEach(function (e) { text(ctx, e.t, L + pw + 9, e.y, { size: 11, w: e.w, base: 'middle', color: e.c }); });
+      // crosshair
+      if (hoverDay >= 0 && hoverDay <= n) {
+        var xh = Math.round(X(hoverDay)) + 0.5; ctx.strokeStyle = 'rgba(236,232,224,0.45)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(xh, T1); ctx.lineTo(xh, T1 + h1); ctx.moveTo(xh, T2); ctx.lineTo(xh, T2 + h2); ctx.stroke();
+        dot(ctx, X(hoverDay), Y2(B.gap[hoverDay]), 4, C.cream);
+      }
+      plot.geom = { L: L, pw: pw, N: N, n: n };
+    });
+
+    function readout() {
+      var N = sim.N, g = B.gap[N], lim = -B.bound;
+      $('rf-s1').textContent = g < 0 ? usd(-g) : usd(0);
+      var share = Math.min(100, -g / lim * 100), shareS = share > 99.95 ? '100' : share.toFixed(1);
+      $('rf-s1b').textContent = g < 0 ? (KO ? '정직보다 덜 받은 돈 · 한계의 ' + shareS + '%' : 'pay behind Honest · ' + shareS + '% of the limit') : (KO ? '오히려 정직보다 ' + usd(g) + ' 더 받았다' : 'in fact ' + usd(g) + ' ahead of Honest');
+      $('rf-s2').textContent = usd(lim);
+      $('rf-s2b').textContent = st.w0 === 0.2 ? '100 × log 5' : st.w0 === 0.01 ? '100 × log 100' : st.w0 === 0.001 ? '100 × log 1000' : '100 × log (1/0.6)';
+      $('rf-s3').textContent = pct1(B.post[0][N]);
+      $('rf-s4').textContent = B.half > N ? 'not yet' : B.half === 0 ? 'from the start' : (KO ? B.half + '일째' : 'day ' + B.half);
+      var others = [1, 2, 3, 4].map(function (j) { return FC[j].name + ' ' + money0(sim.cum[j][N] - sim.cum[0][N]); }).join(' · ');
+      var who = FC[B.by].name, v;
+      if (g >= 0) v = KO
+        ? '이번 시즌에는 심판이 정직보다 오히려 <b>' + usd(g) + '</b> 더 받았다. 운 좋은 예보관을 따라간 덕이다. 운이 다해도 ' + usd(lim) + ' 넘게 뒤질 일은 없다.'
+        : 'This season the referee actually finished <b>' + usd(g) + '</b> ahead of Honest, by following a forecaster on a lucky run. When the luck ends, it still cannot fall more than ' + usd(lim) + ' behind.';
+      else v = KO
+        ? '누가 정직한지 모른 채 시작한 값이 ' + N + '일 동안 <b>' + usd(-g) + '</b>. 며칠을 더 가도 ' + usd(lim) + '를 넘지 못한다.'
+        : 'Not knowing who was honest cost <b>' + usd(-g) + '</b> over ' + N + ' days, and it can never exceed ' + usd(lim) + ' however long the season runs.';
+      if (B.fooled >= N) v += KO
+        ? ' 마지막 날에도 심판은 ' + who + josa(who, '을', '를') + ' 가장 믿고 있다. ' + N + '일로는 정직을 가려내기에 모자랐다는 뜻이다.'
+        : ' On the last day the referee still trusts ' + who + ' most: ' + N + ' days were not enough to pick out Honest.';
+      else if (B.fooled >= 15) v += KO
+        ? ' 심판은 ' + B.fooled + '일째까지도 ' + who + josa(who, '을', '를') + ' 가장 믿었다. 운 좋은 거짓말쟁이에게 한동안 속고도 치른 값이 이만큼이다.'
+        : ' As late as day ' + B.fooled + ' the referee still trusted ' + who + ' most. Even after being taken in by a lucky liar for a while, this is all it paid.';
+      v += KO ? ' 같은 시즌에 다른 예보관들이 정직보다 더 받은 돈(달러): ' + others + '.' : ' What the others earned relative to Honest over the same season ($): ' + others + '.';
+      $('rf-verdict').innerHTML = '<span class="v-tag">How to read it</span>' + v;
+    }
+    function animate(ts) {
+      if (!animate.t0) animate.t0 = ts;
+      var p = Math.min(1, (ts - animate.t0) / (sim.N >= 1000 ? 3200 : 2400));
+      st.prog = p < 1 ? 1 - Math.pow(1 - p, 1.6) : 1; plot.render(); raf = p < 1 ? requestAnimationFrame(animate) : 0;
+    }
+    function show(anim) {
+      compute(); readout(); cancelAnimationFrame(raf); raf = 0; hoverDay = -1; hideTip(tip);
+      if (anim && !REDUCED) { st.prog = 0; animate.t0 = 0; raf = requestAnimationFrame(animate); } else { st.prog = 1; plot.render(); }
+    }
+    function run(seed, anim) { st.seed = seed; sim = simulate(st.N, seed); show(anim); }
+    seg($('rf-n'), 'data-n', function (n) { st.N = +n; run((Math.random() * 1e9) | 0, true); });
+    $('rf-run').addEventListener('click', function () { run((Math.random() * 1e9) | 0, true); });
+    seg($('rf-prior'), 'data-w', function (w) { st.w0 = +w; show(true); });
+    pointer(cv, function (p, kind) {
+      var g = plot.geom;
+      if (!p || kind === 'leave' || !g) { hoverDay = -1; hideTip(tip); if (!raf) plot.render(); return; }
+      var d = Math.round(clamp((p.x - g.L) / g.pw, 0, 1) * g.N); if (d > g.n) d = g.n; hoverDay = d;
+      var h = '<div class="tip-h">' + (KO ? d + '일째' : 'day ' + d) + '</div>';
+      ORDER.forEach(function (j) { h += '<div class="row"><span><span class="sw" style="background:' + band(j) + '"></span>' + FC[j].short + '</span><span>' + pct1(B.post[j][d]) + '</span></div>'; });
+      h += '<div class="row" style="margin-top:.25rem;border-top:1px solid rgba(255,255,255,.12);padding-top:.25rem"><span>referee − Honest</span><span>' + usdSigned(B.gap[d], 2) + '</span></div>';
+      showTip(tip, wrap, p.x, p.y, h); if (!raf) plot.render();
+      if (kind === 'up') setTimeout(function () { hoverDay = -1; hideTip(tip); if (!raf) plot.render(); }, 1800);
+    });
+    var started = false, box = $('ibox-referee');
+    sim = simulate(st.N, st.seed); compute(); readout(); st.prog = REDUCED ? 1 : 0;
+    function begin() { if (started) return; started = true; show(true); }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e, io) { if (e[0].isIntersecting) { begin(); io.disconnect(); } }, { threshold: 0.2 }).observe(box); else begin();
+  })();
+
+  /* ============================================================
+     10b · a new town (Laplace's rule of succession)
+     ============================================================ */
+  (function () {
+    var cv = $('lp-plot'); if (!cv) return;
+    var st = { n: 10, k: 0 }, NMAX = 60, nEl = $('lp-n'), kEl = $('lp-k'), hover = -1, tip = $('lp-tip'), wrap = cv.parentNode;
+    function pay(q) { return q > 0 ? 200 + 100 * log10(q) : -Infinity; }
+    function dens(n, k) { // the belief curve theta^k (1-theta)^(n-k), scaled to its peak
+      var mode = n === 0 ? 0.5 : k / n, lm = (k > 0 ? k * Math.log(mode) : 0) + (n - k > 0 ? (n - k) * Math.log(1 - mode) : 0);
+      return function (t) {
+        if (n === 0) return 1;
+        var a = k > 0 ? (t > 0 ? k * Math.log(t) : -Infinity) : 0, b = n - k > 0 ? (t < 1 ? (n - k) * Math.log(1 - t) : -Infinity) : 0;
+        return Math.exp(a + b - lm);
+      };
+    }
+    function below(x) { // probability that the town's rain rate is at most x, by the trapezoid rule
+      var f = dens(st.n, st.k), M = 2400, tot = 0, part = 0, prev = f(0), i, cur, a, t0;
+      for (i = 1; i <= M; i++) { cur = f(i / M); a = (prev + cur) / 2; tot += a; t0 = (i - 1) / M; if (i / M <= x) part += a; else if (t0 < x) part += a * (x - t0) * M; prev = cur; }
+      return part / tot;
+    }
+    var plot = Plot(cv, function (w) { return clamp(w * 0.5, 230, 320); }, function (ctx, W, H) {
+      var L = 30, R = 16, T = 46, Bm = 40, pw = W - L - R, ph = H - T - Bm, i, n = st.n, k = st.k, NS = 320;
+      function X(t) { return L + t * pw; } function Y(v) { return T + (1 - 0.94 * v) * ph; }
+      ctx.lineWidth = 1;
+      for (i = 0; i <= 4; i++) {
+        var xx = Math.round(X(i / 4)) + 0.5; ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(xx, T); ctx.lineTo(xx, T + ph); ctx.stroke();
+        text(ctx, (i * 25) + '%', xx, T + ph + 16, { mono: true, size: 10, align: 'center', color: C.muted });
+      }
+      ctx.strokeStyle = C.axis; ctx.beginPath(); ctx.moveTo(L, Math.round(T + ph) + 0.5); ctx.lineTo(L + pw, Math.round(T + ph) + 0.5); ctx.stroke();
+      text(ctx, 'share of days on which it rains in this town', L + pw / 2, H - 6, { size: 11, align: 'center', color: C.muted });
+      ctx.save(); ctx.translate(13, T + ph / 2); ctx.rotate(-Math.PI / 2); text(ctx, 'strength of belief', 0, 0, { size: 11, align: 'center', color: C.muted }); ctx.restore();
+      var f = dens(n, k);
+      ctx.beginPath(); ctx.moveTo(X(0), Y(0));
+      for (i = 0; i <= NS; i++) ctx.lineTo(X(i / NS), Y(f(i / NS)));
+      ctx.lineTo(X(1), Y(0)); ctx.closePath(); ctx.fillStyle = 'rgba(88,160,233,0.2)'; ctx.fill();
+      if (hover >= 0) { // the part of the belief lying below the pointer
+        ctx.beginPath(); ctx.moveTo(X(0), Y(0));
+        for (i = 0; i <= NS && i / NS < hover; i++) ctx.lineTo(X(i / NS), Y(f(i / NS)));
+        ctx.lineTo(X(hover), Y(f(hover))); ctx.lineTo(X(hover), Y(0)); ctx.closePath(); ctx.fillStyle = 'rgba(88,160,233,0.34)'; ctx.fill();
+      }
+      ctx.beginPath(); for (i = 0; i <= NS; i++) { var px = X(i / NS), py = Y(f(i / NS)); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+      ctx.strokeStyle = C.blue; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+      // the two forecasts
+      var lap = (k + 1) / (n + 2), xl = X(lap);
+      ctx.strokeStyle = C.gold; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xl, T - 8); ctx.lineTo(xl, T + ph); ctx.stroke();
+      dot(ctx, xl, T + ph, 4.5, C.gold);
+      function lab(x, yy, s, bold) { var al = x < 96 ? 'left' : x > W - 96 ? 'right' : 'center'; text(ctx, s, x + (al === 'left' ? -4 : al === 'right' ? 4 : 0), yy, { size: 11.5, w: bold ? 600 : 400, align: al, color: bold ? C.cream : C.text, halo: true }); }
+      lab(xl, 16, 'Laplace ' + pctS(lap * 100), true);
+      if (n > 0) {
+        var fr = k / n, xf = X(fr);
+        ctx.strokeStyle = C.rose; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(xf, T - 8); ctx.lineTo(xf, T + ph); ctx.stroke(); ctx.setLineDash([]);
+        ringDot(ctx, xf, T + ph, 4.5, C.rose);
+        lab(xf, 32, 'frequency ' + pctS(fr * 100), false);
+      }
+      if (hover >= 0) {
+        var xh = Math.round(X(hover)) + 0.5; ctx.strokeStyle = 'rgba(236,232,224,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xh, T); ctx.lineTo(xh, T + ph); ctx.stroke();
+        dot(ctx, X(hover), Y(f(hover)), 4, C.blue);
+      }
+      plot.geom = { L: L, pw: pw };
+    });
+    pointer(cv, function (p, kind) {
+      var g = plot.geom;
+      if (!p || kind === 'leave' || !g) { hover = -1; hideTip(tip); plot.render(); return; }
+      hover = clamp((p.x - g.L) / g.pw, 0, 1);
+      var b = below(hover), x = pctS(hover * 100);
+      showTip(tip, wrap, p.x, p.y, '<div class="tip-h">the town’s rain rate is</div><div class="row"><span>' + (KO ? x + '보다 낮을 확률' : 'below ' + x) + '</span><span>' + pct1(b) + '</span></div><div class="row"><span>' + (KO ? x + '보다 높을 확률' : 'above ' + x) + '</span><span>' + pct1(1 - b) + '</span></div>');
+      plot.render();
+      if (kind === 'up') setTimeout(function () { hover = -1; hideTip(tip); plot.render(); }, 2200);
+    });
+    function update() {
+      var n = st.n, k = st.k, lap = (k + 1) / (n + 2), fr = n > 0 ? k / n : NaN;
+      nEl.value = n; kEl.max = Math.max(n, 1); kEl.value = k; kEl.disabled = n === 0;
+      $('lp-nv').textContent = n; $('lp-kv').textContent = k;
+      $('lp-add-dry').disabled = $('lp-add-rain').disabled = n >= NMAX;
+      $('lp-s1').textContent = pctS(lap * 100); $('lp-s1b').textContent = '(k+1)/(n+2) = ' + (k + 1) + '/' + (n + 2);
+      $('lp-s2').textContent = n > 0 ? pctS(fr * 100) : '—'; $('lp-s2b').textContent = n > 0 ? 'k/n = ' + k + '/' + n : '0 ÷ 0: nothing to say';
+      function other(q) { return 'frequency: ' + (n > 0 ? usd(pay(q)) + (q === 0 ? ' (ruin)' : '') : '—'); }
+      $('lp-s3').textContent = usd(pay(lap)); $('lp-s3b').textContent = other(fr);
+      $('lp-s4').textContent = usd(pay(1 - lap)); $('lp-s4b').textContent = other(1 - fr);
+      var v;
+      if (n === 0) v = 'Day one, with nothing seen. Laplace says 1/2; the frequency forecaster has nothing to say.';
+      else if (k === 0) v = KO
+        ? (n === 1 ? '하루 맑았다.' : n + '일 내리 맑았다.') + ' 빈도 예보관은 0%라 하고 맑은 날마다 ' + usd(200 - pay(1 - lap)) + '를 더 받지만, 비가 오는 첫날 모든 것을 잃는다. 라플라스는 1/' + (n + 2) + '을 남겨 둔다.'
+        : (n === 1 ? 'One dry day so far.' : n + ' dry days in a row.') + ' The frequency forecaster says 0% and earns ' + usd(200 - pay(1 - lap)) + ' more on every dry day, then loses everything the first time it rains. Laplace keeps 1/' + (n + 2) + ' in reserve.';
+      else if (k === n) v = KO
+        ? (n === 1 ? '하루 비가 왔다.' : n + '일 내리 비가 왔다.') + ' 빈도 예보관은 100%라 하고, 맑은 첫날 모든 것을 잃는다. 라플라스는 맑을 가능성 1/' + (n + 2) + '을 남겨 둔다.'
+        : (n === 1 ? 'One rainy day so far.' : n + ' rainy days in a row.') + ' The frequency forecaster says 100% and loses everything on the first dry day. Laplace keeps 1/' + (n + 2) + ' in reserve for a dry one.';
+      else v = KO
+        ? '본 대로라면 ' + k + '/' + n + ', 라플라스는 ' + (k + 1) + '/' + (n + 2) + '. 두 예보의 차이는 ' + (Math.abs(lap - fr) * 100).toFixed(1) + '%포인트이고, 지켜본 날이 늘수록 줄어든다. 둘이 크게 갈리는 것은 처음 며칠과, 아직 한 번도 못 본 일을 말할 때다.'
+        : 'What has been seen says ' + k + '/' + n + '; Laplace says ' + (k + 1) + '/' + (n + 2) + '. The two differ by ' + (Math.abs(lap - fr) * 100).toFixed(1) + ' percentage points, and less with every day watched. They part ways in the first few days, and whenever something has not been seen yet.';
+      $('lp-verdict').innerHTML = '<span class="v-tag">How to read it</span>' + v;
+      plot.render();
+    }
+    function set(n, k) { st.n = clamp(n, 0, NMAX); st.k = clamp(k, 0, st.n); update(); }
+    nEl.addEventListener('input', function () { set(+this.value, st.k); });
+    kEl.addEventListener('input', function () { set(st.n, +this.value); });
+    $('lp-add-dry').addEventListener('click', function () { set(st.n + 1, st.k); });
+    $('lp-add-rain').addEventListener('click', function () { if (st.n < NMAX) set(st.n + 1, st.k + 1); });
+    $('lp-presets').addEventListener('click', function (e) { var b = e.target.closest('button[data-n]'); if (b) set(+b.getAttribute('data-n'), +b.getAttribute('data-k')); });
+    update();
+  })();
+
+  /* ============================================================
+     11 · be the next-word forecaster
+     ============================================================ */
+  (function () {
+    var wordsEl = $('gm-words'); if (!wordsEl) return;
+    // a: index of the word that actually came (-1: drawn at random when revealed)
+    var ITEMS = [
+      { pre: 'Every cloud has a silver ', post: '.', o: ['lining', 'spoon', 'bullet', 'edge'], a: 0, note: 'The proverb, word for word. In a spot like this a high number is justified.' },
+      { pre: 'The early bird catches the ', post: '.', o: ['worm', 'train', 'cold', 'fish'], a: 0, note: 'Another proverb. Confidence with good grounds gets paid.' },
+      { pre: 'It never rains but it ', post: '.', o: ['pours', 'shines', 'stops', 'snows'], a: 0, note: '“It never rains but it pours.” A forecaster’s nightmare of a proverb.' },
+      { pre: 'I drew a card, and its suit was ', post: '.', o: ['spades', 'hearts', 'diamonds', 'clubs'], a: -1, note: 'Cards have no proverbs. Whatever you picked, the honest forecast was 25%.' },
+      { pre: 'Red sky at night, sailor’s ', post: '.', o: ['delight', 'warning', 'fright', 'supper'], a: 0, note: 'The proverb again (“warning” belongs to the red sky in the morning).' },
+      { pre: 'Where there’s a will, there’s a ', post: '.', o: ['way', 'relative', 'lawyer', 'loophole'], a: 1, note: 'The proverb says “way,” but this text was the old joke: where there’s a will, there’s a relative. Writers do twist proverbs, which is why a language model never says 100%.' }
+    ];
+    var TOTAL = ITEMS.length, BASE = 200 + 100 * log10(0.25), st;
+    function shuffle(n) { var a = [], i, j, t; for (i = 0; i < n; i++) a.push(i); for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    function fresh() { st = { i: 0, pick: -1, conf: 70, shown: false, truth: -1, ps: [], res: [], fb: '', order: ITEMS.map(function (it) { return shuffle(it.o.length); }) }; }
+    function pOf(opt) { if (st.pick < 0) return 0.25; var c = st.conf / 100; return opt === st.pick ? c : (1 - c) / 3; }
+    function payOf(p) { return p > 0 ? 200 + 100 * log10(p) : -Infinity; }
+    function totals() {
+      var t = 0, s = 0, i; for (i = 0; i < st.ps.length; i++) { t += payOf(st.ps[i]); s += st.ps[i] > 0 ? log10(1 / st.ps[i]) : Infinity; }
+      return { n: st.ps.length, pay: t, avg: st.ps.length ? s / st.ps.length : NaN };
+    }
+    function feedback() {
+      var it = ITEMS[st.i], hit = st.pick === st.truth, p = st.ps[st.ps.length - 1], s = p > 0 ? log10(1 / p) : Infinity, word = it.o[st.truth], c = st.conf / 100, h;
+      h = '<span class="v-tag">' + (st.conf === 25 ? 'Evenly spread' : hit ? 'A hit' : 'A miss') + '</span>';
+      if (p > 0) h += KO
+        ? '실제로 나온 말은 <b>' + word + '</b>. 여기에 준 확률이 ' + pctS(p * 100) + '이므로 놀람은 ' + unitDigits(s) + ', 수당은 <b>' + usd(payOf(p)) + '</b>. '
+        : 'The word that came was <b>' + word + '</b>. You had given it ' + pctS(p * 100) + ', so your surprise is ' + unitDigits(s) + ' and your pay <b>' + usd(payOf(p)) + '</b>. ';
+      else h += KO
+        ? '실제로 나온 말은 <b>' + word + '</b>. 여기에 0%를 주었으므로 놀람은 무한대, 수당은 <b>' + MINUS + '∞</b>. 파산이다. '
+        : 'The word that came was <b>' + word + '</b>. You had given it 0%, so the surprise is infinite and the pay <b>' + MINUS + '∞</b>. Ruin. ';
+      h += it.note;
+      if (it.a < 0 && st.conf > 25 && st.conf < 100) {
+        var e = 200 + 100 * (0.25 * log10(c) + 0.75 * log10((1 - c) / 3));
+        h += KO ? ' ' + st.conf + '%를 걸 때의 기대 수당은 ' + usd(e) + ', 25%였다면 ' + usd(BASE) + '다.' : ' At ' + st.conf + '% your expected pay was ' + usd(e) + '; at 25% it would have been ' + usd(BASE) + '.';
+      }
+      if (st.i === TOTAL - 1) {
+        var t = totals(), d = t.pay - TOTAL * BASE, ppl = Math.pow(10, t.avg);
+        h += '<br><br><span class="v-tag">Report card</span>';
+        if (!isFinite(t.pay)) h += KO
+          ? '100%를 걸고 빗나간 문제가 있어서 합계는 <b>' + MINUS + '∞</b>, 파산이다. 크롬웰의 규칙: 0%와 100%는 예보가 아니다.'
+          : 'You put 100% on a miss, so the total is <b>' + MINUS + '∞</b>: ruin. Cromwell’s rule: 0% and 100% are not forecasts.';
+        else h += KO
+          ? '여섯 문제의 수당은 모두 <b>' + usd(t.pay) + '</b>. 네 단어에 늘 25%씩만 주는 예보관(' + usd(TOTAL * BASE) + ')보다 ' + usd(Math.abs(d)) + (d >= 0 ? ' 더 벌었다.' : ' 덜 벌었다. 빗나간 확신 한 번이 맞힌 확신 여러 번을 지운다.') + ' 평균 놀람은 ' + unitDigits(t.avg) + ', 퍼플렉시티는 ' + ppl.toFixed(2) + '. 매번 선택지 ' + ppl.toFixed(1) + '개를 놓고 똑같이 망설인 셈이다.'
+          : 'Your pay for the six questions comes to <b>' + usd(t.pay) + '</b>, ' + usd(Math.abs(d)) + (d >= 0 ? ' more' : ' less') + ' than a forecaster who always gives the four words 25% each (' + usd(TOTAL * BASE) + ').' + (d >= 0 ? '' : ' One confident miss wipes out several confident hits.') + ' Average surprise ' + unitDigits(t.avg) + ', perplexity ' + ppl.toFixed(2) + ': as if you had hesitated equally among ' + ppl.toFixed(1) + ' choices every time.';
+      }
+      return h;
+    }
+    function render() {
+      var it = ITEMS[st.i], i, h = '', c = st.conf / 100;
+      for (i = 0; i < TOTAL; i++) h += '<span class="gp-dot' + (i < st.res.length ? (st.res[i] ? ' ok' : ' no') : (i === st.i ? ' cur' : '')) + '"></span>';
+      $('gm-progress').innerHTML = h + '<span class="gp-text">' + (KO ? '문제 ' + (st.i + 1) + ' / ' + TOTAL : 'Question ' + (st.i + 1) + ' of ' + TOTAL) + '</span>';
+      var blank = st.shown ? it.o[st.truth] : (st.pick >= 0 ? it.o[st.pick] : '&nbsp;');
+      $('gm-sentence').innerHTML = it.pre + '<span class="lm-blank' + (st.shown && st.pick !== st.truth ? ' miss' : '') + '">' + blank + '</span>' + it.post;
+      h = '';
+      st.order[st.i].forEach(function (o) {
+        var cls = 'game-word', mark = '';
+        if (st.shown) { if (o === st.truth) { cls += ' right'; mark = '✓ '; } else if (o === st.pick) { cls += ' wrong'; mark = '✗ '; } }
+        else if (o === st.pick) cls += ' on';
+        h += '<button type="button" class="' + cls + '" data-o="' + o + '"' + (st.shown ? ' disabled' : '') + ' aria-pressed="' + (o === st.pick ? 'true' : 'false') + '"><span>' + mark + it.o[o] + '</span><span class="gw-p">' + pctS(pOf(o) * 100) + '</span></button>';
+      });
+      wordsEl.innerHTML = h;
+      var sl = $('gm-c'); sl.value = st.conf; sl.disabled = st.shown; $('gm-cv').textContent = st.conf + '%';
+      $('gm-win').textContent = usd(payOf(c)); $('gm-lose').textContent = usd(payOf((1 - c) / 3)) + (c >= 1 ? ' (ruin)' : '');
+      var go = $('gm-go'), nx = $('gm-next'), rs = $('gm-reset'), last = st.i === TOTAL - 1;
+      go.style.display = st.shown ? 'none' : ''; go.disabled = st.pick < 0;
+      nx.style.display = st.shown && !last ? '' : 'none'; rs.style.display = st.shown && last ? '' : 'none';
+      var fb = $('gm-feedback');
+      if (st.shown) { fb.style.display = ''; fb.innerHTML = st.fb; }
+      else if (st.pick < 0) { fb.style.display = ''; fb.innerHTML = '<span class="v-tag">Your move</span>First pick the word for the blank, then decide how sure you are.'; }
+      else { fb.style.display = ''; fb.innerHTML = '<span class="v-tag">Your move</span>Set the probability to match how sure you are, then press Reveal. Keep an eye on what you get if you are wrong.'; }
+      var t = totals();
+      $('gm-s1').textContent = t.n ? usd(t.pay) : '—';
+      $('gm-s1b').textContent = t.n ? (KO ? '늘 25%였다면 ' + usd(t.n * BASE) : 'always 25% would give ' + usd(t.n * BASE)) : 'up to $200 a question';
+      $('gm-s2').textContent = t.n ? unitDigits(t.avg) : '—'; $('gm-s2b').textContent = t.n ? '= ' + unitBits(t.avg) : '';
+      $('gm-s3').textContent = t.n ? (isFinite(t.avg) ? Math.pow(10, t.avg).toFixed(2) : '∞') : '—';
+      $('gm-s3b').textContent = '4 means knowing nothing';
+    }
+    wordsEl.addEventListener('click', function (e) { var b = e.target.closest('.game-word'); if (!b || st.shown) return; st.pick = +b.getAttribute('data-o'); render(); });
+    $('gm-c').addEventListener('input', function () { if (st.shown) return; st.conf = +this.value; render(); });
+    $('gm-go').addEventListener('click', function () {
+      if (st.shown || st.pick < 0) return;
+      var it = ITEMS[st.i]; st.truth = it.a >= 0 ? it.a : Math.floor(Math.random() * it.o.length);
+      st.ps.push(pOf(st.truth)); st.res.push(st.pick === st.truth); st.shown = true; st.fb = feedback(); render();
+    });
+    $('gm-next').addEventListener('click', function () { if (!st.shown || st.i >= TOTAL - 1) return; st.i++; st.pick = -1; st.shown = false; st.truth = -1; st.fb = ''; render(); });
+    $('gm-reset').addEventListener('click', function () { fresh(); render(); });
+    fresh(); render();
+  })();
+
+  /* ============================================================
+     12 · the temperature dial
      ============================================================ */
   (function () {
     var list = $('lm-list'); if (!list) return;
-    var PRE = 'The sky went dark, and soon it began to ', POST = '.';
-    var WORDS = KO ? [['비가', 62], ['눈이', 20], ['소나기가', 9], ['우박이', 4], ['어둠이', 2]] : [['rain', 64], ['snow', 13], ['pour', 9], ['drizzle', 7], ['hail', 3]];
-    var OTHER = KO ? ['그 밖의 단어', 3] : ['all other words', 4], sel = 0, h = '';
-    WORDS.forEach(function (w, i) { h += '<button type="button" class="lm-item" data-i="' + i + '"><span class="lm-word">' + w[0] + '</span><span class="lm-track"><span class="lm-fill" style="display:block;width:' + w[1] + '%"></span></span><span class="lm-pct">' + w[1] + '%</span></button>'; });
-    h += '<div class="lm-item" style="cursor:default;color:#7b8096"><span class="lm-word">' + OTHER[0] + '</span><span class="lm-track"><span class="lm-fill" style="display:block;width:' + OTHER[1] + '%;background:#8a8fa6"></span></span><span class="lm-pct" style="color:#7b8096">' + OTHER[1] + '%</span></div>';
+    var PRE = 'The sky went dark, and soon the ', POST = ' began to fall.';
+    var WORDS = [['rain', 62], ['snow', 20], ['hail', 8], ['sleet', 5], ['night', 3], ['frogs', 2]];
+    var p = WORDS.map(function (w) { return w[1] / 100; }), st = { v: 0 }, draw = rng(20261127), h, i;
+    h = '<div class="lm-row lm-head"><span>word</span><span>belief</span><span></span><span>announced</span></div>';
+    WORDS.forEach(function (w) { h += '<div class="lm-row"><span class="lm-word">' + w[0] + '</span><span class="lm-bel">' + w[1] + '%</span><span class="lm-track"><span class="lm-fill"></span><span class="lm-tick" style="left:' + w[1] + '%"></span></span><span class="lm-pct"></span></div>'; });
     list.innerHTML = h;
+    var fills = list.querySelectorAll('.lm-fill'), pcts = list.querySelectorAll('.lm-pct');
+    function temp() { return Math.pow(2, st.v / 10); }
+    function announced() { var t = temp(), a = p.map(function (x) { return Math.pow(x, 1 / t); }), s = 0; a.forEach(function (x) { s += x; }); return a.map(function (x) { return x / s; }); }
+    function ent(q) { var s = 0; for (var i = 0; i < p.length; i++) s -= p[i] * log10(q[i]); return s; }   // average surprise when p is true and q is announced
+    function blank(w) { $('lm-sentence').innerHTML = PRE + '<span class="lm-blank">' + w + '</span>' + POST; }
     function update() {
-      var w = WORDS[sel], s = log10(100 / w[1]);
-      $('lm-sentence').innerHTML = PRE + '<span class="lm-blank">' + w[0] + '</span>' + POST;
-      var its = list.querySelectorAll('button'); for (var i = 0; i < its.length; i++) its[i].classList.toggle('on', i === sel);
-      $('lm-s1').textContent = w[1] + '%';
-      $('lm-s2').textContent = unitDigits(s); $('lm-s2b').textContent = '= ' + unitBits(s);
-      $('lm-s3').textContent = usd(200 - 100 * s); $('lm-s3b').textContent = '200 ' + MINUS + ' 100 × ' + digits(s);
+      var t = temp(), q = announced(), H = ent(p), Hq = ent(q), cost = 100 * (Hq - H), same = Math.abs(t - 1) < 0.005;
+      $('lm-tv').textContent = t.toFixed(2);
+      for (i = 0; i < p.length; i++) { fills[i].style.width = (q[i] * 100).toFixed(2) + '%'; pcts[i].textContent = pct1(q[i]); }
+      $('lm-s1').textContent = usd(200 - 100 * Hq);
+      $('lm-s1b').textContent = same ? 'this temperature is the best' : (KO ? '온도 1에서는 ' + usd(200 - 100 * H) : 'at temperature 1: ' + usd(200 - 100 * H));
+      $('lm-s2').textContent = usd(Math.max(0, cost));
+      $('lm-s2b').textContent = 'per word' + (same ? '' : ', 100 × ' + digits(Math.max(0, Hq - H)) + ' digits');
+      $('lm-s3').textContent = Math.pow(10, Hq).toFixed(2);
+      $('lm-s3b').textContent = same ? '10^' + H.toFixed(3) : (KO ? '온도 1에서는 ' + Math.pow(10, H).toFixed(2) : 'at temperature 1: ' + Math.pow(10, H).toFixed(2));
+      var v, top = WORDS[0][0], rare = WORDS[WORDS.length - 1][0];
+      if (same) v = 'It announces exactly what it believes. Each blue bar ends on its white tick, and the average pay is at its highest.';
+      else if (t < 1) v = (KO
+        ? '확신을 부풀렸다. ‘' + top + '’에 속마음은 ' + WORDS[0][1] + '%인데 발표는 ' + pct1(q[0]) + '. 그 값이 단어 하나에 ' + usd(cost) + '다. 문장은 무난해지고 예보는 허세가 된다.'
+        : 'Confidence inflated: it believes “' + top + '” at ' + WORDS[0][1] + '% and announces ' + pct1(q[0]) + '. That costs ' + usd(cost) + ' a word. The prose gets safer and the forecast turns into a boast.')
+        + (Math.abs(t - 0.5) < 0.005 ? ' This is exactly Braggart’s temperature from Section 6.' : '');
+      else v = KO
+        ? '고르게 폈다. ‘' + rare + '’에 속마음은 ' + WORDS[WORDS.length - 1][1] + '%인데 발표는 ' + pct1(q[q.length - 1]) + '. 그 값이 단어 하나에 ' + usd(cost) + '다. 문장은 다채로워지고 예보는 소심해진다.'
+        : 'Flattened: it believes “' + rare + '” at ' + WORDS[WORDS.length - 1][1] + '% and announces ' + pct1(q[q.length - 1]) + '. That costs ' + usd(cost) + ' a word. The prose gets livelier and the forecast turns timid.';
+      $('lm-verdict').innerHTML = '<span class="v-tag">How to read it</span>' + v;
     }
-    list.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; sel = +b.getAttribute('data-i'); update(); });
-    update();
+    function sample() {
+      var q = announced(), out = '', last = 0, k, u, acc, j;
+      for (k = 0; k < 12; k++) { u = draw(); acc = 0; for (j = 0; j < q.length - 1; j++) { acc += q[j]; if (u < acc) break; } last = j; out += '<span class="lm-chip' + (p[j] <= 0.04 ? ' rare' : '') + '">' + WORDS[j][0] + '</span>'; }
+      $('lm-samples').innerHTML = out; blank(WORDS[last][0]);
+      $('lm-sample-note').textContent = (KO ? '온도 ' + temp().toFixed(2) + '에서 뽑은 열두 단어' : 'twelve words drawn at temperature ' + temp().toFixed(2));
+    }
+    $('lm-t').addEventListener('input', function () { st.v = +this.value; update(); });
+    $('lm-sample').addEventListener('click', sample);
+    update(); sample();
   })();
 
   /* ============================================================
