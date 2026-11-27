@@ -1294,12 +1294,12 @@
       var v, top = WORDS[0][0], rare = WORDS[WORDS.length - 1][0];
       if (same) v = '«속마음 그대로 발표한다. 흰 금과 파란 막대의 끝이 정확히 겹치고, 평균 수당은 여기서 가장 크다.¦It announces exactly what it believes. Each blue bar ends on its white tick, and the average pay is at its highest.»';
       else if (t < 1) v = (KO
-        ? '확신을 부풀렸다. ‘' + top + '’에 속마음은 ' + WORDS[0][1] + '%인데 발표는 ' + pct1(q[0]) + '. 그 값이 단어 하나에 ' + usd(cost) + '다. 문장은 무난해지고 예보는 허세가 된다.'
-        : 'Confidence inflated: it believes “' + top + '” at ' + WORDS[0][1] + '% and announces ' + pct1(q[0]) + '. That costs ' + usd(cost) + ' a word. The prose gets safer and the forecast turns into a boast.')
+        ? '확신을 부풀렸다. ‘' + top + '’에 속마음은 ' + WORDS[0][1] + '%인데 발표는 ' + pct1(q[0]) + '. 그 값이 단어 하나에 평균 ' + usd(cost) + '다. 문장은 무난해지고 예보는 허세가 된다.'
+        : 'Confidence inflated: it believes “' + top + '” at ' + WORDS[0][1] + '% and announces ' + pct1(q[0]) + '. On average that costs ' + usd(cost) + ' a word. The prose gets safer and the forecast turns into a boast.')
         + (Math.abs(t - 0.5) < 0.005 ? ' «6절의 허세가 꼭 이 온도였다.¦This is exactly Braggart’s temperature from Section 6.»' : '');
       else v = KO
-        ? '고르게 폈다. ‘' + rare + '’에 속마음은 ' + WORDS[WORDS.length - 1][1] + '%인데 발표는 ' + pct1(q[q.length - 1]) + '. 그 값이 단어 하나에 ' + usd(cost) + '다. 문장은 다채로워지고 예보는 소심해진다.'
-        : 'Flattened: it believes “' + rare + '” at ' + WORDS[WORDS.length - 1][1] + '% and announces ' + pct1(q[q.length - 1]) + '. That costs ' + usd(cost) + ' a word. The prose gets livelier and the forecast turns timid.';
+        ? '고르게 폈다. ‘' + rare + '’에 속마음은 ' + WORDS[WORDS.length - 1][1] + '%인데 발표는 ' + pct1(q[q.length - 1]) + '. 그 값이 단어 하나에 평균 ' + usd(cost) + '다. 문장은 다채로워지고 예보는 소심해진다.'
+        : 'Flattened: it believes “' + rare + '” at ' + WORDS[WORDS.length - 1][1] + '% and announces ' + pct1(q[q.length - 1]) + '. On average that costs ' + usd(cost) + ' a word. The prose gets livelier and the forecast turns timid.';
       $('lm-verdict').innerHTML = '<span class="v-tag">«읽는 법¦How to read it»</span>' + v;
     }
     function sample() {
