@@ -1,0 +1,372 @@
+<nav id="nav-dots" aria-label="Sections"></nav>
+
+<!-- ═══════════ hero ═══════════ -->
+<section id="hero">
+  <div id="hero-art" aria-hidden="true">
+    <div id="hero-glow"></div>
+    <canvas id="hero-canvas"></canvas>
+    <canvas id="hero-water"></canvas>
+  </div>
+  <div class="hero-veil"></div>
+  <div id="lang-switch" role="group" aria-label="Language">
+    <button data-set="ko">한국어</button><button data-set="en">EN</button>
+  </div>
+  <div class="content">
+    <h3 class="accent-gold">Rubato &amp; the Hyperbolic Plane</h3>
+    <h1>{{훔친 시간의<br>기하학||The Geometry of<br>Stolen Time}}</h1>
+    <p class="subtitle">{{루바토, 웨이블릿, 쌍곡평면||Rubato, wavelets and the hyperbolic plane}}</p>
+    <p class="tagline">{{악보에는 모든 박이 같은 길이로 적혀 있지만, 그렇게 연주하는 사람은 없습니다. 연주자는 어떤 박은 늘이고 어떤 박은 당깁니다. 이렇게 훔친 시간, 루바토에도 법칙이 있을까요. 3,500개가 넘는 연주를 쌍곡평면 위에 올려놓고 찾아본 이야기입니다.||On the page every beat has the same length, and nobody plays that way. Performers stretch some beats and hurry others. Does this stolen time, rubato, follow a law? This is the story of placing more than 3,500 performances on the hyperbolic plane to find out.}}</p>
+    <button class="start-btn" id="start-btn" aria-pressed="false"><span class="when-idle">▶ {{듣기 시작||Start listening}}</span><span class="when-playing">■ {{멈춤||Stop}}</span></button>
+    <p class="sound-hint" id="sound-hint">{{소리가 납니다. 이어폰을 쓰면 왼손의 저음까지 들립니다.||This page makes sound. Headphones bring out the left hand's bass.}}<span class="ios"> {{소리가 없으면 무음 모드를 꺼 주세요.||If you hear nothing, turn Silent Mode off.}}</span></p>
+  </div>
+  <p class="hero-note">{{배경은 쇼팽 마주르카 Op. 30 No. 4입니다. 아치 하나가 박 하나, 마디 하나, 악구 하나이고, 폭은 <b class="hero-who"></b> 녹음에서 그 구간이 차지한 시간입니다.||Background: Chopin, Mazurka Op. 30 No. 4. Each arch is one beat, one bar or one phrase, as wide as it lasted in the recording by <b class="hero-who"></b>.}}</p>
+</section>
+
+<!-- ═══════════ 01 stolen time ═══════════ -->
+<section id="sec-listen">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num">{{01 — 훔친 시간||01 — Stolen time}}</p>
+      <h2>{{아무도 <span class="accent-gold">박자대로</span> 치지 않는다||Nobody Plays <span class="accent-gold">in Time</span>}}</h2>
+      <p>{{악보의 4분음표는 모두 같은 길이입니다. 연주에서는 그렇지 않습니다. 피아니스트는 선율이 정점에 오를 때 머뭇거리고, 악구가 끝날 때 늦추고, 다음 악구로 넘어가며 다시 당깁니다. 박의 길이를 이렇게 늘이고 줄이는 일을 루바토(tempo rubato)라고 부릅니다. 이탈리아어로 훔친 시간이라는 뜻입니다.||Every quarter note in a score has the same length. In performance none of them do. A pianist hesitates as the melody reaches its peak, slows as a phrase ends and pushes on into the next. Stretching and shrinking the beat like this is called rubato, from the Italian tempo rubato: stolen time.}}</p>
+      <p>{{쇼팽의 마주르카 올림다단조 Op. 30 No. 4에서 첫 주제 열여섯 마디를 들어 보세요. 먼저 메트로놈대로, 그다음에는 루빈스타인이 1939년 녹음에서 실제로 친 타이밍으로 들어 보세요.||Listen to the sixteen bars of the first theme of Chopin's Mazurka in C-sharp minor, Op. 30 No. 4: first in strict time, then with the timing Rubinstein actually played in his 1939 recording.}}</p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title">{{같은 열여섯 마디, 일곱 가지 시간||The same sixteen bars, seven kinds of time}}</div>
+      <div class="card-desc">{{위쪽은 악보의 시간, 아래쪽은 연주의 시간입니다. 실 하나가 박 하나를 잇습니다. 금빛은 평균보다 길게 끈 박, 하늘빛은 짧게 친 박입니다.||Above is the time of the score, below the time of the performance. Each thread joins one beat to itself. Gold marks beats held longer than average, sky blue beats cut short.}}</div>
+      <div class="chips" id="zip-who"></div>
+      <div class="canvas-wrap"><canvas id="c-zip" role="img" aria-label="Score time above, performed time below, joined beat by beat"></canvas></div>
+      <div class="stats">
+        <div class="stat"><div class="k">{{열여섯 마디의 길이||Length of the sixteen bars}}</div><div class="v" id="zip-dur">—</div></div>
+        <div class="stat"><div class="k">{{가장 긴 박 ÷ 가장 짧은 박||Longest beat ÷ shortest beat}}</div><div class="v" id="zip-ratio">—</div></div>
+        <div class="stat"><div class="k">{{평균 빠르기||Mean tempo}}</div><div class="v" id="zip-bpm">—</div></div>
+      </div>
+      <div class="btn-group">
+        [[play:zip-play|btn-gold|이 타이밍으로 듣기|Play with this timing]]
+      </div>
+      <p class="hint">{{소리는 이 브라우저가 합성한 것이고 셈여림의 표정은 넣지 않았습니다. 녹음에서 가져온 것은 박이 울린 시각뿐입니다.||The sound is synthesized in this browser, without expressive dynamics. Only the times of the beats come from the recordings.}}</p>
+    </div>
+    <div class="reveal">
+      <p>{{가장 긴 박이 가장 짧은 박의 몇 배나 됩니다. 그런데도 우리는 이것을 틀린 박자가 아니라 음악으로 듣습니다. 더 흥미로운 사실이 있습니다. 수십 년 떨어진 서로 다른 피아니스트들이 훔친 시간의 무늬가 닮아 있습니다. 55개 녹음을 평균해도 루바토는 뚜렷이 남아 있습니다. 얼마나, 어떤 스케일에서 닮았는지 재려면 시간을 바라보는 새로운 좌표가 필요합니다.||The longest beat lasts several times the shortest, yet we hear music rather than bad timekeeping. Something else is more striking: pianists decades apart steal time in similar patterns. Average 55 recordings and the rubato is still plainly there. To measure how similar they are, and on which scales, we need a new coordinate system for time.}}</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 02 the plane of spans ═══════════ -->
+<section id="sec-plane">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num">{{02 — 구간의 평면||02 — The plane of time-spans}}</p>
+      <h2>{{시간의 <span class="accent-sky">구간</span> 하나가 평면의 <span class="accent-sky">점</span> 하나||Every <span class="accent-sky">Span</span> of Time Is a <span class="accent-sky">Point</span>}}</h2>
+      <p>{{음악의 시간은 층층이 쌓여 있습니다. 박이 모여 마디가 되고, 마디가 모여 악구가 되고, 악구가 모여 악절이 됩니다. 그래서 언제인가와 함께 얼마나 긴 구간인가를 봐야 합니다. 구간 하나는 수 두 개로 정해집니다. 한가운데의 시각 <i>b</i>와 절반의 길이 <i>a</i>입니다. 가로축에 <i>b</i>, 세로축에 <i>a</i>를 두면 구간 하나가 평면 위의 점 하나가 됩니다. 짧은 구간은 바닥 가까이에, 긴 구간은 높은 곳에 놓입니다.||Musical time is layered. Beats make bars, bars make phrases, phrases make periods. So besides asking when, we have to ask over how long a span. A span is fixed by two numbers: the time <i>b</i> of its midpoint and its half-length <i>a</i>. Put <i>b</i> across and <i>a</i> up, and each span becomes one point of a plane. Short spans sit near the floor, long ones high up.}}</p>
+      <p>{{이제 구간을 반으로 나눕니다. 악보에서는 앞 절반과 뒤 절반의 길이가 같습니다. 연주에서는 다릅니다. 뒤 절반이 더 길면 연주자가 그 구간 안에서 느려진 것이고, 더 짧으면 빨라진 것입니다. 두 길이의 비에 로그를 취한 값을 그 구간의 <strong>쏠림</strong>(shear)이라고 부르겠습니다.||Now cut the span in half. In the score the two halves are equal. In performance they are not. If the second half lasts longer, the player slowed down inside the span; if shorter, sped up. The logarithm of the ratio of the two durations is the <strong>shear</strong> of the span.}}</p>
+      <div class="eq">
+        <span class="q"><i>S</i>(<i>b</i>, <i>a</i>) = log</span><span class="frac"><span>{{뒤 절반이 연주된 시간||time taken by the second half}}</span><span>{{앞 절반이 연주된 시간||time taken by the first half}}</span></span>
+      </div>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title">{{구간을 고르고 쏠림을 잰다||Pick a span and measure its shear}}</div>
+      <div class="card-desc">{{위쪽 평면의 점을 끌어 보세요. 좌우는 구간의 위치, 높이는 구간의 길이입니다. 위는 악보에서의 구간이고, 아래는 같은 구간이 연주에서 차지한 시간입니다.||Drag the point in the upper plane. Left and right move the span; height sets its length. Above is the span in the score; below, the time the same span took in the performance.}}</div>
+      <div class="chips" id="pl-who"></div>
+      <div class="canvas-wrap"><canvas id="c-plane" class="grab" tabindex="0" role="img" aria-label="A span of the score as a point of the upper half-plane, and the same span in performed time"></canvas></div>
+      <div class="slider-row"><label for="pl-a">{{구간의 길이||Span length}}</label><input type="range" id="pl-a" min="1" max="24" step="1" value="6"><span class="val" id="pl-a-val"></span></div>
+      <div class="stats">
+        <div class="stat"><div class="k">{{앞 절반||First half}}</div><div class="v" id="pl-first">—</div></div>
+        <div class="stat"><div class="k">{{뒤 절반||Second half}}</div><div class="v" id="pl-second">—</div></div>
+        <div class="stat"><div class="k">{{쏠림 S||Shear S}}</div><div class="v" id="pl-shear">—</div></div>
+      </div>
+      <div class="btn-group">
+        [[play:pl-play|btn-gold|이 구간 듣기|Play this span]]
+        <button class="btn" id="pl-paint" aria-pressed="false">{{모든 점에 색 칠하기||Colour every point}}</button>
+      </div>
+      <p class="info-line" id="pl-info"></p>
+    </div>
+    <div class="reveal">
+      <p>{{이 평면에는 자연스러운 거리가 있습니다. 한 박짜리 구간을 한 박 옮기는 것과 여덟 마디짜리 구간을 여덟 마디 옮기는 것을 같은 크기의 이동으로 세는 거리입니다. 구간을 두 배로 늘리는 것도 원래 길이와 상관없이 같은 크기의 이동입니다. 이렇게 거리를 잰 평면이 <strong>쌍곡평면</strong>입니다. 구간 위에 얹힌 반원은 이 평면의 직선이고, 그 꼭대기가 바로 점 (<i>b</i>, <i>a</i>)입니다. 웨이블릿 변환이 그려지는 시간–스케일 평면도 같은 곳입니다.||This plane has a natural distance: one in which moving a one-beat span by one beat counts the same as moving an eight-bar span by eight bars, and doubling a span counts the same whatever its length. The plane measured this way is the <strong>hyperbolic plane</strong>. The semicircle standing on a span is a straight line of this plane, and its top is the point (<i>b</i>, <i>a</i>). The time–scale plane on which wavelet transforms are drawn is the same place.}}</p>
+      <p>{{이 기하학은 루바토와 잘 맞습니다. 곡 전체를 일정하게 느리게 치거나 녹음을 조금 늦게 시작하면 평면 전체가 모양을 유지한 채 움직일 뿐이고, 쏠림은 하나도 바뀌지 않습니다. 쏠림은 빠르기 자체를 보지 않고 빠르기가 <em>고르지 않은 정도</em>만을 잽니다. 모든 구간의 쏠림이 0인 연주는 메트로놈뿐입니다.||The geometry suits rubato. Play the whole piece uniformly slower, or start the recording a little later, and the plane merely moves rigidly; no shear changes. Shear ignores the tempo itself and measures only <em>how uneven</em> it is. The only performance whose every span has shear 0 is a metronome.}}</p>
+      <details class="deeper">
+        <summary>{{더 깊이 — 쏠림과 쌍곡기하||Deeper — shear and hyperbolic geometry}}</summary>
+        <div class="body">
+          <p>{{구간 (<i>b</i>, <i>a</i>)들의 평면에 거리 <span class="m">ds² = (db² + da²)/a²</span>를 주면 푸앵카레 상반평면이 됩니다. 시간을 옮기고 일정한 비율로 늘이는 변환 <span class="m">t ↦ αt + c</span>는 구간을 <span class="m">(αb + c, αa)</span>로 보내며, 이 평면의 등거리변환입니다. 넓이 요소 <span class="m">da·db/a²</span>는 웨이블릿 변환의 불변 측도이기도 합니다.||Give the plane of spans (<i>b</i>, <i>a</i>) the metric <span class="m">ds² = (db² + da²)/a²</span> and it becomes the Poincaré half-plane. Shifting time and stretching it uniformly, <span class="m">t ↦ αt + c</span>, sends a span to <span class="m">(αb + c, αa)</span> and is an isometry of this plane. The area element <span class="m">da·db/a²</span> is also the invariant measure of the wavelet transform.}}</p>
+          <p>{{연주를 악보의 시각을 연주의 시각으로 보내는 증가함수 φ로 보면 쏠림은 다음과 같습니다.||If a performance is the increasing function φ that sends score time to performed time, the shear is}}</p>
+          <div class="eq"><span class="q"><i>S</i><sub>φ</sub>(<i>b</i>, <i>a</i>) = log</span><span class="frac"><span>φ(<i>b</i> + <i>a</i>) − φ(<i>b</i>)</span><span>φ(<i>b</i>) − φ(<i>b</i> − <i>a</i>)</span></span></div>
+          <p>{{φ의 앞이나 뒤에 위와 같은 변환을 합성해도 이 값은 변하지 않습니다. 로그 안의 비는 뵈를링과 알포르스(1956)가 준대칭 함수를 정의할 때 쓴 바로 그 비입니다. 쏠림이 모든 구간에서 유계라는 것은 φ가 준대칭이라는 것, 곧 상반평면의 준등각사상으로 확장된다는 것과 같습니다.||Composing φ with such maps on either side leaves the value unchanged. The ratio inside the logarithm is the one Beurling and Ahlfors (1956) used to define quasisymmetric functions: the shear is bounded over all spans exactly when φ is quasisymmetric, that is, when it extends to a quasiconformal map of the half-plane.}}</p>
+          <p>{{세 점 <span class="m">b − a, b, b + a</span>를 꼭짓점으로 하는 이상삼각형(그림의 큰 반원 하나와 작은 반원 둘)을 생각하면, 쏠림은 연주가 가운데 꼭짓점을 어느 쪽으로 얼마나 밀었는지를 잽니다. 타이히뮐러 이론에서 쓰는 전단 좌표와 같은 종류의 양입니다.||Think of the ideal triangle with vertices <span class="m">b − a, b, b + a</span> (the large semicircle and the two small ones in the figure): the shear measures how far, and which way, the performance has pushed the middle vertex. It is a quantity of the same kind as the shear coordinates of Teichmüller theory.}}</p>
+          <p>{{흔들림이 작을 때 <span class="m">S(b, a)</span>는 박 길이의 로그 <span class="m">log φ′</span>에 하르 웨이블릿을 댄 값, 곧 뒤 절반의 평균에서 앞 절반의 평균을 뺀 값과 같습니다. 그래서 다음 절의 지도는 빠르기 곡선의 스케일로그램이기도 합니다.||For small fluctuations <span class="m">S(b, a)</span> equals a Haar wavelet applied to the log beat length <span class="m">log φ′</span>: the mean over the second half minus the mean over the first. So the map of the next section is also a scalogram of the tempo curve.}}</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 03 the map ═══════════ -->
+<section id="sec-map">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num">{{03 — 지도||03 — The map}}</p>
+      <h2>{{연주 하나가 <span class="accent-gold">그림</span> 한 장||One Performance, One <span class="accent-gold">Picture</span>}}</h2>
+      <p>{{평면의 모든 점에 쏠림의 색을 칠하면 연주 하나가 그림 한 장이 됩니다. 금빛은 머무는 곳, 하늘빛은 서두르는 곳입니다. 바닥에 가까운 줄은 박과 박 사이의 작은 흔들림이고, 높은 줄은 여러 마디에 걸친 큰 호흡입니다. 곡 전체를 한눈에 보기 위해 세로축은 구간의 길이가 두 배씩 늘어나는 눈금으로 그렸습니다.||Colour every point of the plane by its shear and a performance becomes a picture. Gold is where the player lingers, sky blue where the player presses on. Rows near the floor show the small wobble from beat to beat; high rows show the long breath across many bars. To fit the whole piece, the vertical axis doubles the span length at equal steps.}}</p>
+      <p>{{같은 곡을 친 두 연주의 지도를 거울처럼 마주 놓았습니다. 두 연주가 같은 곳에서 머물고 같은 곳에서 서두르면 그림은 위아래로 대칭이 됩니다.||Here the maps of two performances of the same piece face each other like mirror images. Wherever both linger and both press on in the same places, the picture is symmetric top to bottom.}}</p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title">{{두 연주의 데칼코마니||Two performances, folded like an inkblot}}</div>
+      <div class="card-desc">{{쇼팽 마주르카 Op. 30 No. 4 전곡, 139마디입니다. 그림 위에 손가락이나 마우스를 올리면 그 구간의 쏠림을 읽을 수 있습니다.||The whole of Chopin's Mazurka Op. 30 No. 4, 139 bars. Point at the picture to read the shear of that span.}}</div>
+      <div class="chips" id="mp-a"><span class="chips-label">{{위쪽||Top}}</span></div>
+      <div class="chips sky" id="mp-b"><span class="chips-label">{{아래쪽||Bottom}}</span></div>
+      <div class="canvas-wrap"><canvas id="c-maps" class="tap" role="img" aria-label="Shear maps of two recordings, mirrored across the time axis"></canvas></div>
+      <div class="divkey"><span>{{서두름||pressing on}}</span><i></i><span>{{머무름||lingering}}</span></div>
+      <p class="info-line" id="mp-info"></p>
+      <p class="cap">{{두 지도의 일치도 — 같은 길이의 구간끼리 비교한 쏠림의 순위 상관||Agreement of the two maps — rank correlation of shears, span length by span length}}</p>
+      <div class="stats">
+        <div class="stat"><div class="k">{{한 박||One beat}}</div><div class="v" id="mp-r1">—</div><div class="meter"><i id="mp-m1"></i></div></div>
+        <div class="stat"><div class="k">{{한 마디||One bar}}</div><div class="v" id="mp-r3">—</div><div class="meter"><i id="mp-m3"></i></div></div>
+        <div class="stat"><div class="k">{{두 마디||Two bars}}</div><div class="v" id="mp-r6">—</div><div class="meter"><i id="mp-m6"></i></div></div>
+        <div class="stat"><div class="k">{{네 마디||Four bars}}</div><div class="v" id="mp-r12">—</div><div class="meter"><i id="mp-m12"></i></div></div>
+      </div>
+    </div>
+    <div class="reveal">
+      <p class="status">{{여기서부터 나오는 수치는 아직 동료 심사를 거치지 않은, 진행 중인 연구의 결과입니다.||The figures from here on come from research in progress that has not yet been peer reviewed.}}</p>
+      <p>{{연주를 바꿔 가며 보세요. 수십 년 떨어진 녹음들도 큰 구조는 놀랄 만큼 대칭입니다. 차이는 주로 바닥 쪽, 짧은 구간에 있습니다. 첫 주제가 돌아오는 101마디부터는 곡의 처음과 같은 무늬가 다시 나타납니다. 숫자로도 같습니다. 이 곡의 녹음 55개에서 둘씩 골라 비교하면 일치도의 중앙값은 한 박에서 0.47, 한 마디에서 0.68, 두 마디에서 0.76, 네 마디에서 0.81입니다.||Try different recordings. Even decades apart, the large structure is strikingly symmetric; the differences sit mostly near the floor, in the short spans. From bar 101, where the first theme returns, the pattern of the opening appears again. The numbers agree: over pairs drawn from the 55 recordings of this piece, the median agreement is 0.47 at one beat, 0.68 at one bar, 0.76 at two bars and 0.81 at four bars.}}</p>
+      <p>{{그래서 루바토를 두 겹으로 나누어 볼 수 있습니다. 같은 곡을 치는 연주자들이 함께 가지는 <strong>공유된 층</strong>과, 연주자마다 다른 <strong>개인의 층</strong>입니다. 공유된 층은 여러 연주를 평균하면 남는 부분입니다. 아래쪽 지도를 55개 녹음의 평균으로 바꾸면 그 층을 볼 수 있습니다.||So rubato can be split into two layers: a <strong>shared layer</strong> common to the performers of a piece, and an <strong>individual layer</strong> that differs from player to player. The shared layer is what survives averaging over many performances. Switch the bottom map to the mean of the 55 recordings to see it.}}</p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title">{{구간이 길수록 연주자들은 더 닮는다||The longer the span, the more performers agree}}</div>
+      <div class="card-desc">{{같은 곡을 연주한 두 사람의 쏠림이 얼마나 일치하는지를 구간의 길이별로 잰 값입니다(곡과 연주자 쌍에 대한 중앙값).||How well the shears of two performers of the same piece agree, by span length (medians over pieces and pairs of performers).}}</div>
+      <div class="keyline" id="ag-key"></div>
+      <div class="canvas-wrap"><canvas id="c-agree" class="tap" role="img" aria-label="Agreement between performers by span length in four corpora"></canvas></div>
+      <p class="info-line" id="ag-info"></p>
+    </div>
+    <div class="reveal">
+      <p>{{연주회용 피아노곡과 베토벤 소나타, 바그너의 오페라에서 일치도는 구간이 길어질수록 올라갑니다. 마주르카 전체와 슈베르트의 〈겨울 나그네〉에서는 구간의 길이와 상관없이 0.6–0.7 근처에 머뭅니다. 이 페이지의 나머지는 공유된 층에 관한 이야기입니다.||In concert piano works, Beethoven's sonatas and Wagner's operas the agreement rises with the length of the span. Across the mazurkas and in Schubert's Winterreise it stays near 0.6–0.7 whatever the length. The rest of this page is about the shared layer.}}</p>
+      <details class="deeper">
+        <summary>{{더 깊이 — 두 겹 모형||Deeper — a two-layer model}}</summary>
+        <div class="body">
+          <p>{{공유된 층과 개인의 층을 서로 독립인 두 가우스 과정으로 놓고, 층마다 크기와 스케일 지수만 자료에 맞춥니다. 이 최소한의 모형만으로 연주자 사이의 일치도가 구간의 길이에 따라 변하는 모습이 재현됩니다. 연주회용 피아노곡(ASAP 자료)에서 실제 값은 1, 2, 4, 8마디에 0.57, 0.65, 0.71, 0.75이고 모형의 값은 0.57, 0.64, 0.71, 0.76입니다. 개인의 층은 지수가 더 낮아서 짧은 구간에서 상대적으로 크고, 그래서 짧은 구간일수록 연주자들이 덜 닮습니다.||Take the shared and individual layers to be two independent Gaussian processes and fit only a size and a scaling exponent for each. This minimal model reproduces how the agreement between performers changes with span length: in concert piano works (the ASAP corpus) the data give 0.57, 0.65, 0.71, 0.75 at 1, 2, 4, 8 bars and the model 0.57, 0.64, 0.71, 0.76. The individual layer has the lower exponent, so it is relatively larger on short spans, which is why performers agree less there.}}</p>
+          <p>{{모형이 설명하지 못하는 것도 있습니다. 실제 연주의 큰 쏠림은 가우스 분포보다 훨씬 자주 나타나고, 한 번 나타나면 두 마디에서 네 마디에 걸쳐 이어집니다. 리타르단도가 그런 예입니다.||The model also misses things. Large shears are far more frequent in real performances than a Gaussian law allows, and once they occur they persist over two to four bars, as a ritardando does.}}</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 04 a scaling law ═══════════ -->
+<section id="sec-beta">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num">{{04 — 스케일 법칙||04 — A scaling law}}</p>
+      <h2>{{흔들림은 <span class="accent-purple">스케일</span>을 따라 어떻게 자라는가||How the Wobble Grows with <span class="accent-purple">Scale</span>}}</h2>
+      <p>{{지도에서 한 줄, 곧 길이가 같은 구간들만 모아 쏠림이 얼마나 크게 흔들리는지 분산을 잽니다. 구간의 길이를 두 배씩 늘려 가며 같은 일을 되풀이하면, 분산이 길이의 거듭제곱을 따라 변하는 것을 볼 수 있습니다.||Take one row of the map, all the spans of one length, and measure the variance of their shears. Repeat while doubling the length, and the variance turns out to follow a power of the length.}}</p>
+      <div class="eq"><span class="q">Var <i>S</i>(·, <i>a</i>) ∝ <i>a</i><sup> β − 1</sup></span></div>
+      <p>{{지수 β가 루바토의 성격을 정합니다. β = 0이면 음표 하나하나가 제멋대로 흔들리고, 긴 구간에서는 그 흔들림이 서로 지워져 사라집니다. β = 2이면 빠르기 자체가 술 취한 사람의 걸음처럼 떠돕니다. 그 한가운데인 β = 1에서는 모든 길이의 구간이 같은 크기로 흔들립니다. 지도를 확대하거나 축소해도 통계가 변하지 않는 경우이고, 쌍곡평면의 대칭을 온전히 가진 경우입니다. 직접 만들어 들어 보세요.||The exponent β sets the character of the rubato. At β = 0 every note wobbles on its own, and over long spans the wobbles cancel. At β = 2 the tempo itself wanders like a drunkard's walk. Halfway, at β = 1, spans of every length wobble by the same amount: zoom the map in or out and its statistics stay the same, which is the case with the full symmetry of the hyperbolic plane. Make one and listen.}}</p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title">{{루바토 합성기||A rubato synthesizer}}</div>
+      <div class="card-desc">{{바흐 C장조 전주곡의 16분음표 256개에 지수가 β인 무작위 루바토를 입힙니다. 흔들림 전체의 크기는 늘 같고, 스케일 사이의 배분만 달라집니다.||Random rubato with exponent β, applied to the 256 sixteenth notes that open Bach's Prelude in C. The overall size of the wobble stays fixed; only its distribution across scales changes.}}</div>
+      <div class="chips" id="bt-presets">
+        <button class="chip" data-b="0">{{β = 0 · 제멋대로||β = 0 · every note for itself}}</button>
+        <button class="chip active" data-b="1">{{β = 1 · 스케일 불변||β = 1 · scale-free}}</button>
+        <button class="chip" data-b="2">{{β = 2 · 떠도는 빠르기||β = 2 · drifting tempo}}</button>
+      </div>
+      <div class="slider-row"><label for="bt-beta">{{지수 β||Exponent β}}</label><input type="range" id="bt-beta" min="0" max="2" step="0.05" value="1"><span class="val" id="bt-beta-val"></span></div>
+      <div class="lab-row">
+        <div>
+          <p class="cap">{{위: 음표마다의 길이 · 아래: 쏠림의 지도||Top: the length of each note · bottom: the map of shear}}</p>
+          <div class="canvas-wrap"><canvas id="c-beta" role="img" aria-label="Note lengths and shear map of the synthetic rubato"></canvas></div>
+        </div>
+        <div>
+          <p class="cap">{{쏠림의 분산 (로그–로그)||Variance of shear (log–log)}}</p>
+          <div class="canvas-wrap"><canvas id="c-beta-var" role="img" aria-label="Variance of shear against span length"></canvas></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">{{넣은 지수||Exponent put in}}</div><div class="v" id="bt-set">—</div></div>
+        <div class="stat"><div class="k">{{이 표본에서 다시 잰 지수||Exponent measured back from this sample}}</div><div class="v" id="bt-est">—</div></div>
+      </div>
+      <div class="btn-group">
+        [[play:bt-play|btn-gold|이 루바토로 듣기|Play with this rubato]]
+        <button class="btn" id="bt-seed">{{다른 난수로||New random draw}}</button>
+      </div>
+    </div>
+    <div class="reveal">
+      <p>{{실제 연주는 어디쯤에 있을까요. 아래는 여러 연주가 공유하는 층에서 잰 β입니다.||Where do real performances fall? Below is β measured in the layer shared by the performances of each piece.}}</p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title">{{실제 음악의 지수||Exponents of real music}}</div>
+      <div class="card-desc">{{점 하나가 곡 하나입니다(오페라는 장면 하나). 세로 막대는 레퍼토리의 중앙값입니다.||One dot per piece (per scene for the operas). The vertical bar is the median of the repertoire.}}</div>
+      <div class="canvas-wrap"><canvas id="c-strips" class="tap" role="img" aria-label="Exponents of 195 pieces in seven repertoires"></canvas></div>
+      <p class="info-line" id="st-info"></p>
+    </div>
+    <div class="reveal">
+      <p>{{춤곡과 푸가, 가곡의 중앙값은 0.6 근처이고, 소나타와 연주회용 작품, 오페라는 1을 조금 넘습니다. 빠르기를 추적하는 알고리즘이 흔히 가정하는 β = 2에 중앙값이 가까운 레퍼토리는 없습니다. 연주자 개인의 층은 지수가 더 낮습니다(레퍼토리에 따라 0.35–0.8).||The medians of dances, fugues and songs lie near 0.6; sonatas, concert works and opera sit a little above 1. No repertoire has a median near β = 2, the value that tempo-tracking algorithms commonly assume. The individual layer has lower exponents (0.35–0.8, depending on repertoire).}}</p>
+      <p>{{그런데 같은 레퍼토리 안에서도 곡마다 값이 크게 다릅니다. 이 차이는 어디에서 올까요.||Yet within one repertoire the value differs a great deal from piece to piece. Where does that difference come from?}}</p>
+      <details class="deeper">
+        <summary>{{더 깊이 — β의 문턱값과 추정||Deeper — thresholds of β, and how it is estimated}}</summary>
+        <div class="body">
+          <p>{{박 길이의 로그 <span class="m">u = log φ′</span>가 스펙트럼 <span class="m">|ξ|<sup>−β</sup></span>인 정상 가우스 과정이면, 흔들림이 작을 때 <span class="m">Var S(·, a) ∝ a<sup>β−1</sup></span>입니다(−1 &lt; β &lt; 3). 거듭제곱 스펙트럼 가운데 쏠림의 분포가 시간의 확대와 축소에 대해서도 불변인 것은 β = 1인 로그 상관 장뿐입니다.||If the log beat length <span class="m">u = log φ′</span> is a stationary Gaussian process with spectrum <span class="m">|ξ|<sup>−β</sup></span>, then for small fluctuations <span class="m">Var S(·, a) ∝ a<sup>β−1</sup></span> (−1 &lt; β &lt; 3). Among power-law spectra, the law of the shear is invariant under dilations of time only for β = 1, the log-correlated field.}}</p>
+          <p>{{작은 스케일에서 보면 β &gt; 1이어야 <span class="m">u</span>가 제곱적분 가능한 보통의 함수가 됩니다. 쏠림의 제곱을 쌍곡 넓이로 적분한 쏠림 에너지 <span class="m">∬ S² da·db/a²</span>가 유한하려면 β &gt; 2가 필요합니다. 이 에너지가 유한하다는 것은 φ가 바일–페테르손 류에 속한다는 것과 같습니다(비숍). 실제 연주의 지수는 거의 언제나 2보다 작습니다. 쏠림 에너지는 무한하고, 스케일마다의 에너지 밀도만 유한합니다.||At small scales, <span class="m">u</span> is an ordinary square-integrable function only when β &gt; 1. The shear energy <span class="m">∬ S² da·db/a²</span>, the integral of the squared shear against hyperbolic area, is finite only when β &gt; 2, and its finiteness is equivalent to φ belonging to the Weil–Petersson class (Bishop). Real performances almost always have β below 2: infinite shear energy, with only a finite energy density at each scale.}}</p>
+          <p>{{이 페이지의 지수는 구간 길이 1, 2, 4, 8마디에서 쏠림의 로버스트 분산(중앙절대편차로 잰 분산)을 재고, 로그–로그 기울기에 1을 더해 구했습니다. 절대값은 재는 방법에 따라 달라집니다. 같은 자료를 추세 제거 변동 분석(DFA)이나 하르 계수의 2차 모멘트로 재면 중앙값이 0.99가 아니라 0.6 근처로 나옵니다. 곡들 사이의 순서는 방법을 바꾸어도 대체로 유지되고(순위 상관 0.63–0.65), 뒤에 나오는 관계들도 유지됩니다.||The exponents on this page come from a robust variance of the shear (based on the median absolute deviation) at spans of 1, 2, 4 and 8 bars: the log–log slope plus one. Absolute values depend on the estimator. Measured by detrended fluctuation analysis (DFA) or by second moments of Haar coefficients, the same data give a median near 0.6 instead of 0.99. The ordering of the pieces largely survives the change of method (rank correlation 0.63–0.65), and so do the relations shown below.}}</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 05 a law of the piece ═══════════ -->
+<section id="sec-law">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num">{{05 — 곡의 법칙||05 — A law of the piece}}</p>
+      <h2>{{지수는 연주자가 아니라 <span class="accent-gold">곡</span>이 정한다||The Exponent Belongs to the <span class="accent-gold">Piece</span>}}</h2>
+      <p>{{곡마다 β가 다른 것이 우연인지 곡의 성질인지 확인하는 방법이 있습니다. 같은 곡의 β를 서로 겹치지 않는 두 무리의 연주자에게서 따로 재는 것입니다. 곡의 성질이라면 한쪽에서 큰 곡은 다른 쪽에서도 커야 합니다.||There is a way to tell whether the differences in β between pieces are chance or a property of the piece: measure the β of the same piece separately in two groups of performers that do not overlap. If it is a property of the piece, a piece that scores high in one group must score high in the other.}}</p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title">{{같은 곡, 서로 다른 연주자들||The same pieces, different performers}}</div>
+      <div class="chips" id="lw-tabs">
+        <button class="chip active" data-k="pianists">{{서로 다른 피아니스트||Independent pianists}}</button>
+        <button class="chip" data-k="gen">{{피아니스트의 세대||Generations of pianists}}</button>
+        <button class="chip" data-k="cond">{{지휘자의 세대||Generations of conductors}}</button>
+        <button class="chip" data-k="halves">{{곡의 앞 절반과 뒤 절반||Two halves of a piece}}</button>
+      </div>
+      <p class="card-desc" id="lw-desc"></p>
+      <div class="canvas-wrap"><canvas id="c-law" class="tap" role="img" aria-label="Exponent of each piece measured in two separate groups of performers"></canvas></div>
+      <div class="stats">
+        <div class="stat"><div class="k">{{순위 상관 ρ||Rank correlation ρ}}</div><div class="v" id="lw-rho">—</div></div>
+        <div class="stat"><div class="k">{{점의 수||Number of dots}}</div><div class="v" id="lw-n">—</div></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-sky" id="lw-shuffle" aria-pressed="false"><span class="when-idle">{{곡의 짝을 뒤섞기||Shuffle the pairing}}</span><span class="when-playing">{{원래대로||Restore}}</span></button>
+      </div>
+      <p class="info-line" id="lw-info"></p>
+    </div>
+    <div class="reveal">
+      <p>{{짝을 뒤섞으면 점들은 흩어지고 ρ는 0 근처로 떨어집니다. 지수가 곡과 무관하다면 원래의 그림도 그렇게 보였을 것입니다. 실제로는 사람이 바뀌어도, 세대가 바뀌어도 곡의 순서가 유지됩니다. 피아노 독주에서도, 지휘자가 이끄는 오페라에서도 그렇습니다. 곡의 앞 절반과 뒤 절반은 음표가 다른데도 지수가 같이 움직입니다.||Shuffle the pairing and the dots scatter; ρ drops to about 0. That is how the original picture would look if the exponent had nothing to do with the piece. Instead the ordering of the pieces survives a change of performers and a change of generation, in solo piano music and in conducted opera alike. The two halves of a piece contain different notes, and still their exponents move together.}}</p>
+      <p>{{녹음 하나하나에서 잰 지수가 서로 다른 이유를 나누어 보아도 같은 결론입니다. 베토벤 소나타 자료에서 차이의 72%는 어느 곡인가로, 4%는 누가 쳤는가로 설명됩니다.||Splitting up the reasons why per-recording exponents differ leads to the same conclusion. In the Beethoven sonata corpus, 72% of the variance is explained by which piece is played and 4% by who plays it.}}</p>
+      <div class="share" role="img" aria-label="Shares of variance explained by piece and by pianist">
+        <div class="row"><span class="name">{{베토벤 소나타 · 녹음 11종 × 32악장||Beethoven sonatas · 11 recorded versions × 32 movements}}</span>
+          <div class="bar"><span class="seg piece" style="flex:72">72%</span><span class="seg who" style="flex:4"></span><span class="seg rest" style="flex:23">23%</span></div></div>
+        <div class="row"><span class="name">{{마주르카 · 52명, 녹음 1,302개||Mazurkas · 52 pianists, 1,302 recordings}}</span>
+          <div class="bar"><span class="seg piece" style="flex:38">38%</span><span class="seg who" style="flex:12">12%</span><span class="seg rest" style="flex:50">50%</span></div></div>
+      </div>
+      <p class="keyline"><span style="color:var(--gold)"><span class="dot"></span>{{어느 곡인가||which piece}}</span><span style="color:var(--sky)"><span class="dot"></span>{{누가 쳤는가 (베토벤 4%, 마주르카 12%)||who plays (Beethoven 4%, mazurkas 12%)}}</span><span style="color:#93a4c9"><span class="dot"></span>{{그 밖||everything else}}</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 06 a natural experiment ═══════════ -->
+<section id="sec-sonata">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num">{{06 — 자연 실험||06 — A natural experiment}}</p>
+      <h2>{{<span class="accent-gold">재료</span>가 돌아오면 지수도 돌아온다||When the <span class="accent-gold">Material</span> Returns, So Does the Exponent}}</h2>
+      <p>{{소나타 형식은 미리 차려진 실험과 같습니다. 제시부의 음악은 발전부에서 잘게 쪼개지고 뒤섞인 다음, 재현부에서 거의 그대로 돌아옵니다. 한 사람이 한 번의 연주에서 같은 재료를 몇 분 간격으로 두 번 치고, 그 사이에 다른 재료를 치는 셈입니다.||Sonata form is an experiment already set up. The music of the exposition is broken up and reworked in the development, then returns almost unchanged in the recapitulation. Within one performance a single player plays the same material twice, minutes apart, with different material in between.}}</p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title">{{한 악장 안의 구역들||The regions of one movement}}</div>
+      <div class="card-desc">{{곡선은 연주자들이 공유하는 마디 길이의 흐름이고, 기둥의 높이는 구역마다 따로 잰 β입니다.||The curve is the flow of bar lengths shared by the performers. The height of each column is β measured in that region alone.}}</div>
+      <div class="chips" id="sn-tabs"></div>
+      <div class="canvas-wrap"><canvas id="c-sonata" class="tap" role="img" aria-label="Sections of a Beethoven first movement with the exponent of each"></canvas></div>
+      <p class="keyline"><span style="color:var(--gold)"><span class="dot"></span>{{제시부 · 반복 · 재현부 (같은 재료)||exposition · repeat · recapitulation (same material)}}</span><span style="color:var(--sky)"><span class="dot"></span>{{발전부||development}}</span><span style="color:#93a4c9"><span class="dot"></span>{{서주 · 코다||introduction · coda}}</span></p>
+      <p class="info-line" id="sn-info"></p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title">{{베토벤 소나타 1악장 전체에서||Across Beethoven's first movements}}</div>
+      <div class="card-desc">{{점 하나가 악장 하나입니다. 가로는 제시부의 β입니다.||One dot per movement. Across: β of the exposition.}}</div>
+      <div class="two-col">
+        <div>
+          <p class="cap">{{세로: 재현부 · ρ = <b class="er-rho"></b>||Up: recapitulation · ρ = <b class="er-rho"></b>}}</p>
+          <div class="canvas-wrap"><canvas id="c-er" class="tap" role="img" aria-label="Exposition against recapitulation"></canvas></div>
+        </div>
+        <div>
+          <p class="cap">{{세로: 발전부 · ρ = <b class="ed-rho"></b>||Up: development · ρ = <b class="ed-rho"></b>}}</p>
+          <div class="canvas-wrap"><canvas id="c-ed" class="tap" role="img" aria-label="Exposition against development"></canvas></div>
+        </div>
+      </div>
+      <p class="info-line" id="so-info"></p>
+    </div>
+    <div class="reveal">
+      <p>{{제시부와 재현부의 지수는 같이 움직입니다(순위 상관 0.83, 26개 악장). 같은 연주 안에 있는 발전부와는 그렇지 않습니다(0.33, 20개 악장, 0과 통계적으로 구별되지 않음). 발전부의 지수는 대체로 더 낮습니다(중앙값 0.83, 제시부는 1.25).||The exponents of exposition and recapitulation move together (rank correlation 0.83 over 26 movements). Exposition and development, inside the same performances, do not (0.33 over 20 movements, not distinguishable from zero). The development usually has the lower exponent (median 0.83, against 1.25 for the exposition).}}</p>
+      <p>{{지수를 정하는 것이 연주자의 그날 상태나 악장 전체의 분위기라면 이런 일은 일어나지 않습니다. 지수는 지금 연주되고 있는 재료를 따라갑니다.||None of this would happen if the exponent were set by the player's form on the day or by the mood of the whole movement. The exponent follows the material being played.}}</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 07 the score ═══════════ -->
+<section id="sec-score">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-num">{{07 — 악보||07 — The score}}</p>
+      <h2>{{그 지수는 <span class="accent-sky">악보</span>에 적혀 있다||The Exponent Is Written in the <span class="accent-sky">Score</span>}}</h2>
+      <p>{{그렇다면 연주를 한 번도 듣지 않고 악보만으로 β를 짐작할 수 있을까요. 악보의 마디마다 음이 새로 울리는 시점이 몇 번인지 세어 음표 밀도의 곡선을 만듭니다. 그리고 연주의 시간에 했던 것과 같은 계산을 합니다. 이웃한 두 구간의 밀도 차이가 구간의 길이에 따라 어떻게 자라는지 재는 것입니다. 이렇게 얻은 지수를 악보의 <strong>짜임새 지수</strong>라고 부르겠습니다. 이 계산에는 연주 자료가 전혀 들어가지 않습니다.||Can β be guessed from the score alone, without hearing a single performance? Count, bar by bar, how many times a new note sounds, and draw the curve of note density. Then do with it what was done with performed time: measure how the difference in density between two adjacent spans grows with their length. Call the resulting exponent the <strong>texture exponent</strong> of the score. No performance data enter this calculation.}}</p>
+    </div>
+    <div class="demo-card reveal">
+      <div class="card-title">{{악보의 지수와 연주의 지수||The score's exponent and the performers' exponent}}</div>
+      <div class="card-desc">{{점 하나가 곡 하나입니다. 가로는 악보에서 잰 짜임새 지수, 세로는 연주들이 공유하는 루바토의 β입니다. 레퍼토리를 골라 강조할 수 있습니다.||One dot per piece. Across: the texture exponent measured from the score. Up: β of the rubato shared by its performances. Pick a repertoire to highlight it.}}</div>
+      <div class="chips" id="sc-groups"></div>
+      <div class="canvas-wrap"><canvas id="c-score" class="tap" role="img" aria-label="Texture exponent of the score against the shared timing exponent, 195 pieces"></canvas></div>
+      <div class="stats">
+        <div class="stat"><div class="k">{{순위 상관 ρ (195개 전체)||Rank correlation ρ (all 195)}}</div><div class="v" id="sc-rho">—</div></div>
+        <div class="stat"><div class="k">{{강조한 레퍼토리||Highlighted repertoire}}</div><div class="v" id="sc-n">—</div></div>
+      </div>
+      <p class="info-line" id="sc-info"></p>
+    </div>
+    <div class="reveal">
+      <p>{{음표 밀도가 긴 구간에 걸쳐 크게 굽이치는 곡일수록 루바토의 β도 큽니다(순위 상관 0.53, 195개). 한 자료를 빼고 나머지로 맞춘 직선으로 빼 둔 자료의 β를 예측하면, 모든 곡에 같은 값을 주는 것보다 오차가 작습니다. 피아노 독주, 가곡, 오페라의 다섯 자료에서 모두 그렇습니다.||The more the note density swells and ebbs over long spans, the larger the β of the rubato (rank correlation 0.53 over 195 pieces). Fit a line on all corpora but one, predict the β of the corpus left out, and the error is smaller than giving every piece the same value. This holds in all five corpora: solo piano, song and opera.}}</p>
+      <p>{{이것은 상관관계입니다. 악보의 짜임새가 루바토의 스케일 법칙을 만들어 낸다는 것을 보이려면 실험이 필요합니다. 짜임새만 바꾼 악보를 연주자에게 주고 지수가 따라 변하는지 보는 실험이 그 예입니다.||This is a correlation. To show that the texture of the score produces the scaling law of the rubato takes an experiment, for example giving performers a score in which only the texture has been changed and seeing whether the exponent follows.}}</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ closing ═══════════ -->
+<section id="closing">
+  <div class="section-inner">
+    <div class="reveal">
+      <h2>{{작곡가는 <span class="accent-gold">음표</span>만 쓰지 않는다||Composers Write More than <span class="accent-gold">Notes</span>}}</h2>
+      <div class="closing-lines">
+        <p>{{시간의 <span class="accent-sky">구간</span>은 쌍곡평면의 점이 되고||A <span class="accent-sky">span</span> of time becomes a point of the hyperbolic plane}}</p>
+        <p>{{<span class="accent-gold">루바토</span>는 그 위에 칠해진 쏠림의 무늬가 되고||<span class="accent-gold">rubato</span> becomes a pattern of shear painted on it}}</p>
+        <p>{{무늬가 스케일을 따라 자라는 방식은 <span class="accent-purple">지수</span> 하나로 요약되고||the way the pattern grows with scale is summed up in one <span class="accent-purple">exponent</span>}}</p>
+        <p>{{그 지수는 연주자가 아니라 <span class="accent-coral">곡</span>이 정합니다||and that exponent is set by the <span class="accent-coral">piece</span>, not the player}}</p>
+      </div>
+      <p class="closing-coda">{{연주자는 저마다 다르게 시간을 훔칩니다. 그러나 어떤 스케일에서 얼마나 훔칠 수 있는지는 악보가 먼저 정해 둔 것으로 보입니다.||Each performer steals time differently. But on which scales, and how much, seems to have been settled by the score beforehand.}}</p>
+    </div>
+  </div>
+</section>
+
+<section id="notes">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="refs-title">{{이 연구에 대하여||About this research}}</p>
+      <ul class="about">
+        <li>{{진행 중인 연구이고 아직 동료 심사를 거치지 않았습니다. 03–07절의 수치와 결론은 바뀔 수 있습니다.||This is research in progress and has not been peer reviewed. The figures and conclusions of sections 03–07 may change.}}</li>
+        <li>{{자료는 피아노 연주 3,515개(ASAP 1,030개, MazurkaBL 2,098개, Batik-plays-Mozart 36개, 베토벤 소나타 자료 BPSD 351개), 슈베르트 〈겨울 나그네〉 9종, 바그너 〈니벨룽의 반지〉 전곡 16종(1952–2011)입니다. 서양 고전음악에 한정된 결과입니다.||The data are 3,515 piano performances (ASAP 1,030; MazurkaBL 2,098; Batik-plays-Mozart 36; the Beethoven sonata corpus BPSD 351), 9 recordings of Schubert's Winterreise and 16 complete cycles of Wagner's Ring (1952–2011). The results are limited to Western classical music.}}</li>
+        <li>{{곡과 지수 사이의 관계는 상관관계이며, 인과를 가리는 실험은 아직 하지 않았습니다. 지수의 절대값은 재는 방법에 따라 달라집니다.||The relations between pieces and exponents are correlations; no experiment separating cause from effect has been done yet. Absolute values of the exponent depend on the estimator.}}</li>
+        <li>{{이 페이지의 소리는 모두 브라우저에서 합성한 것입니다. 녹음 자체는 들어 있지 않고, 녹음에서 측정된 박의 시각만 쓰였습니다.||Every sound on this page is synthesized in the browser. No recording is included, only the beat times measured from recordings.}}</li>
+      </ul>
+      <p class="refs-title">{{자료||Data}}</p>
+      <ul class="refs">
+        <li>K. Kosta, O. F. Bandtlow, E. Chew, <i>MazurkaBL: score-aligned loudness, beat, expressive markings data for 2000 Chopin mazurka recordings</i>, TENOR 2018. CC BY-NC-SA 4.0. {{이 페이지의 마주르카 악보와 박의 시각.||Source of the mazurka score and beat times on this page.}}</li>
+        <li>F. Foscarin, A. McLeod, P. Rigaux, F. Jacquemard, M. Sakai, <i>ASAP: a dataset of aligned scores and performances for piano transcription</i>, ISMIR 2020.</li>
+        <li>P. Hu et al., <i>The Batik-plays-Mozart corpus</i>, arXiv:2309.02399 (2023).</li>
+        <li>J. Zeitler, C. Weiß, V. Arifi-Müller, M. Müller, <i>BPSD: a coherent multi-version dataset for analyzing the first movements of Beethoven's piano sonatas</i>, TISMIR (2024). CC BY 3.0.</li>
+        <li>C. Weiß et al., <i>Schubert Winterreise Dataset: a multimodal scenario for music analysis</i>, ACM J. Comput. Cult. Herit. (2021). CC BY 3.0.</li>
+        <li>C. Weiß et al., <i>Wagner Ring Dataset: a complex opera scenario for music processing and computational musicology</i>, TISMIR (2023). CC BY 3.0.</li>
+      </ul>
+      <p class="refs-title">{{더 읽을거리||Further reading}}</p>
+      <ul class="refs">
+        <li>B. H. Repp, <i>Diversity and commonality in music performance: an analysis of timing microstructure in Schumann's “Träumerei”</i>, J. Acoust. Soc. Am. (1992).</li>
+        <li>N. P. McA. Todd, <i>The dynamics of dynamics: a model of musical expression</i>, J. Acoust. Soc. Am. (1992).</li>
+        <li>S. K. Rankin, E. W. Large, P. W. Fink, <i>Fractal tempo fluctuation and pulse prediction</i>, Music Perception 26 (2009).</li>
+        <li>H. Hennig et al., <i>The nature and perception of fluctuations in human musical rhythms</i>, PLoS ONE 6 (2011).</li>
+        <li>A. Beurling, L. Ahlfors, <i>The boundary correspondence under quasiconformal mappings</i>, Acta Math. 96 (1956).</li>
+        <li>R. C. Penner, <i>Universal constructions in Teichmüller theory</i>, Adv. Math. 98 (1993).</li>
+        <li>C. J. Bishop, <i>Weil–Petersson curves, β-numbers, and minimal surfaces</i>, preprint (2019–2020).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p class="foot-lang"><button data-set="ko">한국어</button><span>·</span><button data-set="en">English</button></p>
+  <p>{{훔친 시간의 기하학||The Geometry of Stolen Time}} · <a href="https://kimsh.kr" target="_blank" rel="noopener">kimsh.kr</a></p>
+  <p style="margin-top:0.3rem;font-size:0.72rem">{{이 페이지의 모든 그림은 브라우저에서 실시간으로 계산됩니다.||Every picture on this page is computed live in your browser.}}</p>
+</footer>
