@@ -1,0 +1,408 @@
+<body>
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="hero">
+  <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="hero-shade"></div>
+  <div class="hero-vignette"></div>
+  <div class="hero-content">
+    <div class="hero-chapter">정수론 실험실</div>
+    <h1 class="hero-title">원판 위의 <em>리만 가설</em></h1>
+    <div class="hero-subtitle">분수의 자리에 추를 붙이면, 무게중심은 얼마나 빠르게 원판의 중심에 가까워질까요?</div>
+    <div class="hero-tagline">분수의 대칭, 소수의 줄다리기, 그리고 지수 3/2</div>
+    <button class="hero-scroll" type="button" onclick="document.getElementById('s1').scrollIntoView({behavior:'smooth'})">시작<span>↓</span></button>
+  </div>
+</section>
+
+<!-- ===== CHAPTER BODY ===== -->
+<div class="chapter-body">
+
+<!-- ===== 01 ===== -->
+<section class="chapter-section" id="s1">
+  <div class="section-number reveal">01</div>
+  <h2 class="section-title reveal">원을 분수로 읽는 법</h2>
+  <div class="section-subtitle reveal">Reading a Circle in Fractions</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">반지름 15&nbsp;cm인 얇고 고른 원판을 떠올려 보세요. 한가운데를 바늘 끝에 올리면 원판은 수평을 이룹니다. 무게중심이 정확히 중심에 있기 때문입니다. 이제 테두리에 10&nbsp;g짜리 추를 하나씩 붙이려고 합니다. 붙일 자리는 분수가 정합니다.</p>
+  <p class="prose reveal">분수 \(a/q\)의 자리는 <span class="hi">원판의 오른쪽 끝에서 출발해 반시계 방향으로 한 바퀴의 \(a/q\)만큼 돌아간 곳</span>입니다. 1/4은 맨 위, 1/2은 왼쪽 끝, 3/4은 맨 아래입니다. 1/1은 한 바퀴를 다 돌아 다시 오른쪽 끝입니다.</p>
+  <p class="prose reveal">분모가 작은 것부터 차례로 붙입니다. 분모 1에서 1/1, 분모 2에서 1/2, 분모 3에서 1/3과 2/3. 분모 4에서는 1/4과 3/4만 붙입니다. 2/4는 1/2과 같은 자리라서 건너뜁니다. 이렇게 더 줄일 수 없는 분수, 곧 <strong>기약분수</strong>만 씁니다.</p>
+  <p class="prose reveal">추가 늘어날수록 무게중심 G는 어디로 움직일까요? <span class="ac">직접 붙여 보세요.</span></p>
+
+  <div class="ibox reveal" id="ibox-plate">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브 <span class="spacer"></span>
+      <button class="btn ghost" id="pl-full" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9V4.5H9m6 0h4.5V9m0 6v4.5H15m-6 0H4.5V15"/></svg><span>크게 보기</span></button>
+    </div>
+    <div class="ibox-title">원판 실험</div>
+    <div class="ibox-desc">‘추 하나 붙이기’를 누르거나 자동 재생을 켜 보세요. 붉은 점 G가 무게중심입니다. 분모 하나를 다 채울 때마다 G가 어디에 놓이는지 눈여겨보세요.</div>
+    <div class="plate-layout">
+      <div class="plate-stage">
+        <svg id="plateSvg" viewBox="96 0 548 390" role="img" tabindex="0" aria-label="기약분수의 자리에 놓인 추와 원판의 무게중심"></svg>
+        <div class="plate-scale">Ø 30 cm · 추 10 g</div>
+        <div class="plate-legend"><span><i class="k-old"></i>붙인 추</span><span><i class="k-new"></i>방금 붙인 추</span><span><i class="k-g"></i>무게중심 G</span></div>
+        <div class="loupe" id="loupe" hidden>
+          <div class="loupe-head"><span>중심 확대</span><b id="loupe-zoom">×8</b></div>
+          <svg id="loupe-svg" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
+          <div class="loupe-xy" id="loupe-xy"></div>
+        </div>
+      </div>
+      <div class="plate-side">
+        <div class="btn-row">
+          <button class="btn primary" id="pl-add" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>추 하나 붙이기</button>
+          <button class="btn" id="pl-undo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7 6 12l5 5M6.5 12H19"/></svg>하나 떼기</button>
+          <button class="btn" id="pl-auto" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pl-auto-icon" d="M7.5 5.2 18.5 12 7.5 18.8z"/></svg><span id="pl-auto-text">자동 재생</span></button>
+          <span class="grow"></span>
+          <button class="btn ghost" id="pl-reset" type="button" title="추를 모두 떼고 처음부터 시작"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10a7.8 7.8 0 1 1 .6 6M4.5 4.8v5.5H10"/></svg>처음부터</button>
+        </div>
+        <div class="verdict" id="pl-verdict" aria-live="polite" style="margin-top:0;min-height:5.1em"><span class="v-tag" id="pl-tip-title"></span><span id="pl-tip-text"></span></div>
+        <div class="controls" style="margin-top:1.3rem">
+          <div class="ctl">
+            <span class="ctl-label"><span>분모 단계 <i>N</i></span><span class="stepper"><button type="button" id="pl-den-minus" aria-label="분모 한 단계 줄이기">−</button><b id="pl-den-out">5</b><button type="button" id="pl-den-plus" aria-label="분모 한 단계 늘리기">+</button></span></span>
+            <input type="range" id="pl-den" min="1" max="24" value="5" step="1" aria-label="분모 단계. 고른 분모까지 추를 모두 붙입니다">
+          </div>
+          <div class="ctl">
+            <span class="chips-head"><span>이 단계의 기약분수</span><b id="pl-progress"></b></span>
+            <div class="chips" id="pl-chips" role="group" aria-label="이 단계의 분수. 누르면 그 분수까지 붙입니다"></div>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">붙인 추</div><div class="stat-value"><span id="pl-s-count">8</span><small>개</small></div></div>
+          <div class="stat"><div class="stat-label">마지막 위치</div><div class="stat-value frac" id="pl-s-frac">2/5</div></div>
+          <div class="stat"><div class="stat-label">추 좌표의 합 (가로, 세로)</div><div class="stat-value tight" id="pl-s-sum"></div><div class="stat-sub">반지름을 1로 놓았을 때</div></div>
+          <div class="stat"><div class="stat-label"><span class="sw sw-dot" style="background:var(--c-rose)"></span>중심에서 G까지</div><div class="stat-value rose"><span id="pl-s-dist"></span><small>mm</small></div></div>
+        </div>
+        <div class="controls" style="margin-top:1.3rem;margin-bottom:0;align-items:flex-end">
+          <label class="ctl"><span class="ctl-label"><span>원판 질량</span><b id="pl-mass-out">100 g</b></span><input type="range" id="pl-mass" class="blue" min="0" max="500" step="10" value="100" aria-label="원판 질량, 그램"></label>
+          <div class="ctl" style="flex:0 0 auto"><button class="btn on" id="pl-trail" type="button" aria-pressed="true">무게중심 궤적</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="prose reveal">두 가지가 눈에 띕니다. 첫째, <span class="hi">분모 하나를 다 채울 때마다 G는 어김없이 가로축 위로 돌아옵니다.</span> 둘째, 그 가로축 위에서 G는 중심 쪽으로 다가가지만 곧장 가지는 않습니다. 한 걸음 다가섰다가 다시 물러나기를 되풀이합니다. 분모 24까지 추 180개를 모두 붙이면, 원판이 100&nbsp;g일 때 G는 중심에서 왼쪽으로 1.58&nbsp;mm 떨어진 곳에 있습니다.</p>
+  <p class="small-note reveal">원판은 반지름 150&nbsp;mm인 균일한 원판으로, 추는 테두리 위의 점질량으로 계산합니다. 원판의 질량은 0&nbsp;g부터 500&nbsp;g까지 바꿀 수 있습니다. 실험 상자를 한 번 누른 뒤에는 ← → 키로 추를 하나씩 떼고 붙일 수 있고, 스페이스바로 자동 재생을 켜고 끌 수 있습니다.</p>
+</section>
+
+<!-- ===== 02 ===== -->
+<section class="chapter-section" id="s2">
+  <div class="section-number reveal">02</div>
+  <h2 class="section-title reveal">한 분모를 마치면 왜 가로축일까?</h2>
+  <div class="section-subtitle reveal">Why the Horizontal Axis?</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">분모가 5인 추 넷을 보겠습니다. 1/5과 4/5는 가로축을 사이에 두고 마주 봅니다. 2/5와 3/5도 그렇습니다. 일반적으로 \(a/q\)와 \((q-a)/q\)는 가로축에 대한 거울상입니다. \(a/q\)가 기약분수이면 \((q-a)/q\)도 기약분수이므로 추는 늘 짝을 지어 붙습니다. 짝을 이룬 두 추는 무게중심을 위와 아래로 똑같이 당기므로, 세로 방향으로는 정확히 상쇄됩니다. 짝이 없는 1/1과 1/2은 처음부터 가로축 위에 있습니다.</p>
+  <p class="prose reveal">그래서 한 분모를 마치면 세로 방향의 치우침은 사라지고 <span class="hi">가로 방향의 치우침만 남습니다.</span> 얼마나 남을까요? 분모가 \(q\)인 추들의 가로 좌표를, 반지름을 1로 놓고 모두 더해 보겠습니다. 오른쪽 절반에 있는 추는 무게중심을 오른쪽으로, 왼쪽 절반에 있는 추는 왼쪽으로 당깁니다.</p>
+
+  <div class="ibox reveal" id="ibox-mu">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">분모 하나의 몫</div>
+    <div class="ibox-desc">분모 q를 골라 보세요. 그 분모의 추만 남기고, 오른쪽으로 당기는 몫과 왼쪽으로 당기는 몫을 따로 더합니다. 짝을 이룬 추는 세로 점선으로 이었습니다.</div>
+    <div class="mu-strip" id="mu-strip" role="group" aria-label="분모 q 고르기"></div>
+    <div class="mu-grid">
+      <svg id="mu-svg" class="svgplot" viewBox="0 0 340 340" role="img" aria-label="분모가 q인 추들의 위치와 가로 방향 합"></svg>
+      <div class="mu-panel">
+        <div class="mu-factor" id="mu-factor"></div>
+        <div class="mu-rule" id="mu-rule"></div>
+        <div class="tug" aria-hidden="true"><div class="tug-l" id="mu-tug-l"></div><div class="tug-r" id="mu-tug-r"></div><div class="tug-mid"></div></div>
+        <div class="tug-nums"><span>왼쪽으로<b id="mu-left"></b></span><span>오른쪽으로<b id="mu-right"></b></span></div>
+        <div class="mu-sum"><span class="lab">가로 좌표의 합</span><span class="calc" id="mu-calc"></span><span class="val" id="mu-val"></span></div>
+      </div>
+    </div>
+    <div class="verdict" aria-live="polite"><span class="v-tag">읽는 법</span><span id="mu-verdict"></span></div>
+  </div>
+
+  <p class="prose reveal">어느 분모를 골라도 합은 −1, 0, +1 가운데 하나입니다. 소수점 아래가 지저분한 수들을 더했는데 정수가 나옵니다. 게다가 그 정수는 분모를 소인수분해하면 바로 알 수 있습니다.</p>
+
+  <div class="thm reveal"><span class="thm-label">정리 · 라마누잔 합</span>분모가 \(q\)인 기약분수 자리에 놓인 추들의 가로 좌표를 모두 더하면 뫼비우스 함수 \(\mu(q)\)가 된다.
+    <div class="eq">$$\sum_{\substack{1\le a\le q\\ \gcd(a,q)=1}}\cos\frac{2\pi a}{q}\;=\;\mu(q)$$</div>
+  </div>
+
+  <ul class="prose-list reveal">
+    <li>\(q\)가 어떤 소수의 제곱으로 나누어떨어지면 \(\mu(q)=0\)입니다. 4, 8, 9, 12, 18이 그렇습니다.</li>
+    <li>그렇지 않으면 \(q\)는 서로 다른 소수들의 곱입니다. 그 소수가 짝수 개이면 \(\mu(q)=+1\), 홀수 개이면 \(\mu(q)=-1\)입니다. \(\mu(6)=+1\), \(\mu(5)=-1\), \(\mu(30)=-1\)입니다.</li>
+    <li>\(\mu(1)=1\)입니다. 1에는 소인수가 0개 있고, 0은 짝수입니다.</li>
+  </ul>
+
+  <p class="prose reveal">추를 붙이는 규칙에는 소수라는 말이 한 번도 나오지 않았습니다. 분수를 약분했을 뿐입니다. 그런데도 원판은 <span class="hi">분모가 소수 몇 개의 곱인지</span> 알고 있습니다.</p>
+
+  <details class="proof reveal">
+    <summary>왜 그럴까: 원을 똑같이 나눈 자리의 균형</summary>
+    <div class="proof-body">
+      <p>분모가 \(q\)인 분수 \(1/q,\,2/q,\,\dots,\,q/q\)를 약분하지 않고 모두 붙였다고 해 봅시다. \(q\ge 2\)이면 추들이 원을 \(q\)등분한 자리에 놓이므로 완벽한 균형을 이루고, 좌표의 합은 0입니다. \(q=1\)이면 추가 오른쪽 끝에 하나뿐이라 가로 좌표의 합은 1입니다.</p>
+      <p>이제 이 분수들을 약분합니다. 그러면 \(q\)의 약수 \(d\)마다, 분모가 \(d\)인 기약분수가 빠짐없이 한 번씩 나타납니다. \(q=6\)이면 1/6과 5/6(분모 6), 1/3과 2/3(분모 3), 1/2(분모 2), 1/1(분모 1)입니다. 분모가 \(d\)인 기약분수 자리의 가로 좌표의 합을 \(S(d)\)라 쓰면 다음이 성립합니다.</p>
+      <div class="eq">$$\sum_{d\,\mid\,q}S(d)=\begin{cases}1&amp;(q=1)\\0&amp;(q\ge 2)\end{cases}$$</div>
+      <p>이 관계는 \(S(1),\,S(2),\,S(3),\,\dots\)의 값을 차례로 하나씩 정해 줍니다. 그리고 뫼비우스 함수는 바로 이 관계를 만족하는 단 하나의 함수입니다. 따라서 \(S(q)=\mu(q)\)입니다. 세로 좌표의 합은 앞에서 본 대칭 때문에 언제나 0입니다.</p>
+    </div>
+  </details>
+</section>
+
+<!-- ===== 03 ===== -->
+<section class="chapter-section" id="s3">
+  <div class="section-number reveal">03</div>
+  <h2 class="section-title reveal">무게중심에 남는 정수</h2>
+  <div class="section-subtitle reveal">The Integer Left in the Balance</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">이제 장부를 쓸 수 있습니다. 분모 \(q\)를 마칠 때마다 원판은 \(\mu(q)\)만큼 당겨집니다. 오른쪽으로 한 칸(+1), 왼쪽으로 한 칸(−1), 아니면 제자리(0)입니다. 분모 1부터 \(N\)까지의 합계를 \(M(N)\)이라 쓰고 <strong>메르텐스 함수</strong>라고 부릅니다.</p>
+  <div class="eq reveal">$$M(N)=\mu(1)+\mu(2)+\cdots+\mu(N)$$</div>
+  <p class="prose reveal">무게중심의 위치는 이 정수 하나로 정해집니다. 중심에서 G까지의 거리를 \(d_N\), 원판의 반지름을 \(R\)이라 하면 다음과 같습니다.</p>
+  <div class="eq reveal">$$\frac{d_N}{R}=\frac{|M(N)|}{K(N)+b}$$</div>
+  <p class="prose reveal">\(K(N)\)은 분모 \(N\)까지 붙인 추의 개수이고, \(b\)는 원판의 질량을 추 하나의 질량으로 나눈 값입니다. 100&nbsp;g짜리 원판이면 \(b=10\)입니다. 절댓값 기호를 떼면 G의 가로 좌표가 됩니다. \(M(N)\)이 음수이면 G는 중심의 왼쪽에, 양수이면 오른쪽에 있습니다. 분모 24까지 붙였을 때 \(M(24)=-2\), \(K(24)=180\)이므로 거리는 반지름의 \(2/190\), 곧 1.58&nbsp;mm입니다. 실험에서 본 그 값입니다.</p>
+  <p class="prose reveal">첫 화면의 고리들이 이 장부입니다. 분모마다 고리가 하나씩 있고, 고리 위의 점들이 그 분모의 기약분수입니다. <span class="sgn-pos">금빛 고리</span>는 원판을 오른쪽으로, <span class="sgn-neg">푸른 고리</span>는 왼쪽으로 한 칸 당기고, <span class="sgn-zero">잿빛 고리</span>는 당기지 않습니다. 고리를 모두 테두리 하나로 포갠 것이 우리의 원판입니다.</p>
+  <p class="prose reveal">장부의 첫 줄은 <span class="seq">+1, −1, −1, 0, −1, +1, −1, 0, 0, +1, …</span> 입니다. 규칙은 하나도 빠짐없이 정해져 있는데도 다음에 어느 쪽이 당길지 짐작하기 어렵습니다. 동전을 던져 정하는 것처럼 보일 정도입니다. 정말 그런지, 합계를 길게 그려 보겠습니다.</p>
+
+  <div class="ibox reveal" id="ibox-walk">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">줄다리기의 장부</div>
+    <div class="ibox-desc">분모의 범위를 10배씩 넓혀 보세요. 금빛 선이 합계 M(N)입니다. 위로 올라가면 오른쪽이, 아래로 내려가면 왼쪽이 이기고 있다는 뜻입니다. 그래프를 짚으면 그 자리의 값을 읽을 수 있습니다.</div>
+    <div class="controls">
+      <div class="seg" id="wk-range" role="group" aria-label="분모의 범위"><button type="button" data-r="100">100</button><button type="button" data-r="1000">1천</button><button type="button" data-r="10000" class="on">1만</button><button type="button" data-r="100000">10만</button><button type="button" data-r="1000000">100만</button></div>
+      <div class="btn-row" style="margin:0"><button class="btn" id="wk-coin" type="button" aria-pressed="false">동전 장부 겹쳐 보기</button><button class="btn" id="wk-reroll" type="button" disabled>다시 던지기</button></div>
+    </div>
+    <div class="legend">
+      <span class="lg"><span class="sw sw-line" style="background:var(--c-gold)"></span>실제 장부 M(N)</span>
+      <span class="lg"><span class="sw sw-dash" style="border-color:var(--c-neutral)"></span>±√N</span>
+      <span class="lg" id="wk-coin-lg" hidden><span class="sw sw-line" style="background:var(--c-violet)"></span>동전으로 쓴 장부 셋</span>
+    </div>
+    <div class="plot-wrap"><canvas class="plot" id="wk-plot" role="img" aria-label="분모의 한계 N에 따른 메르텐스 함수 M(N)의 그래프"></canvas><div class="tip" id="wk-tip"></div></div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">분모의 한계 N</div><div class="stat-value" id="wk-s-n"></div></div>
+      <div class="stat"><div class="stat-label"><span class="sw" style="background:var(--c-gold)"></span>합계 M(N)</div><div class="stat-value" id="wk-s-m"></div></div>
+      <div class="stat"><div class="stat-label">이 범위에서 M의 최소 · 최대</div><div class="stat-value" id="wk-s-ext"></div></div>
+      <div class="stat"><div class="stat-label">|M(N)| ÷ √N</div><div class="stat-value" id="wk-s-ratio"></div><div class="stat-sub" id="wk-s-ratio-sub"></div></div>
+    </div>
+    <div class="verdict" aria-live="polite"><span class="v-tag">읽는 법</span><span id="wk-verdict"></span></div>
+  </div>
+
+  <p class="prose reveal">공평한 동전을 \(n\)번 던지면 앞면과 뒷면의 차이는 대체로 \(\sqrt{n}\) 안팎입니다. 1만 번 던지면 100쯤, 100만 번 던지면 1,000쯤입니다. 금빛 선도 꼭 그만큼만 흔들리는 것처럼 보입니다. 하지만 \(\mu\)는 동전이 아닙니다. 소인수분해로 하나하나 정해지는 수열입니다. 그 합계가 끝없이 동전 던지기만큼 얌전할 이유가 있을까요?</p>
+
+  <div class="pull-quote reveal">소수가 쓰는 장부는 동전 던지기만큼 공평한가?</div>
+</section>
+
+<!-- ===== 04 ===== -->
+<section class="chapter-section" id="s4">
+  <div class="section-number reveal">04</div>
+  <h2 class="section-title reveal">리만 가설이 바꾸는 지수</h2>
+  <div class="section-subtitle reveal">The Exponent the Riemann Hypothesis Changes</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">이 물음이 리만 가설입니다. 본래의 리만 가설은 리만 제타 함수의 자명하지 않은 영점은 모두 실수부가 1/2이라는 명제입니다. 1912년 리틀우드는 이 명제가 장부에 관한 다음 명제와 정확히 같은 말임을 보였습니다.</p>
+
+  <div class="thm reveal"><span class="thm-label">리만 가설과 동치인 명제</span>아무리 작은 \(\varepsilon>0\)을 잡아도 \(M(N)=O_\varepsilon\!\left(N^{1/2+\varepsilon}\right)\)이다.<span class="thm-attr">J. E. Littlewood, 1912</span></div>
+
+  <p class="prose reveal">좌우의 불균형이 \(\sqrt{N}\)에 아주 조금의 여유를 얹은 한계를 끝내 벗어나지 않는다는 뜻입니다. 이것을 원판의 말로 옮겨 보겠습니다. 분모 \(N\)까지 붙인 추의 개수 \(K(N)\)은 대략 \(3N^2/\pi^2\)입니다. 불균형을 추의 개수로 나눈 것이 무게중심의 거리이므로, \(\sqrt{N}\)을 \(N^2\)으로 나눈 \(N^{-3/2}\)이 기준이 됩니다.</p>
+
+  <div class="principle reveal"><span class="thm-label">원판 위의 리만 가설</span>아무리 작은 \(\varepsilon>0\)을 잡아도
+    <div class="eq">$$\frac{d_N}{R}=O_\varepsilon\!\left(N^{-3/2+\varepsilon}\right)$$</div>
+    <small>원판의 질량을 고정하면 이 추정은 리만 가설과 동치입니다.</small>
+  </div>
+
+  <p class="prose reveal">지금까지 증명된 것은 이보다 훨씬 약합니다. 소수정리는 \(M(N)/N\to 0\)과 같은 말이고, 원판의 말로는 \(d_N/R=o(N^{-1})\)입니다. <span class="hi">증명된 지수는 −1, 리만 가설의 지수는 −3/2입니다.</span> 둘 사이는 아직 조금도 좁혀지지 않았습니다. 어떤 \(\delta>0\)에 대해서도 \(d_N/R=O(N^{-1-\delta})\)는 증명되지 않았습니다. 지수 −1.001조차 아직입니다.</p>
+  <p class="small-note reveal">기호 \(o\)는 기준량에 대한 비가 0으로 간다는 뜻이고, \(O_\varepsilon\)은 충분히 큰 \(N\)에서 \(\varepsilon\)에 따라 정해지는 상수배 이내라는 뜻입니다. 추의 개수가 \(3N^2/\pi^2\)에 가까운 까닭은, 분자와 분모를 아무렇게나 골랐을 때 기약분수가 될 확률이 \(6/\pi^2\)이기 때문입니다.</p>
+
+  <div class="ibox reveal" id="ibox-rate">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">무게중심의 수렴 속도</div>
+    <div class="ibox-desc">가로축은 분모의 한계 N, 세로축은 중심에서 G까지의 거리입니다. 두 축 모두 한 칸이 10배인 로그 눈금이어서, N의 거듭제곱은 직선으로 보이고 지수는 그 직선의 기울기가 됩니다. 그래프를 짚거나 끌어서 N을 고를 수 있습니다.</div>
+    <div class="controls" style="align-items:center">
+      <div class="seg" id="rt-metric" role="group" aria-label="비교할 양"><button type="button" data-m="distance" class="on">거리 <i>d/R</i></button><button type="button" data-m="squared">거리의 제곱</button></div>
+      <label style="display:inline-flex;align-items:center;gap:.6rem"><span class="row-label">지수의 여유 ε</span>
+        <select id="rt-eps" class="sel"><option value="0.01">0.01</option><option value="0.05" selected>0.05</option><option value="0.1">0.10</option><option value="0.2">0.20</option></select></label>
+    </div>
+    <div class="rules">
+      <div class="rule"><div class="rule-h"><span class="sw sw-dash" style="border-color:var(--c-rose)"></span>무조건 성립 (소수정리)</div><div class="rule-f" id="rt-f-base"></div></div>
+      <div class="rule"><div class="rule-h"><span class="sw sw-line" style="background:var(--c-blue)"></span>리만 가설을 가정하면</div><div class="rule-f" id="rt-f-rh"></div></div>
+    </div>
+    <div class="plot-wrap"><canvas class="plot" id="rt-plot" tabindex="0" role="slider" aria-label="그래프에서 분모 N 고르기" aria-valuemin="1" aria-valuemax="1000000"></canvas><div class="tip" id="rt-tip"></div></div>
+    <div class="legend">
+      <label class="lg"><input type="checkbox" id="rt-show-data" checked><span class="sw sw-line" style="background:var(--c-gold)"></span>계산값</label>
+      <label class="lg"><input type="checkbox" id="rt-show-base" checked><span class="sw sw-dash" style="border-color:var(--c-rose)"></span>무조건 기준선</label>
+      <label class="lg"><input type="checkbox" id="rt-show-rh" checked><span class="sw sw-line" style="background:var(--c-blue)"></span>리만 가설 기준선</label>
+    </div>
+    <div class="controls">
+      <label class="ctl"><span class="ctl-label"><span>관찰할 분모 <i>N</i></span><b id="rt-n-out"></b></span><input type="range" id="rt-n" min="0" max="600" step="1" value="300" aria-label="관찰할 분모 N, 로그 눈금"></label>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">붙인 추 K(N)</div><div class="stat-value" id="rt-s-k"></div><div class="stat-sub" id="rt-s-k-sub"></div></div>
+      <div class="stat"><div class="stat-label">좌우 불균형 M(N)</div><div class="stat-value" id="rt-s-m"></div></div>
+      <div class="stat"><div class="stat-label" id="rt-s-d-label"><span class="sw sw-line" style="background:var(--c-gold)"></span>거리 ÷ 반지름</div><div class="stat-value" id="rt-s-d"></div></div>
+      <div class="stat"><div class="stat-label">30 cm 원판이라면</div><div class="stat-value" id="rt-s-mm"></div></div>
+    </div>
+    <div class="ladder" id="rt-ladder" role="group" aria-label="분모를 10배씩 늘렸을 때의 거리"></div>
+    <div class="verdict" aria-live="polite"><span class="v-tag">분모를 10배로 늘리면?</span><span id="rt-verdict"></span></div>
+  </div>
+
+  <p class="prose reveal">금빛 선은 푸른 선의 기울기를 따라 내려갑니다. 분모를 100만까지 늘리면 추는 약 3,040억 개가 되고, 무게중심은 중심에서 0.1&nbsp;nm쯤, 수소 원자 하나의 지름만큼 떨어져 있습니다. 거리의 제곱을 보면 지수도 두 배가 되어 −2와 −3 + 2ε을 비교하게 됩니다.</p>
+  <p class="small-note reveal">색 선은 감소 속도를 비교하는 기준이고, 그래프에서는 비례상수를 1로 두었습니다. 무게중심 대신 분수들이 테두리에 얼마나 고르게 놓이는가로 리만 가설을 말할 수도 있습니다. 1924년 프라넬과 란다우의 정리입니다. 다음 절에서 그 정리가 원판과 어떻게 이어지는지 살펴봅니다.</p>
+</section>
+
+<!-- ===== 05 ===== -->
+<section class="chapter-section" id="s5">
+  <div class="section-number reveal">05</div>
+  <h2 class="section-title reveal">분수는 얼마나 고르게 놓였을까?</h2>
+  <div class="section-subtitle reveal">How Evenly Do the Fractions Fall?</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">무게중심은 원판 전체를 점 하나로 줄인 것입니다. 그래서 놓치는 것이 있습니다. 추를 오른쪽 끝과 왼쪽 끝 두 군데에만 절반씩 몰아 붙여도 무게중심은 정확히 중심에 옵니다. 균형이 맞는다고 해서 추가 고르게 퍼져 있는 것은 아닙니다. 그래서 더 까다롭게 물을 수 있습니다. <span class="hi">분수의 자리는 테두리에 얼마나 고르게 퍼져 있을까요?</span></p>
+  <p class="prose reveal">리만 가설을 분수의 말로 옮긴 유명한 정리가 바로 이 물음에서 나옵니다. 1924년 제롬 프라넬과 에드문트 란다우의 정리입니다. 두 사람에게 원판과 추는 없었지만, 재료는 우리와 똑같은 기약분수였습니다.</p>
+
+  <h3 class="subhead reveal">한 바퀴를 돌며 읽은 분수</h3>
+  <p class="prose reveal">추를 붙인 순서는 잊고, 오른쪽 끝에서 출발해 테두리를 한 바퀴 돌면서 만나는 차례대로 분수를 읽어 보겠습니다. 분모 5까지 붙였다면 이렇습니다.</p>
+  <div class="eq reveal">$$\Large\tfrac{1}{5},\;\tfrac{1}{4},\;\tfrac{1}{3},\;\tfrac{2}{5},\;\tfrac{1}{2},\;\tfrac{3}{5},\;\tfrac{2}{3},\;\tfrac{3}{4},\;\tfrac{4}{5},\;\tfrac{1}{1}$$</div>
+  <p class="prose reveal">분모가 \(N\) 이하인 기약분수를 이렇게 크기순으로 늘어놓은 것을 <strong>페어리 수열</strong>(Farey sequence)이라고 부릅니다. 모두 \(K(N)\)개, 붙인 추의 개수만큼 있습니다. 앞에서 \(\nu\)번째 분수를 \(r_\nu\)라고 쓰겠습니다.</p>
+  <p class="prose reveal">추 \(K\)개를 가장 고르게 놓으려면 테두리를 \(K\)등분한 눈금마다 하나씩 놓으면 됩니다. 그러면 \(\nu\)번째 추의 자리는 한 바퀴의 \(\nu/K\)입니다. 이것을 \(\nu\)번째 분수의 ‘제 눈금’이라 부르고, 실제 자리가 제 눈금에서 벗어난 만큼을 \(\delta_\nu\)라고 쓰겠습니다.</p>
+  <div class="eq reveal">$$\delta_\nu=r_\nu-\frac{\nu}{K}\qquad(\nu=1,\,2,\,\dots,\,K)$$</div>
+  <p class="prose reveal">위의 예에서는 \(K=10\)이므로 눈금 한 칸이 한 바퀴의 1/10입니다. 첫 분수 1/5은 첫 눈금 1/10보다 한 칸 앞서 있습니다. 1/4은 반 칸, 1/3은 3분의 1칸 앞서 있습니다. 2/5, 1/2, 3/5은 정확히 제 눈금 위에 있고, 그 뒤의 2/3, 3/4, 4/5는 앞의 셋과 똑같은 만큼 뒤처져 있습니다. <span class="ac">분모를 늘리면 어떻게 될까요?</span></p>
+
+  <div class="ibox reveal" id="ibox-farey">
+    <div class="ibox-label"><span class="dot"></span> 인터랙티브</div>
+    <div class="ibox-title">고른 눈금과 분수의 자리</div>
+    <div class="ibox-desc">원판의 테두리를 오른쪽 끝에서 끊어 곧게 폈습니다. 윗줄은 테두리를 K등분한 고른 눈금, 아랫줄은 분수의 자리입니다. 앞에서부터 하나씩 짝을 지어 선으로 이었습니다. 선이 많이 기울수록 그 분수는 제 눈금에서 멀리 있습니다. 아래 그래프는 그 차이를 칸 수로 센 것입니다.</div>
+    <div class="controls">
+      <div class="ctl">
+        <span class="ctl-label"><span>분모의 한계 <i>N</i></span><span class="stepper"><button type="button" id="fy-minus" aria-label="분모의 한계 줄이기">−</button><b id="fy-n-out">5</b><button type="button" id="fy-plus" aria-label="분모의 한계 늘리기">+</button></span></span>
+        <input type="range" id="fy-n" min="0" max="83" step="1" value="3" aria-label="분모의 한계 N">
+      </div>
+      <div class="ctl" style="flex:0 0 auto"><button class="btn" id="fy-move" type="button" aria-pressed="false">분수를 제 눈금으로 옮기기</button></div>
+    </div>
+    <div class="legend">
+      <span class="lg"><span class="sw sw-line" style="background:var(--c-gold)"></span>제 눈금보다 앞선 분수</span>
+      <span class="lg"><span class="sw sw-line" style="background:var(--c-blue)"></span>뒤처진 분수</span>
+      <span class="lg"><span class="sw sw-dash" style="border-color:var(--c-neutral)"></span>±√N칸</span>
+      <span class="lg"><span class="sw sw-dash" style="border-color:var(--cream);border-top-style:dotted"></span>평균 어긋남</span>
+    </div>
+    <div class="plot-wrap"><canvas class="plot" id="fy-plot" role="img" aria-label="고른 눈금과 페어리 분수의 자리, 그리고 분수마다 제 눈금에서 어긋난 칸 수의 그래프"></canvas><div class="tip" id="fy-tip"></div></div>
+    <div class="controls" style="align-items:center;margin-bottom:.9rem">
+      <div style="display:inline-flex;align-items:center;gap:.6rem;flex-wrap:wrap"><span class="row-label">그래프의 세로 범위</span>
+        <div class="seg" id="fy-range" role="group" aria-label="그래프의 세로 범위"><button type="button" data-v="near" class="on">±√N 가까이</button><button type="button" data-v="all">전체</button></div></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">분수의 개수 K(N)</div><div class="stat-value" id="fy-s-k"></div><div class="stat-sub" id="fy-s-k-sub"></div></div>
+      <div class="stat"><div class="stat-label">평균 어긋남 Σ|δ|</div><div class="stat-value" id="fy-s-mean"></div><div class="stat-sub" id="fy-s-mean-sub"></div></div>
+      <div class="stat"><div class="stat-label">가장 큰 어긋남</div><div class="stat-value" id="fy-s-max"></div><div class="stat-sub" id="fy-s-max-sub"></div></div>
+      <div class="stat"><div class="stat-label">원판의 불균형 |M(N)|</div><div class="stat-value" id="fy-s-disc"></div><div class="stat-sub">2π × 평균 어긋남(칸) 이하</div></div>
+    </div>
+    <div class="verdict" aria-live="polite"><span class="v-tag">읽는 법</span><span id="fy-verdict"></span></div>
+  </div>
+
+  <p class="prose reveal">두 가지가 보입니다. 첫째, <span class="hi">크게 어긋난 분수는 분모가 작은 분수의 바로 옆에 몰려 있습니다.</span> 0, 1/2, 1/3, 2/3 같은 자리의 양옆에는 다른 분수가 들어서지 못하는 빈터가 있기 때문입니다. 분모가 \(q\)인 분수에서 가장 가까운 이웃까지는 적어도 한 바퀴의 \(1/(qN)\)만큼 떨어져 있습니다. \(q\)가 작으면 이 거리는 평균 간격 \(1/K\)보다 훨씬 넓습니다. 가장 심한 것은 언제나 맨 앞의 \(1/N\)과 그 거울상인 \((N-1)/N\)입니다. 0과 \(1/N\) 사이에는 분수가 하나도 없어서, \(1/N\)은 제 눈금보다 한 바퀴의 \(1/N-1/K\)만큼 앞서 있습니다. 칸으로 세면 \(K/N-1\)칸, 대략 \(0.3N\)칸입니다. 이 최댓값은 리만 가설과 상관없이 정확히 알려져 있습니다.</p>
+  <p class="prose reveal">둘째, <span class="hi">평균은 사정이 전혀 다릅니다.</span> 대부분의 분수는 제 눈금에서 몇 칸 벗어나 있지 않습니다.</p>
+
+  <table class="dtable reveal">
+    <thead><tr><th>분모의 한계 N</th><th>분수의 개수 K</th><th>가장 큰 어긋남</th><th>평균 어긋남</th></tr></thead>
+    <tbody>
+      <tr><td>10</td><td>32</td><td>2.20<small>칸</small></td><td class="em">0.52<small>칸</small></td></tr>
+      <tr><td>100</td><td>3,044</td><td>29.4<small>칸</small></td><td class="em">2.04<small>칸</small></td></tr>
+      <tr><td>1,000</td><td>304,192</td><td>303.2<small>칸</small></td><td class="em">5.17<small>칸</small></td></tr>
+      <tr><td>10,000</td><td>30,397,486</td><td>3,038.7<small>칸</small></td><td class="em">12.1<small>칸</small></td></tr>
+      <tr><td>100,000</td><td>3,039,650,754</td><td>30,395.5<small>칸</small></td><td class="em">27.0<small>칸</small></td></tr>
+    </tbody>
+  </table>
+
+  <p class="prose reveal">분모 10만까지의 분수는 30억 개가 넘습니다. 가장 크게 어긋난 분수는 3만 칸이나 벗어나 있지만, 평균은 27칸입니다. \(\sqrt{N}\approx 316\)의 12분의 1쯤입니다. 가장 큰 어긋남은 \(N\)에 비례해서 커지는데, 평균은 표의 어느 줄에서도 \(\sqrt{N}\)에 한참 못 미칩니다.</p>
+
+  <h3 class="subhead reveal">프라넬과 란다우의 정리</h3>
+  <p class="prose reveal">프라넬과 란다우가 증명한 것은, 이 평균이 얼마나 느리게 자라는가가 곧 리만 가설이라는 사실입니다.</p>
+
+  <div class="thm reveal"><span class="thm-label">정리 · 프라넬–란다우</span>리만 가설은 다음 두 명제의 각각과 동치이다. 아무리 작은 \(\varepsilon>0\)을 잡아도
+    <div class="eq">$$\sum_{\nu=1}^{K}|\delta_\nu|=O_\varepsilon\!\left(N^{1/2+\varepsilon}\right)$$</div>
+    <div class="eq">$$\sum_{\nu=1}^{K}\delta_\nu^{\,2}=O_\varepsilon\!\left(N^{-1+\varepsilon}\right)$$</div>
+    <span class="thm-attr">J. Franel · E. Landau, 1924</span></div>
+
+  <p class="prose reveal">첫째 식의 합은 낯설어 보이지만 뜻은 단순합니다. 눈금 한 칸은 한 바퀴의 \(1/K\)이므로, \(\nu\)번째 분수는 제 눈금에서 \(K|\delta_\nu|\)칸 떨어져 있습니다. 이것을 분수 \(K\)개에 대해 평균하면 다음과 같습니다.</p>
+  <div class="eq reveal">$$\frac{1}{K}\sum_{\nu=1}^{K}K\,|\delta_\nu|\;=\;\sum_{\nu=1}^{K}|\delta_\nu|$$</div>
+  <p class="prose reveal"><span class="hi">란다우의 합은 분수 하나가 제 눈금에서 평균 몇 칸 어긋나 있는지를 센 값입니다.</span> 위 표의 마지막 열이 바로 이 합입니다. 리만 가설은 이 평균이 \(\sqrt{N}\)칸에 아주 조금의 여유를 얹은 한계를 끝내 넘지 않는다는 말과 같습니다.</p>
+  <p class="prose reveal">칸 수를 한 바퀴에 대한 비로 바꾸려면 \(K\)로 나누면 됩니다. \(K\)는 대략 \(3N^2/\pi^2\)이므로, \(\sqrt{N}\)칸은 한 바퀴에 대한 비로 \(N^{-3/2}\)의 상수배입니다. 4절에서 무게중심의 거리에 붙어 있던 바로 그 지수입니다.</p>
+
+  <table class="dtable words reveal">
+    <thead><tr><th></th><th>지금까지 증명된 것</th><th>리만 가설과 동치</th></tr></thead>
+    <tbody>
+      <tr><td>무게중심의 거리 \(d_N/R\)</td><td>\(o\!\left(N^{-1}\right)\)</td><td class="em">\(O_\varepsilon\!\left(N^{-3/2+\varepsilon}\right)\)</td></tr>
+      <tr><td>분수의 평균 어긋남(한 바퀴에 대한 비) \(\frac{1}{K}\sum|\delta_\nu|\)</td><td>\(o\!\left(N^{-1}\right)\)</td><td class="em">\(O_\varepsilon\!\left(N^{-3/2+\varepsilon}\right)\)</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="subhead reveal">균형과 고른 분포를 잇는 길</h3>
+  <p class="prose reveal">두 줄의 지수가 같은 것은 우연이 아닙니다. 한쪽에서 다른 쪽으로 건너가는 길이 있습니다.</p>
+  <p class="prose reveal"><strong>고르면 균형이 맞습니다.</strong> 추를 하나씩 제 눈금으로 옮긴다고 해 봅시다. 다 옮기고 나면 추는 테두리를 \(K\)등분한 자리에 놓이므로 무게중심은 정확히 중심에 옵니다. \(\nu\)번째 추가 테두리를 따라 움직이는 거리는 \(2\pi R\,|\delta_\nu|\)입니다. 추 \(K\)개 가운데 하나를 그만큼 옮길 때 무게중심은 그 \(K\)분의 1보다 많이 움직일 수 없습니다. 그러므로 옮기기 전의 무게중심은 중심에서 다음보다 멀리 있을 수 없습니다.</p>
+  <div class="eq reveal">$$\frac{d_N}{R}\;\le\;\frac{2\pi}{K}\sum_{\nu=1}^{K}|\delta_\nu|$$</div>
+  <p class="prose reveal">추 하나가 제 눈금까지 가려고 테두리를 따라 움직이는 거리의 평균보다 무게중심이 중심에서 멀리 있을 수는 없다는 뜻입니다. 원판의 질량을 0으로 두면 좌변은 \(|M(N)|/K\)이므로 \(|M(N)|\le 2\pi\sum|\delta_\nu|\)입니다. 분수가 란다우의 뜻으로 고르게 놓여 있다면 장부의 합계도 \(\sqrt{N}\)에 작은 여유를 얹은 한계 안에 머물고, 4절에서 본 리틀우드의 정리에 따라 리만 가설이 성립합니다. <span class="hi">프라넬–란다우 정리의 절반은 이렇게 원판 위에서 증명됩니다.</span></p>
+  <p class="prose reveal"><strong>거꾸로 가는 길은 더 깁니다.</strong> 무게중심은 추의 분포에서 한 가지 성분만 읽기 때문입니다. 테두리를 한 바퀴 도는 동안 한 번 출렁이는 성분입니다. 분포가 고르려면 두 번, 세 번, 네 번 출렁이는 성분도 모두 작아야 합니다. \(m\)번 출렁이는 성분은 각도를 \(m\)배로 늘려 읽으면 됩니다. 분수 \(a/q\)의 추를 한 바퀴의 \(m\cdot a/q\)만큼 돌아간 자리에 옮겨 붙인 원판을 만들고, 그 가로 좌표의 합을 구하면 다음과 같습니다.</p>
+  <div class="eq reveal">$$\sum_{\nu=1}^{K}\cos\!\left(2\pi m\,r_\nu\right)\;=\;\sum_{d\,\mid\,m}d\cdot M\!\left(\left\lfloor N/d\right\rfloor\right)$$</div>
+  <p class="prose reveal">\(m=1\)이면 \(M(N)\), 우리가 본 원판입니다. \(m=2\)이면 \(M(N)+2M(\lfloor N/2\rfloor)\)입니다. 어느 성분을 읽어도 같은 장부가 나옵니다. 다만 \(N\)에서만이 아니라 \(N/2\), \(N/3\), …에서도 읽어야 합니다. 프라넬은 여기서 더 나아가, 어긋남의 제곱합 \(\sum\delta_\nu^{\,2}\) 전체를 장부의 값 \(M(N)\), \(M(\lfloor N/2\rfloor)\), \(M(\lfloor N/3\rfloor)\), …만으로 정확히 적는 공식을 찾았습니다. 장부가 어느 길이에서나 얌전하다면 분수는 고르게 놓일 수밖에 없습니다.</p>
+
+  <div class="principle reveal"><span class="thm-label">같은 가설의 두 얼굴</span>원판이 리만 가설의 속도로 균형을 찾는다는 것과 분수가 리만 가설의 속도로 고르게 퍼진다는 것은 같은 말이다.
+    <small>둘을 잇는 것은 뫼비우스 함수의 장부입니다. 무게중심은 장부를 \(N\) 한 군데에서 읽고, 프라넬과 란다우의 합은 \(N\), \(N/2\), \(N/3\), …의 모든 길이에서 읽습니다.</small>
+  </div>
+
+  <p class="prose reveal">점들이 이렇게 고르게 퍼지는 것을 수학에서는 <strong>균등분포</strong>라고 부릅니다. 테두리의 어느 구간을 잡아도 그 안에 놓인 점의 비율이 구간의 길이에 가까워진다는 뜻입니다. 헤르만 바일의 판정법에 따르면, 이것은 \(m\)번 출렁이는 성분을 점의 개수로 나눈 값이 모든 \(m\)에서 0으로 간다는 것과 같습니다. 페어리 수열이 균등분포를 이룬다는 사실 자체는 어렵지 않게 증명됩니다. <span class="hi">어려운 것은 속도입니다.</span> 무게중심으로 재든 눈금으로 재든, 리만 가설은 분수가 얼마나 빠르게 고르게 되는가에 관한 가설입니다.</p>
+
+  <details class="proof reveal">
+    <summary>더 자세히: 원판과 눈금을 잇는 항등식</summary>
+    <div class="proof-body">
+      <p>2절의 접힌 글에서 쓴 약분의 논법을 되풀이하면, 구간 \((0,1]\)에서 정의된 어떤 함수 \(f\)에 대해서도 다음이 성립합니다.</p>
+      <div class="eq">$$\sum_{\nu=1}^{K}f(r_\nu)\;=\;\sum_{k=1}^{N}M\!\left(\left\lfloor N/k\right\rfloor\right)\sum_{j=1}^{k}f\!\left(\frac{j}{k}\right)$$</div>
+      <p>오른쪽의 안쪽 합은 테두리를 \(k\)등분한 자리 모두에서 \(f\)를 더한 것이고, 왼쪽은 기약분수의 자리에서만 더한 것입니다. 둘 사이를 뫼비우스 함수가 이어 줍니다. \(f(x)=\cos 2\pi x\)를 넣으면 \(k\ge 2\)일 때 안쪽 합이 0이므로 \(k=1\)의 항 \(M(N)\)만 남습니다. 원판의 무게중심입니다. \(f(x)=\cos 2\pi mx\)를 넣으면 \(k\)가 \(m\)의 약수일 때만 안쪽 합이 \(k\)로 남아 본문의 식이 됩니다.</p>
+      <p>\(f\)를 ‘\(x\) 이하에서 1, 그 밖에서 0’인 함수로 잡으면 자리 \(x\)까지 놓인 분수의 개수 \(A(x)\)가 나오고, 언제나 1인 함수로 잡으면 \(K\)가 나옵니다. 둘을 견주어 보면, \(\{t\}\)를 \(t\)의 소수 부분이라 할 때</p>
+      <div class="eq">$$A(x)-Kx\;=\;-\sum_{k=1}^{N}M\!\left(\left\lfloor N/k\right\rfloor\right)\{kx\}$$</div>
+      <p>입니다. \(x=r_\nu\)에서 좌변은 \(\nu-Kr_\nu=-K\delta_\nu\)이므로, 그래프에서 본 어긋남은 장부의 값을 계수로 하는 톱니파들의 합입니다. 양변에 1/2을 더해 제곱하고 0부터 1까지 적분하면 프라넬의 공식이 나옵니다.</p>
+      <div class="eq">$$\sum_{\nu=1}^{K}\delta_\nu^{\,2}\;=\;\frac{1}{12K}\left(\sum_{a=1}^{N}\sum_{b=1}^{N}M\!\left(\left\lfloor N/a\right\rfloor\right)M\!\left(\left\lfloor N/b\right\rfloor\right)\frac{\gcd(a,b)^{2}}{ab}\;-\;1\right)$$</div>
+      <p>이제 고리가 닫힙니다. 리만 가설이 참이면 리틀우드의 정리에 따라 장부가 어느 길이에서나 작고, 프라넬의 공식에서 \(\sum\delta_\nu^{\,2}=O_\varepsilon(N^{-1+\varepsilon})\)이 나옵니다. 코시–슈바르츠 부등식 \(\left(\sum|\delta_\nu|\right)^2\le K\sum\delta_\nu^{\,2}\)에서 \(\sum|\delta_\nu|=O_\varepsilon(N^{1/2+\varepsilon})\)이 나오고, 추를 제 눈금으로 옮기는 논법에서 \(M(N)=O_\varepsilon(N^{1/2+\varepsilon})\), 곧 다시 리만 가설이 나옵니다. 같은 고리를 소수정리 \(M(N)=o(N)\)에서 출발해 돌면 \(\sum|\delta_\nu|=o(N)\)을 얻습니다. 지수를 견준 표에서 ‘지금까지 증명된 것’의 둘째 줄입니다.</p>
+    </div>
+  </details>
+
+  <p class="small-note reveal">페어리 수열은 페리 수열이라고도 적습니다. 0/1을 맨 앞에 넣어 0에서 시작하기도 하지만, 여기서는 원판에 맞추어 \(1/N\)에서 시작해 1/1로 끝나는 \(K(N)\)개만 셉니다. 가장 큰 어긋남이 \(1/N-1/K\)라는 것은 드레스의 정리(1999)에서 따라 나옵니다. 0부터 \(x\)까지의 구간에 놓인 분수의 비율과 \(x\)의 차이는 \(x\)를 어떻게 잡아도 \(1/N\)을 넘지 않고, 이 한계는 더 줄일 수 없다는 정리입니다. 표의 수는 이 장을 위해 직접 계산한 값입니다. 실험 상자에서 ‘분수를 제 눈금으로 옮기기’를 누르면 본문의 부등식을 눈으로 볼 수 있습니다.</p>
+</section>
+
+<!-- ===== 06 ===== -->
+<section class="chapter-section" id="s6">
+  <div class="section-number reveal">06</div>
+  <h2 class="section-title reveal">계산은 증명이 아니다</h2>
+  <div class="section-subtitle reveal">A Computation Is Not a Proof</div>
+  <div class="section-sep reveal"></div>
+
+  <p class="prose reveal">원판에서도 눈금에서도 계산은 리만 가설이 말하는 대로 나옵니다. 그런데 왜 아직 가설일까요? 장부의 역사에 그 답이 있습니다.</p>
+  <p class="prose reveal">1897년 프란츠 메르텐스는 \(M(N)\)을 1만까지 손으로 계산한 표를 내놓으며 더 대담한 추측을 했습니다. 여유 \(\varepsilon\) 없이, 1보다 큰 모든 \(N\)에서 \(|M(N)|&lt;\sqrt{N}\)이라는 것입니다. 3절의 그래프에서 금빛 선이 점선을 한 번도 넘지 않던 그대로입니다. 이 추측이 옳다면 리만 가설도 따라서 증명됩니다. 그 뒤 컴퓨터가 \(N=10^{16}\), 곧 1경까지 하나도 빠짐없이 확인했지만 금빛 선은 점선을 넘지 않았습니다.</p>
+  <p class="prose reveal"><span class="hi">그런데 이 추측은 거짓입니다.</span> 1985년 앤드루 오들리즈코와 헤르만 테 릴러는 \(|M(N)|>\sqrt{N}\)인 \(N\)이 반드시 있다는 것을 증명했습니다. 다만 그런 \(N\)을 실제로 찾아낸 사람은 아직 없습니다. 처음으로 선을 넘는 \(N\)은 \(10^{16}\)보다 크고 \(e^{1.96\times 10^{19}}\)쯤보다 작다는 것까지만 알려져 있습니다.</p>
+  <p class="prose reveal">1경 번을 확인해도 한 번도 어긋나지 않던 명제가 거짓일 수 있습니다. 그래서 4절 그래프의 선들도, 5절의 표도 경향을 보여 줄 뿐이고, <span class="hi">유한한 계산만으로는 리만 가설을 판정할 수 없습니다.</span> 리만 가설은 메르텐스의 추측보다 조금 너그럽습니다. 점선을 넘어도 좋으니, \(\sqrt{N}\)에 아주 작은 여유를 얹은 한계만은 끝까지 지켜 달라는 것입니다.</p>
+  <p class="prose reveal">추를 붙일수록 원판은 균형에 가까워지고, 분수는 테두리에 고르게 퍼집니다. 여기까지는 증명된 사실입니다.</p>
+
+  <div class="pull-quote reveal">무게중심은 얼마나 빠르게 중심에 가까워질까요?<br>이 질문의 답을 아는 사람은 아직 없습니다.</div>
+
+  <p class="small-note reveal" style="text-align:center">제타 함수의 영점이 어떻게 소수의 분포를 지배하는지는 <a href="https://edu.kimsh.kr/primes-ko.html">「소수의 음악」</a>에서 이어집니다.</p>
+</section>
+
+<!-- ===== REFERENCES ===== -->
+<div class="ref-section reveal">
+  <div class="ref-heading">참고 문헌</div>
+  <ul class="ref-list">
+    <li><span class="ref-author">NIST Digital Library of Mathematical Functions</span>, §27.10 “Periodic Number-Theoretic Functions”, <a href="https://dlmf.nist.gov/27.10#E5" target="_blank" rel="noopener">식 27.10.5</a> (라마누잔 합).</li>
+    <li><span class="ref-author">M.&nbsp;Gabdullin</span>, <a href="https://iml.math.illinois.edu/files/2025/07/IML-mu-details.pdf" target="_blank" rel="noopener">“Elementary estimates for the Mertens function”</a>, Illinois Mathematics Lab, University of Illinois (메르텐스 함수와 소수정리).</li>
+    <li><span class="ref-author">D.&nbsp;Hu, I.&nbsp;Kaneko, S.&nbsp;Martin, C.&nbsp;Schildkraut</span>, <a href="https://doi.org/10.1017/S0305004124000306" target="_blank" rel="noopener">“On a Mertens-type conjecture for number fields”</a>, <span class="ref-title">Mathematical Proceedings of the Cambridge Philosophical Society</span> 177 (2024), 481–523 (메르텐스 함수와 리만 가설).</li>
+    <li><span class="ref-author">E.&nbsp;W.&nbsp;Weisstein</span>, <a href="https://mathworld.wolfram.com/TotientSummatoryFunction.html" target="_blank" rel="noopener">“Totient Summatory Function”</a>, MathWorld (오일러 함수의 합).</li>
+    <li><span class="ref-author">J.&nbsp;E.&nbsp;Littlewood</span>, “Quelques conséquences de l'hypothèse que la fonction ζ(s) de Riemann n'a pas de zéros dans le demi-plan R(s) &gt; 1/2”, <span class="ref-title">Comptes Rendus</span> 154 (1912), 263–266.</li>
+    <li><span class="ref-author">E.&nbsp;C.&nbsp;Titchmarsh</span>, <span class="ref-title">The Theory of the Riemann Zeta-Function</span>, 2nd ed., Oxford University Press (1986), §14.25.</li>
+    <li><span class="ref-author">J.&nbsp;Franel</span>, “Les suites de Farey et le problème des nombres premiers”, <span class="ref-title">Göttinger Nachrichten</span> (1924), 198–201; <span class="ref-author">E.&nbsp;Landau</span>, “Bemerkungen zu der obenstehenden Abhandlung von J.&nbsp;Franel”, 같은 권, 202–206.</li>
+    <li><span class="ref-author">H.&nbsp;M.&nbsp;Edwards</span>, <span class="ref-title">Riemann's Zeta Function</span>, Academic Press (1974), §12.2, 263–267쪽 (페어리 수열과 리만 가설, 프라넬의 공식).</li>
+    <li><span class="ref-author">F.&nbsp;Dress</span>, <a href="https://www.numdam.org/item/JTNB_1999__11_2_345_0/" target="_blank" rel="noopener">“Discrépance des suites de Farey”</a>, <span class="ref-title">Journal de Théorie des Nombres de Bordeaux</span> 11 (1999), 345–367 (페어리 수열의 불일치는 정확히 1/N).</li>
+    <li><span class="ref-author">S.&nbsp;Kanemitsu, M.&nbsp;Yoshimoto</span>, “Farey series and the Riemann hypothesis”, <span class="ref-title">Acta Arithmetica</span> 75 (1996), 351–374.</li>
+    <li><span class="ref-author">A.&nbsp;M.&nbsp;Odlyzko, H.&nbsp;J.&nbsp;J.&nbsp;te Riele</span>, “Disproof of the Mertens conjecture”, <span class="ref-title">Journal für die reine und angewandte Mathematik</span> 357 (1985), 138–160.</li>
+    <li><span class="ref-author">G.&nbsp;Hurst</span>, “Computations of the Mertens function and improved bounds on the Mertens conjecture”, <span class="ref-title">Mathematics of Computation</span> 87 (2018); arXiv:1610.08551.</li>
+    <li><span class="ref-author">S.&nbsp;Kim, P.&nbsp;Q.&nbsp;Nguyen</span>, “On counterexamples to the Mertens conjecture”, arXiv:2502.21021 (2025).</li>
+  </ul>
+</div>
+
+</div><!-- /chapter-body -->
+
+<div class="giscus-wrap" id="giscus-wrap" style="max-width:900px;margin:4rem auto 2rem;padding:0 2rem;"></div>
+
+<footer>
+  <div class="footer-rule"></div>
+  <div class="footer-attr">
+    <div class="footer-name">Sang-hyun Kim</div>
+    <div class="footer-inst">Korea Institute for Advanced Study<br>AI4Math, KAIST</div>
+    <a href="https://kimsh.kr" class="footer-url">kimsh.kr</a>
+  </div>
+</footer>
+
+<a class="floating-badge" href="https://edu.kimsh.kr">edu.kimsh.kr</a>
