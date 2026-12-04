@@ -10,13 +10,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>원판 위의 리만 가설 — 추와 무게중심으로 읽는 소수의 균형</title>
-<meta name="description" content="기약분수의 자리에 추를 붙이고, 원판의 무게중심과 리만 가설의 관계를 탐구하는 인터랙티브 수학 실험. 페어리 수열의 균등분포로 리만 가설을 말하는 프라넬–란다우 정리와의 관계도 다룹니다.">
+<meta name="description" content="기약분수의 자리에 추를 붙이면 원판의 무게중심은 중심으로 다가갑니다. 그 속도가 리만 가설입니다. 수식 없이 눈으로 보는 리만 가설.">
 <meta name="author" content="Sang-hyun Kim, Korea Institute for Advanced Study, Seoul 02455, Korea">
 <meta name="theme-color" content="#04050c">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="article">
 <meta property="og:title" content="원판 위의 리만 가설">
-<meta property="og:description" content="분수의 자리에 추를 붙이면, 무게중심은 얼마나 빠르게 원판의 중심에 가까워질까요? 추와 원판으로 옮겨 쓴 리만 가설.">
+<meta property="og:description" content="추를 붙일수록 무게중심은 원판의 중심으로 다가갑니다. 얼마나 빠르게? 그 답이 리만 가설입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>
@@ -295,16 +295,15 @@ input[type=range].blue::-moz-range-thumb{background:radial-gradient(circle at 40
 select.sel{-webkit-appearance:none;appearance:none;font-family:var(--font-mono);font-size:.82rem;color:var(--cream);background:rgba(255,255,255,.04) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 5 3 3 3-3' fill='none' stroke='%23b8b4ac' stroke-width='1.3'/%3E%3C/svg%3E") no-repeat right .55rem center;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:.42rem 1.7rem .42rem .7rem;min-height:36px;cursor:pointer}
 select.sel option{background:#10142e;color:#ece8e0}
 
-/* small tables of numbers */
-.dtable{max-width:680px;width:100%;margin:1.7rem auto 1.9rem;border-collapse:collapse;font-size:.9rem}
-.dtable th{font-family:var(--font-body);font-size:.72rem;letter-spacing:.02em;color:var(--muted);font-weight:400;text-align:right;padding:.45rem .7rem;border-bottom:1px solid rgba(255,255,255,.12);line-height:1.45;vertical-align:bottom}
-.dtable td{padding:.55rem .7rem;border-bottom:1px solid var(--border);text-align:right;font-family:var(--font-mono);color:var(--cream);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.5}
-.dtable th:first-child,.dtable td:first-child{text-align:left;padding-left:.2rem}
-.dtable th:last-child,.dtable td:last-child{padding-right:.2rem}
-.dtable td small{font-family:var(--font-body);font-size:.72rem;color:var(--muted);margin-left:.15rem}
-.dtable td.em{color:var(--gold2)}
-.dtable.words td{font-family:var(--font-body)}
-.dtable.words td:first-child{white-space:normal;color:var(--text);font-size:.92rem}
+/* the three outcomes of one denominator */
+.tug-rules{max-width:680px;margin:1.2rem auto 1.8rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.tug-rules .tr{border-radius:12px;padding:.85rem 1rem .9rem;background:rgba(255,255,255,.028);border-top:2px solid var(--c-neutral)}
+.tug-rules b{display:block;font-family:var(--font-display);font-size:1.15rem;font-weight:600;margin-bottom:.3rem;color:#b3b7cc}
+.tug-rules span{display:block;font-size:.88rem;color:var(--cream);line-height:1.55}
+.tug-rules em{font-style:normal;font-weight:500}
+.tug-rules i{display:block;font-style:normal;font-family:var(--font-mono);font-size:.74rem;color:var(--muted);margin-top:.4rem;line-height:1.5}
+.tug-rules .pos{border-top-color:var(--c-gold)} .tug-rules .pos b,.tug-rules .pos em{color:var(--gold2)}
+.tug-rules .neg{border-top-color:var(--c-blue)} .tug-rules .neg b,.tug-rules .neg em{color:#8fc2ff}
 
 /* sub-heading inside a section */
 .subhead{max-width:680px;margin:3.4rem auto 1.2rem;font-family:var(--font-display);font-weight:600;font-size:1.2rem;color:var(--cream);line-height:1.35;letter-spacing:-.01em}
@@ -358,13 +357,11 @@ footer{padding:2rem 2rem 3rem;width:100%;max-width:620px;margin:0 auto;text-alig
   .loupe-xy{align-self:start;text-align:left;font-size:.68rem}
   .mu-strip{grid-template-columns:repeat(10,minmax(0,1fr))}
   .rules{grid-template-columns:1fr}
+  .tug-rules{grid-template-columns:1fr;gap:.5rem}
+  .tug-rules .tr{display:grid;grid-template-columns:5.2rem 1fr;column-gap:.6rem;align-items:baseline;padding:.7rem .9rem}
+  .tug-rules b{grid-row:1 / span 2;margin:0;font-size:1.05rem}
 }
 @media(max-width:480px){
-  .seq{white-space:normal}
-  .dtable{font-size:.78rem}
-  .dtable th,.dtable td{padding-left:.3rem;padding-right:.3rem}
-  .dtable th{font-size:.66rem}
-  .dtable.words td:first-child{font-size:.84rem}
   .eq .katex{font-size:.9em}
   .pull-quote{font-size:1.06rem}
   .stat{padding:.65rem .75rem}
