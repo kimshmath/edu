@@ -138,7 +138,7 @@
      q = 1, 2, 3, ...; the coral point is the centre of mass.
      All positions are in units of the radius.
      ============================================================ */
-  var plateB = function () { return 10; };                               // plate mass / one weight
+  var plateB = function () { return 0; };                                // plate mass / one weight
   (function () {
     var svg = $('plateSvg'); if (!svg) return;
     var CX = 320, CY = 194, RAD = 145, MAXQ = 24, R_MM = 150, W_G = 10;
@@ -155,7 +155,9 @@
       // a finished denominator: mirror pairs cancel vertically and the horizontal sum is an integer
       sums[weights.length] = { x: Math.round(sums[weights.length].x), y: 0 };
     }
-    var st = { count: end[4] + 2, grams: 100, timer: 0, trail: true };
+    // the weights are taken to be far heavier than the plate, so the plate's own mass is left out:
+    // the first weight throws G all the way to the rim, and every later one pulls it back in
+    var st = { count: end[4] + 2, grams: 0, timer: 0, trail: true };
     plateB = function () { return st.grams / W_G; };
     function denom() { return weights[Math.max(0, st.count - 1)].q; }
     function centreAt(n) { var m = n + plateB(); return m ? { x: sums[n].x / m, y: sums[n].y / m } : { x: 0, y: 0 }; }
