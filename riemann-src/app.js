@@ -577,7 +577,7 @@
         ctx.restore();
       }
       if (w < 520) label('소수정리 · 1896', 1, 4.75, '#f08ba2', true); else label('소수정리의 속도 · 1896년 증명', 1, 3.9, '#f08ba2', true);
-      if (w < 520) label('리만 가설 · 2026', 1.5, 4.55, '#8fc2ff', true); else label('리만 가설의 속도 · 2026년 증명', 1.5, 4.15, '#8fc2ff', true);
+      if (w < 520) label('리만 가설', 1.5, 4.55, '#8fc2ff', true); else label('리만 가설의 속도', 1.5, 4.15, '#8fc2ff', true);
       // the chosen N
       var n = st.n, xs = X(n), val = dist(n);
       ctx.strokeStyle = 'rgba(236,232,224,.5)'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1; line(xs, g.y0, xs, g.z + 6); ctx.setLineDash([]);
